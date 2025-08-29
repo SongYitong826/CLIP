@@ -14,15 +14,30 @@ A hierarchical, LSM-style vector index that combines
   Ubuntu / Debian  
   ```bash
   sudo apt install libopenblas-dev liblapack-dev
+  ```
 
 ### 2. Clone & Build
-git clone --recursive https://github.com/<your-user>/LSMForVectorDB.git
+<pre>
+```bash
+git clone git@github.com:SongYitong826/LSMForVectorDB.git
 cd LSMForVectorDB
+```
+</pre>
+
 
 ### 3.Configure & compile
+<pre>
+```bash
 mkdir build && cd build
 cmake ..            # -DFAISS_ENABLE_GPU=ON if you need GPU
 cmake --build . -j  # parallel build
+```
+</pre>
 
 ### 4.Run the demo
+<pre>
+```bash
 ./ingest_demo
+  ```
+</pre>
+
