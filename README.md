@@ -25,9 +25,10 @@ cd LSMForVectorDB
 
 ### 3.Configure & compile
 <pre>
-mkdir build && cd build
-cmake ..            # -DFAISS_ENABLE_GPU=ON if you need GPU
-cmake --build . -j  # parallel build
+mkdir build
+cd build
+cmake ..
+cmake --build . -j 
 </pre>
 
 ### 4.Run the demo
