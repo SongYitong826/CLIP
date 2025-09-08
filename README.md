@@ -1,7 +1,7 @@
 # LSMForVectorDB
 
 A hierarchical, LSM-style vector index that combines
-- in-memory SQ buffer  
+- in-memory buffer  
 - on-demand IVF-SQ segments  
 - hierarchical clustering via `HierarchicalMergePolicy`  
 
