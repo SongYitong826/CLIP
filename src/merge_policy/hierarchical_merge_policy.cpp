@@ -7,7 +7,7 @@
 namespace vlsm {
 
 bool HierarchicalMergePolicy::should_merge(size_t current_segments) const {
-    return current_segments >= static_cast<size_t>(max_segments_);
+    return current_segments == static_cast<size_t>(max_segments_);
 }
 
 std::unique_ptr<faiss::Index>

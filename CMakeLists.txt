@@ -4,27 +4,26 @@ project(vlsm_project LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# 让 faiss 编译成静态库，默认关闭 GPU/AVX512 等可按需开启
-option(FAISS_ENABLE_GPU       "Build faiss with GPU" OFF)
-option(FAISS_ENABLE_PYTHON    "Build faiss python"   OFF)
+# ======  默认关闭 GPU、打开 AVX512  ======
+set(FAISS_ENABLE_GPU      OFF CACHE BOOL "" FORCE)
+set(FAISS_ENABLE_PYTHON   OFF CACHE BOOL "" FORCE)
+set(FAISS_OPT_LEVEL       "avx512" CACHE STRING "" FORCE)
 
-# 加入 faiss 子目录（会生成 faiss 静态库）
+# 如果 Faiss 版本旧，没有 FAISS_OPT_LEVEL，就手动加 flag
+# set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mavx512f -mfma")
+
+# ======  加入 Faiss  ======
 add_subdirectory(vendor/faiss)
 
-# 你自己的库
-add_library(vlsm STATIC
-    src/buffer.cpp
-    src/level.cpp
-    src/index_vlsm.cpp
-    src/merge_policy/hierarchical_merge_policy.cpp
-)
-target_include_directories(vlsm
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/vendor/faiss>
-)
-target_link_libraries(vlsm faiss)   # 链接 faiss
+# ======  你的库  ======
+file(GLOB_RECURSE VLSM_SRCS CONFIGURE_DEPENDS src/*.cpp)
+add_library(vlsm STATIC ${VLSM_SRCS})
 
-# 可执行示例
-add_executable(ingest_demo examples/ingest_demo.cpp)
-target_link_libraries(ingest_demo vlsm)
+target_include_directories(vlsm PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+)
+target_link_libraries(vlsm PUBLIC faiss)
+
+# ======  要测试的文件  ======
+add_executable(test_buffer examples/test_buffer.cpp)
+target_link_libraries(test_buffer PRIVATE vlsm)

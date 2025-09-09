@@ -13,8 +13,9 @@ VLSMIndex::VLSMIndex(int d, int buffer_capacity)
 }
 
 void VLSMIndex::insert(const std::vector<float>& vec) {
-    buffer_.add(vec.data());
-    if (buffer_.full()) flush();
+    // TODO
+    // buffer_.add(vec.data());
+    // if (buffer_.full()) flush();
 }
 
 void VLSMIndex::flush() {
