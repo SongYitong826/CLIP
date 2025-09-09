@@ -9,15 +9,11 @@ namespace vlsm {
 // 默认策略实例（可被外部传入替换）
 static const HierarchicalMergePolicy kDefaultPolicy(4, 4);
 
-Level::Level(int level, const MergePolicy* policy)
-    : level_(level), policy_(policy ? policy : &kDefaultPolicy) {}
+Level::Level(int level, const MergePolicy* policy, int capacity)
+    : level_(level), policy_(policy ? policy : &kDefaultPolicy), capacity_(capacity) {}
 
 void Level::add_segment(std::unique_ptr<faiss::Index> segment) {
     segments_.push_back(Segment{std::move(segment), level_});
-}
-
-size_t Level::size() const {
-    return segments_.size();
 }
 
 std::unique_ptr<faiss::Index> Level::merge() {
