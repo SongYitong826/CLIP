@@ -4,6 +4,7 @@
 #include <faiss/MetricType.h>
 #include <vector>
 
+// ivf没按照顺序排序，并保存距离
 
 namespace vlsm {
 // 暂时不用 SQ 先看看效果
@@ -18,6 +19,7 @@ public:
     void reset();                        // 清空
     void build_ivf();                    // 把缓冲区建成 IVF 块
     faiss::Index* ivf_segment() const;     // 返回已建好的块
+    
 private:
     int d_, capacity_, count_;
     faiss::MetricType faiss_metric_;    // 距离度量
