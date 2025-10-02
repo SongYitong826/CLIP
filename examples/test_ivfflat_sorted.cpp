@@ -1,0 +1,295 @@
+#include <faiss/IndexFlat.h>
+#include <faiss/IndexIVFFlat.h>
+#include <iostream>
+#include <vector>
+#include <iomanip>
+#include <cstdio> 
+#include <filesystem>
+#include <fstream>
+
+#include "index_ivfflat_sorted.h"
+#include "utils/io.h"
+#include "utils/utils.h"
+
+using namespace vlsm;
+
+// 运行命令：./test_ivfflat_sorted <data_dir> <nlist> <lambda>
+// ./test_ivfflat_sorted /storage/vector_data/deep1m 4096 0.8
+int main(int argc, char* argv[]) {
+    if (argc != 4) {
+        std::cerr << "usage: ./test_ivfflat_sorted <data_dir> <nlist> <lambda>\n"
+                  << "example: ./test_ivfflat_sorted/storage/sift1m 4096 0.6\n";
+        return 1;
+    }
+
+    std::string dir   = argv[1];
+    int nlist = std::stoi(argv[2]);
+    float lambda = std::stof(argv[3]);
+    std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150}; //sift
+    // std::vector<int> nprobes = {30};
+
+    /* 0. 取出用户给的数据集前缀 */
+    if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */
+    std::string dataset_name = std::filesystem::path(dir).filename().string(); /* 取最后一级目录名作为文件前缀 */
+    const std::string prefix = dir + "/" + dataset_name + "_";
+
+    /* 1. 读数据 */
+    std::vector<float> xb;
+    size_t nb; int d;
+    std::string data_path = prefix + "base.fvecs";
+    if (!utils::read_fvecs_flat(data_path, xb, nb, d)) {
+        std::cerr << "read base failed: " << prefix << "base.fvecs\n";
+        return 1;
+    }
+    std::uintmax_t data_size_bytes = std::filesystem::file_size(data_path);
+
+    std::vector<float> xq;
+    size_t nq;
+    if (!utils::read_fvecs_flat(prefix + "query.fvecs", xq, nq, d)) {
+        std::cerr << "read query failed: " << prefix << "query.fvecs\n";
+        return 1;
+    }
+
+    std::vector<int32_t> gt;
+    size_t ngt; int kgt;
+    if (!utils::read_ivecs_flat(prefix + "groundtruth.ivecs", gt, ngt, kgt) || ngt != nq) {
+        std::cerr << "read groundtruth failed: " << prefix << "groundtruth.ivecs\n";
+        return 1;
+    }
+
+    /* 2. 建索引 */
+    std::cout << "===== 数据集: " << dataset_name << " =====" << std::endl;
+    std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << std::endl;
+
+    // const int nlist = int(std::sqrt(nb));          // 聚类中心数 
+
+    /* 导出：只写 ids+dists，不写原始向量 */
+    std::string index_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + ".bin";
+    const std::string buildtime_path = dir + "/index/buildTime.csv";
+    std::filesystem::create_directories(std::filesystem::path(index_path).parent_path()); // 若目录不存在
+    bool load = std::filesystem::exists(index_path);
+
+    std::unique_ptr<faiss::IndexFlat> quantizer;
+    std::unique_ptr<vlsm::IndexIVFFlatSorted> index;
+
+    if (!load) {  // ===== 首次：训练 + add + 写盘 =====
+        quantizer = std::make_unique<faiss::IndexFlatL2>(d);
+        index     = std::make_unique<vlsm::IndexIVFFlatSorted>(quantizer.get(), d, nlist);
+        // index->cp.niter = 20;
+        // index->cp.seed = 6666;
+        // index->cp.max_points_per_centroid = 256;
+        std::cout << "开始训练索引 ..." << std::endl;
+        auto start = std::chrono::high_resolution_clock::now();
+        index->train(nb, xb.data());
+        std::cout << "开始添加数据 ..." << std::endl;
+        index->add(nb, xb.data());
+        auto end = std::chrono::high_resolution_clock::now();
+        std::cout << "索引建立完成, nlist=" << nlist << std::endl;
+        std::chrono::duration<double> training_time = end - start;
+        index->save_index(index_path);
+
+        // 获取索引文件大小并转换为 MB
+        std::filesystem::path index_file_path(index_path);
+        std::uintmax_t ivf_size_bytes = std::filesystem::file_size(index_path);
+        double ivf_size_mb = static_cast<double>(ivf_size_bytes) / (1024 * 1024);
+        double data_size_mb = static_cast<double>(data_size_bytes) / (1024 * 1024);
+        double index_size_mb = static_cast<double>(ivf_size_bytes + data_size_bytes) / (1024 * 1024);
+
+        // 写入 CSV 文件
+        std::ofstream buildtime_file(buildtime_path, std::ios::app);
+        if (buildtime_file.is_open()) {
+            buildtime_file << index_path << std::endl;
+            buildtime_file << "Training time: " << training_time.count() << " seconds" << std::endl;
+            buildtime_file << "IVF structure size: " << ivf_size_mb << " MB" << std::endl;
+            buildtime_file << "Data size: " << data_size_mb << " MB" << std::endl;
+            buildtime_file << "Index size: " << index_size_mb << " MB" << std::endl;
+        } else {
+            std::cerr << "Failed to open buildtime file: " << buildtime_path << std::endl;
+        }
+
+    } else {  // ===== 已有：直接读盘 =====
+        std::cout << "loading index from " << index_path << '\n';
+        index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb, quantizer);
+    }
+
+    // /* IVF 统计 */      
+    // printf("----- IVF  Summary -----\n");
+    // printf("ntotal          : %zd\n", index->ntotal);
+    // printf("nlist           : %zd\n", index->nlist);
+    // printf("nprobe(default) : %ld\n", index->nprobe);
+    
+    // int tot = 0, max = 0, empty = 0;
+    // for (int i = 0; i < index->nlist; ++i) {
+    //     int sz = index->invlists->list_size(i);
+    //     tot += sz; max = std::max(max, sz); empty += (sz == 0);
+        
+    //     // std::vector<float> dists = index->get_dists(i);
+    //     // printf("list %d len : %d, dists len: %zd\n", i, sz, dists.size());
+    // }
+
+    // printf("total size    : %d\n", tot);
+    // printf("avg list len    : %.1f\n", double(tot) / (index->nlist - empty));
+    // printf("max list len    : %d\n", max);
+    // printf("empty lists     : %d / %zd (%.1f %%)\n",
+    //         empty, index->nlist, 100.0 * empty / index->nlist);
+    
+    // printf("----- 验证 list 内距离记录 -----\n");
+    
+    // int list_no = 3;
+    
+    // auto* flat = dynamic_cast<faiss::IndexFlat*>(index->quantizer);
+    // const float* xb_ptr = reinterpret_cast<const float*>(flat->get_xb());
+    // const float* cen = xb_ptr + list_no * d;
+
+    // size_t list_sz = index->invlists->list_size(list_no);
+    // const faiss::idx_t* ids = index->invlists->get_ids(list_no);
+    // const float* codes =
+    //     reinterpret_cast<const float*>(index->invlists->get_codes(list_no));
+    // std::vector<float> dists_saved = index->get_dists(list_no);
+
+    // printf("list %d 聚类中心前 5 维: [", list_no);
+    // for (int i = 0; i < std::min(5, d); ++i) printf("%.3f ", cen[i]);
+    // printf("]   向量个数=%zd\n", list_sz);
+
+    // double max_diff = 0.0;
+    // for (size_t j = 0; j < list_sz; ++j) {
+    //     float computed = faiss::fvec_L2sqr(cen, codes + j * d, d);
+    //     float diff = std::abs(computed - dists_saved[j]);
+    //     max_diff = std::max(max_diff, double(diff));
+    //     if (j < 20)      // 只打印前 5 条
+    //         printf("  vec %3zd: id=%ld   computed=%.3f  saved=%.3f  diff=%.3f\n",
+    //                 j, ids[j], computed, dists_saved[j], diff);
+    // }
+    // printf("最大绝对差 = %.6f  %s\n", max_diff,
+    //         max_diff < 1e-5 ? "✔️ 一致" : "❌ 不一致");
+
+
+    /* 3. 逐条查询计时 + 累加 recall */
+    std::cout << "\n===== 查询测试 =====" << std::endl;
+    const int k_query = std::min(kgt, 10);
+
+    std::vector<faiss::idx_t> I(k_query);      // 单条结果
+    std::vector<float> D(k_query);      // 单条距离
+
+    // 打开结果文件，以追加模式
+    const std::string result_path = "results/QPSRecall_" + dataset_name +
+                                    "_IVFFlatSorted_k" + std::to_string(k_query) + ".csv";
+    std::ofstream result_file(result_path, std::ios::out | std::ios::app);
+    if (!result_file.is_open()) {
+        std::cerr << "Failed to open result file: " << result_path << std::endl;
+        return 1;
+    }
+
+    // 写入表头（如果文件为空）
+    if (result_file.tellp() == 0) {
+        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe, lambda\n";
+    }
+
+    for (size_t i = 0; i < nprobes.size(); i++) {
+        
+        size_t nprobe = nprobes[i];
+        index->nprobe = nprobe;
+        index->lambda_ = lambda;
+        
+        std::cout << "k = " << k_query << " nprobe = " << nprobe << " lambda = " << lambda << std::endl;
+        
+        double total_ms = 0.0;
+        double total_recall = 0.0;
+        double total_scan = 0.0;
+        double actual_scan = 0.0;
+        double total_wrongLB = 0.0;
+        double total_nlist = 0.0;
+
+        MyIVFSearchParams my_params;
+        my_params.lambda_ = lambda;
+        my_params.nprobe = nprobe;
+
+        nq = std::min(size_t(1000), nq);
+        for (size_t qi = 0; qi < nq; ++qi) {
+            MyIVFStats my_stats; 
+            std::vector<faiss::idx_t> keys(nprobe);
+            std::vector<float> coarse_dis(nprobe);
+
+            auto t0 = std::chrono::steady_clock::now();
+            index->quantizer->search(1, xq.data() + qi * d, nprobe,
+                                    coarse_dis.data(), keys.data());
+
+            index->search_preassigned(1, xq.data() + qi * d, k_query,
+                                    keys.data(), coarse_dis.data(),
+                                    D.data(), I.data(),
+                                    false,        // store_pairs
+                                    &my_params,      // 用成员 nprobe/max_codes
+                                    &my_stats.base);   // 统计
+
+            // index->search_adaptive(1, xq.data() + qi * d, k_query,
+            //                         D.data(), I.data(), &my_params, &my_stats.base);
+            auto t1 = std::chrono::steady_clock::now();
+            
+            // auto t0 = std::chrono::steady_clock::now();
+            // index->search(1, xq.data() + qi * d, k_query, D.data(), I.data());
+            // auto t1 = std::chrono::steady_clock::now();
+
+            total_ms += vlsm::utils::ms_elapsed(t0, t1);
+            double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+            // std::cout << "qi: " << qi << ", recall: " << recall <<std::endl;
+            total_recall += recall;
+            total_scan += my_stats.total_scan;
+            actual_scan += my_stats.base.ndis;
+            // total_wrongLB += my_stats.total_wrongLB;
+            total_nlist += my_stats.base.nlist;
+            // std::cout << "actual_nlist: " << my_stats.base.nlist << ", recall: " << recall <<std::endl;
+            
+            // std::cout << "GT dist: ";
+            // for (size_t ik=0; ik < k_query; ik++){
+            //     faiss::idx_t id = gt[qi * kgt + ik];
+            //     float exact_dis = faiss::fvec_L2sqr(xq.data() + qi * d, xb.data() + id * d, d);
+            //     std::cout << "(" << exact_dis << ", " << id << ")" << std::endl;
+            // }
+            // std::cout << std::endl;
+            
+            // std::cout << "My dist: ";
+            // for (size_t ik=0; ik < k_query; ik++){
+            //     std::cout << D[ik] << ", ";
+            // }
+            // std::cout << std::endl;
+        }
+
+        double avg_ms = total_ms / nq;
+        double qps    = 1000.0 / avg_ms;
+        double avg_recall = total_recall / nq;
+        double avg_nlist = total_nlist / nq;
+        double avg_scan = total_scan / nq; 
+        double avg_ndis = actual_scan / nq; 
+        double ratio_pruning = 1 - actual_scan/total_scan;
+        double avg_wrongLB = total_wrongLB / nq;
+        double ratio_wrong = avg_wrongLB / avg_scan;
+
+        std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
+        std::cout << "QPS: " << qps << std::endl;
+        std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
+        std::cout << "total_nlist: " << std::fixed << std::setprecision(3) << avg_nlist << std::endl;
+        std::cout << "total_scan: " << std::fixed << std::setprecision(3) << avg_scan << std::endl;
+        std::cout << "actual_scan: " << std::fixed << std::setprecision(3) << avg_ndis << std::endl;
+        std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
+        // std::cout << "Wrong LB: " << std::fixed << std::setprecision(3) << avg_wrongLB << std::endl;
+        // std::cout << "Wrong LB ratio: " << std::fixed << std::setprecision(6) << ratio_wrong << std::endl;
+
+        // 写入结果
+        result_file << qps << ","
+                    << avg_recall << ","
+                    << avg_scan << ","
+                    << avg_ndis << ","
+                    << ratio_pruning << ","
+                    << nprobe << ","
+                    << avg_nlist << ","
+                    << lambda << "\n";
+
+        if (result_file.fail()) {
+            std::cerr << "Failed to write to result file: " << result_path << std::endl;
+        }
+    }
+
+
+    return 0;
+
+}
