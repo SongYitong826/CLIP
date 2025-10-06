@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <omp.h>
-
+// #include <mkl.h>
 #include "utils/io.h"
 #include "utils/utils.h"
 
@@ -19,6 +19,7 @@ using namespace vlsm;
 
 // 运行命令：./test_ivfflat <data_dir> <nlist>, e.g. ./test_ivfflat /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
+    // mkl_set_num_threads(1);
     if (argc != 3) {
         std::cerr << "usage: ./test_ivfflat <data_dir> <nlist>\n"
                   << "example: ./test_ivfflat /storage/vector_data/sift1m 4096\n";
@@ -125,7 +126,7 @@ int main(int argc, char* argv[]) {
         result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe\n";
     }
 
-    nq = std::min(size_t(1000), nq);
+    nq = std::min(size_t(500), nq);
     for (size_t i = 0; i < nprobes.size(); i++) {
         size_t nprobe = nprobes[i];
         index->nprobe = nprobe;
@@ -136,15 +137,26 @@ int main(int argc, char* argv[]) {
         
         for (size_t qi = 0; qi < nq; ++qi) {
 
-            faiss::IndexIVFStats stats{};
-            faiss::indexIVF_stats = stats;
-            // std::vector<faiss::idx_t> keys(nprobe);
-            // std::vector<float> coarse_dis(nprobe);
+            faiss::IndexIVFStats stats;
+            faiss::IVFSearchParameters params;
+            params.nprobe = nprobe;
+            std::vector<faiss::idx_t> keys(nprobe);
+            std::vector<float> coarse_dis(nprobe);
             std::vector<faiss::idx_t> I(k_query);
             std::vector<float> D(k_query); 
             
             auto t0 = std::chrono::steady_clock::now();
-            index->search(1, xq.data() + qi * d, k_query, D.data(), I.data());
+            // index->search(1, xq.data() + qi * d, k_query, D.data(), I.data());
+            index->quantizer->search(1, xq.data() + qi * d, nprobe,
+                                    coarse_dis.data(), keys.data());
+
+            index->search_preassigned(1, xq.data() + qi * d, k_query,
+                                    keys.data(), coarse_dis.data(),
+                                    D.data(), I.data(),
+                                    false,        // store_pairs
+                                    &params,      // 用成员 nprobe/max_codes
+                                    &stats);   // 统计
+
             auto t1 = std::chrono::steady_clock::now();
 
             total_ms += vlsm::utils::ms_elapsed(t0, t1);

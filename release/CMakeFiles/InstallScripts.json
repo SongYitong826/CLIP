@@ -1,0 +1,9 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/songyitong/LSMForVectorDB/release/cmake_install.cmake",
+		"/home/songyitong/LSMForVectorDB/release/vendor/faiss/cmake_install.cmake",
+		"/home/songyitong/LSMForVectorDB/release/vendor/faiss/faiss/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

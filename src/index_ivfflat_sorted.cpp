@@ -54,11 +54,13 @@ void IndexIVFFlatSorted::add(faiss::idx_t n, const float* x) {
     }
 
     /* ====== Faiss OpenMP 探测 ====== */
-    #ifdef _OPENMP
-        printf("Faiss compiled WITH OpenMP, max threads = %d\n", omp_get_max_threads());
-    #else
-        printf("Faiss compiled WITHOUT OpenMP!\n");
-    #endif
+#ifdef _OPENMP
+#  pragma message("OpenMP is ON in index_ivfflat_sorted.cpp")
+    printf("Faiss compiled WITH OpenMP, max threads = %d\n", omp_get_max_threads());
+#else
+#  pragma message("OpenMP is OFF in index_ivfflat_sorted.cpp")
+    printf("Faiss compiled WITHOUT OpenMP!\n");
+#endif
 
     /* ====== OpenMP 并行分块 ====== */
     const int nthread = std::min(omp_get_max_threads(), int(n / 1000 + 1));
@@ -91,8 +93,12 @@ void IndexIVFFlatSorted::add(faiss::idx_t n, const float* x) {
         for (faiss::idx_t i = i0; i < i1; ++i) {
             const faiss::IndexFlat *q = dynamic_cast<const faiss::IndexFlat*>(quantizer);
             quantizer->search(1, x + i * d, 1, dis.data(), list_no.data());
+            // if (metric_type == faiss::METRIC_INNER_PRODUCT)
+            //     dis[0] = -dis[0];
             if (metric_type == faiss::METRIC_INNER_PRODUCT)
-                dis[0] = -dis[0];
+                dis[0] = -std::sqrt(dis[0]);
+            else
+                dis[0] = std::sqrt(dis[0]);
     
             size_t l = list_no[0];
             order_buf[tid][l].push_back(i);
@@ -236,6 +242,7 @@ static float fvec_L2sqr(const float* x,
 }
 
 #else
+#  pragma message("AVX512F macro is OFF in index_ivfflat_sorted.cpp")
 static int simd_lower_bound_batch(const float* dist_tab,
                                     float coarse_d2,
                                     float coarse_d2_sqrt,
@@ -303,6 +310,43 @@ static size_t get_scan_idx(const float* dist_tab,
         n_keep--;
     }  
     return n_keep;        
+}
+
+static size_t get_updated_ub_idx(const float* dist_tab, 
+                                    const size_t list_size,
+                                    size_t center_b_idx,
+                                    const float ub_b,
+                                    size_t last_ub_idx){
+    if(ub_b >= dist_tab[list_size - 1])
+    return list_size;
+
+    if(last_ub_idx <= center_b_idx)
+    return center_b_idx;
+
+    /* 线性收缩：从 last_ub_idx 往回走到 center_vector_idx */
+    size_t ub_idx = last_ub_idx;
+    while(ub_idx != center_b_idx && dist_tab[ub_idx - 1] > ub_b) {
+        ub_idx--;
+    }  
+    return ub_idx;        
+}
+
+static size_t get_updated_lb_idx(const float* dist_tab, 
+                                size_t center_b_idx,
+                                const float lb_b,
+                                size_t last_lb_idx){
+    if(lb_b <= dist_tab[0])
+    return 0;
+
+    if(last_lb_idx >= center_b_idx)
+    return center_b_idx;
+
+    /* 线性收缩：从 last_lb_idx 走到 center_b_idx */
+    size_t lb_idx = last_lb_idx;
+    while(lb_idx != center_b_idx && dist_tab[lb_idx] <= lb_b) {
+        lb_idx++;
+    }  
+    return lb_idx;        
 }
 
 /* ---------- 统一封装：批量计算 lower_lb ---------- */
@@ -480,7 +524,156 @@ static inline void simd_lower_lb_batch(const float* __restrict coarse,
 }
 
 
-/* ---------- 重写查询算法 search_preassigned ---------- */
+// /* ---------- 重写查询算法 search_preassigned ---------- */
+// void IndexIVFFlatSorted::search_preassigned(
+//     faiss::idx_t n,                    // 【in】查询向量个数（batch size）
+//     const float* x,                    // 【in】查询向量矩阵，大小 n × d，行主序
+//     faiss::idx_t k,                    // 【in】Top-k 返回结果
+//     const faiss::idx_t* keys,          // 【in】n × nprobe 个倒排列表编号，行主序
+//     const float* coarse_dis,           // 【in】n × nprobe 个查询到聚类中心的距离的平方，行主序（前一个函数算过了）
+//     float* distances,                  // 【out】n × k 的最近距离数组，行主序
+//     faiss::idx_t* labels,              // 【out】n × k 的最近向量 ID，行主序
+//     bool store_pairs,                  // 【in】是否把 (list_no, offset) 当标签返回（通常 false）
+//     const faiss::IVFSearchParameters* params, // 【in】可覆盖 nprobe/max_codes/sel 等参数，nullptr 用类成员
+//     faiss::IndexIVFStats* stats               // 【out】统计扫描量、heap 更新次数等，可 nullptr
+//     ) const 
+// {
+//     const size_t nprobe = params ? params->nprobe : this->nprobe;
+//     const size_t max_codes = params ? params->max_codes : this->max_codes;
+//     const faiss::IDSelector* sel = params ? params->sel : nullptr;
+//     auto* my_params = dynamic_cast<const vlsm::MyIVFSearchParams*>(params);
+//     float lambda = my_params ? my_params->lambda_ : this->lambda_;
+//     float lambda_d2 = lambda * lambda;
+//     float factor = 1 - lambda_d2;
+
+//     if (stats) stats->reset();
+
+//     faiss::idx_t total_scanlist = 0;
+//     faiss::idx_t total_scanobj = 0;
+//     faiss::idx_t actual_scanobj = 0;
+
+//     /* ---------- 查询级并行 ---------- */
+//     #pragma omp parallel for reduction(+ : total_scanlist, total_scanobj, actual_scanobj) if (n > 1)
+//     for (faiss::idx_t i = 0; i < n; ++i) {
+//         const float* q = x + i * d;
+//         const faiss::idx_t* key = keys + i * nprobe;
+//         const float* coarse_d = coarse_dis + i * nprobe;
+
+//         /* 单查询唯一堆 */
+//         using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
+//         alignas(64) std::vector<float>       simi(k, HUGE_VALF);
+//         alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
+//         faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
+
+//         size_t nscan_list = 0, nscan_actualobj = 0, nscan_totalobj = 0;
+
+//         float cur_maxDist = simi[0];
+
+//         /* ========= nprobe 级循环 ========= */
+//         for (size_t ik = 0; ik < nprobe; ++ik)
+//         {
+//             const faiss::idx_t list_no = key[ik];
+//             if (UNLIKELY(list_no < 0)) continue;
+//             const size_t list_size = invlists->list_size(list_no);
+//             nscan_totalobj += list_size;
+
+//             const float coarse_d2      = coarse_d[ik];
+//             const float coarse_d2_sqrt = std::sqrt(coarse_d2);
+//             const float lower_lb = coarse_d2 * factor;
+//             if(lower_lb > cur_maxDist)  // lower_lb 也是递增的
+//                 continue;
+            
+//             nscan_list++;
+//             if (UNLIKELY(list_size == 0)) continue;
+
+//             const faiss::idx_t* __restrict ids   = invlists->get_ids(list_no);
+//             const float* __restrict dist_tab     = dists_[list_no].data();
+//             const float* __restrict codes        =
+//                 reinterpret_cast<const float*>(invlists->get_codes(list_no));
+
+//             /* ---------- 预取第一条 cache line ---------- */
+//             _mm_prefetch((const char*)dist_tab, _MM_HINT_T0);
+//             _mm_prefetch((const char*)ids, _MM_HINT_T0);
+//             _mm_prefetch((const char*)codes, _MM_HINT_T0);
+
+//             /* ---------- 取 dist 的值在 cutoff_dis = lambda * a + sqrt(curMaxDist^2 - lower_lb) 之前的所有数据 id ---------- */
+//             const float center_value = lambda * coarse_d2_sqrt;
+//             size_t center_vector_idx = std::upper_bound(dist_tab, 
+//                                                         dist_tab + list_size, 
+//                                                         lower_lb) 
+//                                                         - dist_tab;
+//             // std::cout << "center_vector_idx: " << center_vector_idx << std::endl;
+//             size_t cutoff_idx = list_size;
+//             if(idxi[0] != -1) {
+//                 const float D = cur_maxDist - lower_lb;
+//                 if(UNLIKELY(D <= 0.f)) continue;
+//                 const float cutoff_dis = center_value + std::sqrt(D);
+//                 const float cutoff_dis_d2 = cutoff_dis * cutoff_dis;
+//                 cutoff_idx = std::upper_bound(dist_tab + center_vector_idx, 
+//                                                 dist_tab + list_size, 
+//                                                 cutoff_dis_d2) 
+//                                                 - dist_tab;
+//             }
+                                                           
+//             /* ---- 顺序扫描这 cutoff_idx 个元素 ---- */
+//             // 预取策略：每 PREFETCH_STEP 个元素预取下一组的 ids/codes/dist
+//             const size_t vec_bytes = d * sizeof(float);
+//             const size_t prefetch_step = PREFETCH_STEP;
+//             for(size_t j = 0; j < cutoff_idx; ++j){    
+//                 // 预取（避免每次都触发 cache miss）
+//                 size_t p = j + prefetch_step;
+//                 if (p < cutoff_idx) {
+//                     // 预取 dist_tab[p], ids[p], codes[p * d]
+//                     _mm_prefetch((const char*)(dist_tab + p), _MM_HINT_T0);
+//                     _mm_prefetch((const char*)(ids + p), _MM_HINT_T0);
+//                     const char* code_addr = reinterpret_cast<const char*>(codes + p * d);
+//                     _mm_prefetch(code_addr, _MM_HINT_T0);
+//                 }
+
+//                 const faiss::idx_t id = ids[j];
+//                 if (UNLIKELY(sel && !sel->is_member(id))) continue;
+//                 nscan_actualobj++;
+
+//                 const float* vec_ptr = codes + j * d;
+//                 float exact = faiss::fvec_L2sqr(q, vec_ptr, d);
+//                 // if(g_dbg_ids.count(id)){
+//                 //     std::cout<< "id: "<< id <<", nprobe: " << ik << ", offset: " << j << std::endl; 
+//                 // }
+//                 if (exact < cur_maxDist){
+//                     faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, id);
+//                     cur_maxDist = simi[0];
+//                     // update cutoff_idx
+//                     cutoff_idx = get_scan_idx(dist_tab, cur_maxDist, lower_lb, 
+//                                         center_vector_idx, center_value, cutoff_idx);
+//                     if(cutoff_idx <= j)
+//                         break;     
+//                 }
+//             }
+
+//         }  // nprobe over
+
+//         /* 写回结果 */
+//         faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
+//         std::memcpy(distances + i * k, simi.data(), k * sizeof(float));
+//         std::memcpy(labels   + i * k, idxi.data(), k * sizeof(faiss::idx_t));
+
+//         total_scanlist += nscan_list;
+//         total_scanobj  += nscan_totalobj;
+//         actual_scanobj += nscan_actualobj;
+//     }  // omp over
+
+//     if (stats) {
+//         stats->nq           += n;
+//         stats->nlist        += total_scanlist;
+//         stats->ndis         += actual_scanobj;
+//         stats->nheap_updates += n * k;
+
+//         auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
+//         my_st->total_scan += total_scanobj;  
+//     }
+// }
+
+/* ---------- 重写查询算法 search_preassigned 2 ---------- */
 void IndexIVFFlatSorted::search_preassigned(
     faiss::idx_t n,                    // 【in】查询向量个数（batch size）
     const float* x,                    // 【in】查询向量矩阵，大小 n × d，行主序
@@ -525,9 +718,10 @@ void IndexIVFFlatSorted::search_preassigned(
 
         float cur_maxDist = simi[0];
 
-        // 单独算一下
-        for (size_t ik = 0; ik < nprobe; ++ik){
-            const size_t list_size = invlists->list_size(key[ik]);
+        for (size_t ik = 0; ik < nprobe; ++ik)
+        {
+            const faiss::idx_t list_no = key[ik];
+            const size_t list_size = invlists->list_size(list_no);
             nscan_totalobj += list_size;
         }
 
@@ -536,15 +730,17 @@ void IndexIVFFlatSorted::search_preassigned(
         {
             const faiss::idx_t list_no = key[ik];
             if (UNLIKELY(list_no < 0)) continue;
+            const size_t list_size = invlists->list_size(list_no);
+            // nscan_totalobj += list_size;
+
             const float coarse_d2      = coarse_d[ik];
             const float coarse_d2_sqrt = std::sqrt(coarse_d2);
             const float lower_lb = coarse_d2 * factor;
             if(lower_lb > cur_maxDist)  // lower_lb 也是递增的
                 break;
             
-            const size_t list_size = invlists->list_size(list_no);
-            if (UNLIKELY(list_size == 0)) continue;
             nscan_list++;
+            if (UNLIKELY(list_size == 0)) continue;
 
             const faiss::idx_t* __restrict ids   = invlists->get_ids(list_no);
             const float* __restrict dist_tab     = dists_[list_no].data();
@@ -553,63 +749,116 @@ void IndexIVFFlatSorted::search_preassigned(
 
             /* ---------- 预取第一条 cache line ---------- */
             _mm_prefetch((const char*)dist_tab, _MM_HINT_T0);
-            _mm_prefetch((const char*)ids, _MM_HINT_T0);
-            _mm_prefetch((const char*)codes, _MM_HINT_T0);
+            // _mm_prefetch((const char*)ids, _MM_HINT_T0);
+            // _mm_prefetch((const char*)codes, _MM_HINT_T0);
 
-            /* ---------- 取 dist 的值在 cutoff_dis = lambda * a + sqrt(curMaxDist^2 - lower_lb) 之前的所有数据 id ---------- */
-            const float center_value = lambda * coarse_d2_sqrt;
-            size_t center_vector_idx = std::upper_bound(dist_tab, 
-                                                        dist_tab + list_size, 
-                                                        lower_lb) 
-                                                        - dist_tab;
-            // std::cout << "center_vector_idx: " << center_vector_idx << std::endl;
-            size_t cutoff_idx = list_size;
+            /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
+            const float center_b = lambda * coarse_d2_sqrt;
+            size_t center_b_idx  = center_b <= dist_tab[0] ? 
+                                        0 : std::upper_bound(dist_tab, 
+                                                            dist_tab + list_size, 
+                                                            center_b) - dist_tab;
+            // std::cout << "nprobe: " << ik  << ", total_size: " << list_size << std::endl;
+            // std::cout << "dist[0]: " << dist_tab[0] << ", dist[list_size-1]: " << dist_tab[list_size-1] << std::endl;
+            // std::cout << "center_b: " << center_b << ", center_b_idx: " << center_b_idx << std::endl;
+
+            size_t lb_b_idx = 0;
+            size_t ub_b_idx = list_size;
             if(idxi[0] != -1) {
                 const float D = cur_maxDist - lower_lb;
                 if(UNLIKELY(D <= 0.f)) continue;
-                const float cutoff_dis = center_value + std::sqrt(D);
-                const float cutoff_dis_d2 = cutoff_dis * cutoff_dis;
-                cutoff_idx = std::upper_bound(dist_tab + center_vector_idx, 
-                                                dist_tab + list_size, 
-                                                cutoff_dis_d2) 
-                                                - dist_tab;
+                const float D_sqrt = std::sqrt(D);
+                const float lb_b = center_b - D_sqrt;
+                const float ub_b = center_b + D_sqrt;
+
+                lb_b_idx = lb_b <= 0 ? 0 : std::upper_bound(dist_tab, dist_tab + center_b_idx, 
+                                                            lb_b) - dist_tab;
+                ub_b_idx = ub_b >= dist_tab[list_size-1] ? list_size : 
+                                                            std::upper_bound(dist_tab + center_b_idx, 
+                                                            dist_tab + list_size,
+                                                            ub_b) - dist_tab;  
+                // std::cout << "lb_b_idx: " << lb_b_idx << ", center_b_idx: " << center_b_idx << ", ub_b_idx: " << ub_b_idx << std::endl;
+                // std::cout << "lb_b: " << lb_b << ", center_b: " << center_b << ", ub_b: " << ub_b << std::endl;
+                // std::cout << std::endl;                                    
             }
+
+            // 预取中间及其两边的数据
+            _mm_prefetch((const char*)(dist_tab + center_b_idx), _MM_HINT_T0);
+            _mm_prefetch((const char*)(ids + center_b_idx), _MM_HINT_T0);
+            _mm_prefetch((const char*)(codes + center_b_idx * d), _MM_HINT_T0);
+
+            _mm_prefetch((const char*)(dist_tab + center_b_idx - 1), _MM_HINT_T0);
+            _mm_prefetch((const char*)(ids + center_b_idx - 1), _MM_HINT_T0);
+            _mm_prefetch((const char*)(codes + (center_b_idx -1) * d), _MM_HINT_T0);
+
+            _mm_prefetch((const char*)(dist_tab + center_b_idx + 1), _MM_HINT_T0);
+            _mm_prefetch((const char*)(ids + center_b_idx + 1), _MM_HINT_T0);
+            _mm_prefetch((const char*)(codes + (center_b_idx +1) * d), _MM_HINT_T0);
                                                            
-            /* ---- 顺序扫描这 cutoff_idx 个元素 ---- */
-            // 预取策略：每 PREFETCH_STEP 个元素预取下一组的 ids/codes/dist
-            const size_t vec_bytes = d * sizeof(float);
-            const size_t prefetch_step = PREFETCH_STEP;
-            for(size_t j = 0; j < cutoff_idx; ++j){    
-                // 预取（避免每次都触发 cache miss）
-                size_t p = j + prefetch_step;
-                if (p < cutoff_idx) {
-                    // 预取 dist_tab[p], ids[p], codes[p * d]
-                    _mm_prefetch((const char*)(dist_tab + p), _MM_HINT_T0);
-                    _mm_prefetch((const char*)(ids + p), _MM_HINT_T0);
-                    const char* code_addr = reinterpret_cast<const char*>(codes + p * d);
-                    _mm_prefetch(code_addr, _MM_HINT_T0);
-                }
-
-                const faiss::idx_t id = ids[j];
-                if (UNLIKELY(sel && !sel->is_member(id))) continue;
-                nscan_actualobj++;
-
-                const float* vec_ptr = codes + j * d;
-                float exact = faiss::fvec_L2sqr(q, vec_ptr, d);
-                // if(g_dbg_ids.count(id)){
-                //     std::cout<< "id: "<< id <<", nprobe: " << ik << ", offset: " << j << std::endl; 
-                // }
-                if (exact < cur_maxDist){
-                    faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, id);
-                    cur_maxDist = simi[0];
-                    // update cutoff_idx
-                    cutoff_idx = get_scan_idx(dist_tab, cur_maxDist, lower_lb, 
-                                        center_vector_idx, center_value, cutoff_idx);
-                    if(cutoff_idx <= j)
-                        break;     
-                }
+            /* ---- 从中间 center_b_idx 开始扫描 (ub_b_idx - lb_b_idx) 个元素, 并更新 ---- */
+            // 先算中间的点
+            nscan_actualobj++;
+            float exact = faiss::fvec_L2sqr(q, codes + center_b_idx * d, d); 
+            if (exact < cur_maxDist){
+                faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, ids[center_b_idx]);
+                cur_maxDist = simi[0];
             }
-
+            // 再向两边扩展
+            int j_low = center_b_idx - 1;
+            int j_high = center_b_idx + 1;
+            while(lb_b_idx <= j_low || j_high < ub_b_idx){
+                bool low_updated = false;
+                bool high_updated = false;
+                if(j_low >= lb_b_idx){
+                    if(j_low - 1 >= lb_b_idx){
+                        _mm_prefetch((const char*)(dist_tab + j_low - 1), _MM_HINT_T0);
+                        _mm_prefetch((const char*)(ids + j_low - 1), _MM_HINT_T0);
+                        _mm_prefetch((const char*)(codes + (j_low - 1) * d), _MM_HINT_T0); 
+                    }
+                    nscan_actualobj++;
+                    float exact = faiss::fvec_L2sqr(q, codes + j_low * d, d); 
+                    faiss::idx_t id = ids[j_low];
+                    if (exact < cur_maxDist){
+                        faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, id);
+                        cur_maxDist = simi[0];
+                        if(idxi[0] != -1)
+                            low_updated = true;
+                    }
+                }
+                if(j_high < ub_b_idx){
+                    if(j_high + 1 < ub_b_idx){
+                        _mm_prefetch((const char*)(dist_tab + j_high + 1), _MM_HINT_T0);
+                        _mm_prefetch((const char*)(ids + j_high + 1), _MM_HINT_T0);
+                        _mm_prefetch((const char*)(codes + (j_high + 1) * d), _MM_HINT_T0); 
+                    }
+                    nscan_actualobj++;
+                    float exact = faiss::fvec_L2sqr(q, codes + j_high * d, d); 
+                    faiss::idx_t id = ids[j_high];
+                    if (exact < cur_maxDist){
+                        faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, id);
+                        cur_maxDist = simi[0];
+                        if(idxi[0] != -1)
+                            high_updated = true;
+                    }
+                }
+                // update lb_b_idx and ub_b_idx
+                if(low_updated || high_updated){
+                    const float D = cur_maxDist - lower_lb;
+                    if(UNLIKELY(D <= 0.f)) break;
+                    const float D_sqrt = std::sqrt(D);
+                    if(low_updated){
+                        const float lb_b = center_b - D_sqrt;
+                        lb_b_idx = get_updated_lb_idx(dist_tab, center_b_idx, lb_b, lb_b_idx);
+                    }
+                    if(high_updated){
+                        const float ub_b = center_b + D_sqrt;
+                        ub_b_idx = get_updated_ub_idx(dist_tab, list_size, center_b_idx, ub_b, ub_b_idx);
+                    }
+                }
+                
+                j_low = j_low - 1;
+                j_high = j_high + 1;
+            }
         }  // nprobe over
 
         /* 写回结果 */
@@ -634,7 +883,6 @@ void IndexIVFFlatSorted::search_preassigned(
 }
 
 
-
 /* ---------- 重写查询算法 search_preassigned (origin) ---------- */
 void IndexIVFFlatSorted::search_preassigned_origin(
     faiss::idx_t n,                    // 【in】查询向量个数（batch size）
@@ -654,18 +902,21 @@ void IndexIVFFlatSorted::search_preassigned_origin(
     const faiss::IDSelector* sel = params ? params->sel : nullptr;
     auto* my_params = dynamic_cast<const vlsm::MyIVFSearchParams*>(params);
     float lambda = my_params ? my_params->lambda_ : this->lambda_;
+    float lambda_d2 = lambda * lambda;
+    float factor = 1 - lambda_d2;
 
     // std::cout << "lambda: " << lambda << std::endl;
     // std::cout << "nprobe: " << nprobe << std::endl;
 
     if (stats) stats->reset();
 
+    faiss::idx_t total_scanlist = 0;
     faiss::idx_t total_scan = 0;
     faiss::idx_t actual_scan = 0;
     faiss::idx_t total_wrongLB = 0;
 
     /* ---------- 查询级并行 ---------- */
-    #pragma omp parallel for reduction(+ : total_scan, actual_scan, total_wrongLB) if (n > 1)
+    #pragma omp parallel for reduction(+ : total_scanlist, total_scan, actual_scan, total_wrongLB) if (n > 1)
     for (faiss::idx_t i = 0; i < n; ++i) {
         const float* q = x + i * d;
         const faiss::idx_t* key = keys + i * nprobe;
@@ -677,16 +928,24 @@ void IndexIVFFlatSorted::search_preassigned_origin(
         alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
         faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
 
-        size_t nscan_actual = 0, nscan_total = 0, wrong_num = 0;
+        size_t nscan_list = 0, nscan_actual = 0, nscan_total = 0, wrong_num = 0;
 
         /* ========= nprobe 级循环 ========= */
         for (size_t ik = 0; ik < nprobe; ++ik)
         {
             const faiss::idx_t list_no = key[ik];
             if (UNLIKELY(list_no < 0)) continue;
+            const size_t list_size     = invlists->list_size(list_no);
+            nscan_total += list_size;
+
             const float coarse_d2      = coarse_d[ik];
             const float coarse_d2_sqrt = std::sqrt(coarse_d2);
-            const size_t list_size     = invlists->list_size(list_no);
+            // float lower_lb = coarse_d2 - 2.0f * lambda * std::sqrt(dist_tab[0]) * coarse_d2_sqrt;
+            float lower_lb = coarse_d2 * factor;
+            if(lower_lb > simi[0]) 
+                continue;
+            
+            nscan_list++;
             if (UNLIKELY(list_size == 0)) continue;
 
             const faiss::idx_t* __restrict ids   = invlists->get_ids(list_no);
@@ -694,15 +953,10 @@ void IndexIVFFlatSorted::search_preassigned_origin(
             const float* __restrict codes        =
                 reinterpret_cast<const float*>(invlists->get_codes(list_no));
 
-            nscan_total += list_size;
-
             /* ---------- 预取第一条 cache line ---------- */
             _mm_prefetch(dist_tab, _MM_HINT_T0);
             _mm_prefetch(ids,   _MM_HINT_T0);
             _mm_prefetch(codes, _MM_HINT_T0);
-
-            float lower_lb = dist_tab[0] + coarse_d2 - 2.0f * lambda * std::sqrt(dist_tab[0]) * coarse_d2_sqrt;
-            if(lower_lb > simi[0]) continue;
 
             /* ---------- 主循环 16 一批 ---------- */
             size_t j = 0;
@@ -770,6 +1024,7 @@ void IndexIVFFlatSorted::search_preassigned_origin(
         std::memcpy(distances + i * k, simi.data(), k * sizeof(float));
         std::memcpy(labels   + i * k, idxi.data(), k * sizeof(faiss::idx_t));
 
+        total_scanlist += nscan_list;
         total_scan    += nscan_total;
         actual_scan   += nscan_actual;
         total_wrongLB += wrong_num;
@@ -777,7 +1032,7 @@ void IndexIVFFlatSorted::search_preassigned_origin(
 
     if (stats) {
         stats->nq           += n;
-        stats->nlist        += n * nprobe;
+        stats->nlist        += total_scanlist;
         stats->ndis         += actual_scan;
         stats->nheap_updates += n * k;
 

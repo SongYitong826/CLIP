@@ -204,7 +204,7 @@ int main(int argc, char* argv[]) {
         my_params.lambda_ = lambda;
         my_params.nprobe = nprobe;
 
-        nq = std::min(size_t(1000), nq);
+        nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
             MyIVFStats my_stats; 
             std::vector<faiss::idx_t> keys(nprobe);
@@ -288,7 +288,6 @@ int main(int argc, char* argv[]) {
             std::cerr << "Failed to write to result file: " << result_path << std::endl;
         }
     }
-
 
     return 0;
 
