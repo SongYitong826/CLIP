@@ -86,10 +86,24 @@ CMakeFiles/vlsm.dir/src/buffer.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/vlsm.dir/src/buffer.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/songyitong/LSMForVectorDB/src/buffer.cpp -o CMakeFiles/vlsm.dir/src/buffer.cpp.s
 
+CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: CMakeFiles/vlsm.dir/flags.make
+CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp
+CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: CMakeFiles/vlsm.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o -MF CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o.d -o CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o -c /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp
+
+CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp > CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.i
+
+CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp -o CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.s
+
 CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o: CMakeFiles/vlsm.dir/flags.make
 CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o: /home/songyitong/LSMForVectorDB/src/index_vlsm.cpp
 CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o: CMakeFiles/vlsm.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o -MF CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o.d -o CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o -c /home/songyitong/LSMForVectorDB/src/index_vlsm.cpp
 
 CMakeFiles/vlsm.dir/src/index_vlsm.cpp.i: cmake_force
@@ -103,7 +117,7 @@ CMakeFiles/vlsm.dir/src/index_vlsm.cpp.s: cmake_force
 CMakeFiles/vlsm.dir/src/level.cpp.o: CMakeFiles/vlsm.dir/flags.make
 CMakeFiles/vlsm.dir/src/level.cpp.o: /home/songyitong/LSMForVectorDB/src/level.cpp
 CMakeFiles/vlsm.dir/src/level.cpp.o: CMakeFiles/vlsm.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/vlsm.dir/src/level.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/vlsm.dir/src/level.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/vlsm.dir/src/level.cpp.o -MF CMakeFiles/vlsm.dir/src/level.cpp.o.d -o CMakeFiles/vlsm.dir/src/level.cpp.o -c /home/songyitong/LSMForVectorDB/src/level.cpp
 
 CMakeFiles/vlsm.dir/src/level.cpp.i: cmake_force
@@ -117,7 +131,7 @@ CMakeFiles/vlsm.dir/src/level.cpp.s: cmake_force
 CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: CMakeFiles/vlsm.dir/flags.make
 CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/songyitong/LSMForVectorDB/src/merge_policy/hierarchical_merge_policy.cpp
 CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: CMakeFiles/vlsm.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o -MF CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o.d -o CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o -c /home/songyitong/LSMForVectorDB/src/merge_policy/hierarchical_merge_policy.cpp
 
 CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.i: cmake_force
@@ -131,6 +145,7 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.s: cmake_forc
 # Object files for target vlsm
 vlsm_OBJECTS = \
 "CMakeFiles/vlsm.dir/src/buffer.cpp.o" \
+"CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o" \
 "CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o" \
 "CMakeFiles/vlsm.dir/src/level.cpp.o" \
 "CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o"
@@ -140,13 +155,14 @@ vlsm_EXTERNAL_OBJECTS = \
 "/home/songyitong/LSMForVectorDB/release/CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o"
 
 libvlsm.a: CMakeFiles/vlsm.dir/src/buffer.cpp.o
+libvlsm.a: CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o
 libvlsm.a: CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o
 libvlsm.a: CMakeFiles/vlsm.dir/src/level.cpp.o
 libvlsm.a: CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o
 libvlsm.a: CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o
 libvlsm.a: CMakeFiles/vlsm.dir/build.make
 libvlsm.a: CMakeFiles/vlsm.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX static library libvlsm.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX static library libvlsm.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/vlsm.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/vlsm.dir/link.txt --verbose=$(VERBOSE)
 

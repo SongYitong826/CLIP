@@ -8,10 +8,6 @@
 
 namespace vlsm{
 
-struct MyIVFSearchParams : faiss::SearchParametersIVF {
-    float lambda_ = 0.6f;   
-};
-
 struct MyIVFStats {
     faiss::IndexIVFStats base;   // 必须放在首成员，保证地址相同
     size_t total_scan = 0;
@@ -21,9 +17,11 @@ struct MyIVFStats {
 
 /* 继承 IndexIVFFlat，仅多挂一个 dists_ 并重写 search_preassigned */
 class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
-public:
+
+    public:
     
-    float lambda_;
+    std::vector<float> lambdas;
+    std::vector<std::vector<float>> dists_; // dists_[list][i] 对应排好序的第 i 条距离
     
     // 构造：直接转发给父类
     IndexIVFFlatSorted(faiss::Index* quantizer,
@@ -33,6 +31,12 @@ public:
 
     /* 添加向量时：自动排序 + 记录距离 */
     void add(faiss::idx_t n, const float* x) override;
+
+    // 1) 用随机点当 query（构建后调用）
+    void compute_lambda_rand(int n_samples = 100);
+
+    // 2) 用外部给定查询集计算（构建后调用）
+    void compute_lambda(faiss::idx_t nq, const float* q);
 
     void search_adaptive(faiss::idx_t n,                    // batch size
                         const float *x,             // n×d 查询矩阵
@@ -68,9 +72,9 @@ public:
     /* 公开 dists_，方便外部直接拿 */
     const std::vector<std::vector<float>>& get_dists() const { return dists_; }
 
-    // pruning parameter
-    void set_lambda(float lambda){lambda_ = lambda;}
-    float get_lambda(){return lambda_;}
+    // // pruning parameter
+    // void set_lambda(float lambda){lambda_ = lambda;}
+    // float get_lambda(){return lambda_;}
     
     std::vector<float>& get_dists(int i){return dists_[i];}
     
@@ -87,8 +91,6 @@ public:
                                                           faiss::idx_t nb_,
                                                           std::unique_ptr<faiss::IndexFlat>& quantizer_out);
     
-private:
-    std::vector<std::vector<float>> dists_; // dists_[list][i] 对应排好序的第 i 条距离
 };
 
 }

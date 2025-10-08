@@ -306,6 +306,9 @@ CMakeFiles/vlsm.dir/src/buffer.cpp.o: /home/songyitong/LSMForVectorDB/src/buffer
   /usr/lib/gcc/x86_64-linux-gnu/12/include/stdint.h \
   /usr/lib/gcc/x86_64-linux-gnu/12/include/syslimits.h
 
+CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp \
+  /usr/include/stdc-predef.h
+
 CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o: /home/songyitong/LSMForVectorDB/src/index_vlsm.cpp \
   /home/songyitong/LSMForVectorDB/src/buffer.h \
   /home/songyitong/LSMForVectorDB/src/index_vlsm.h \
@@ -1138,6 +1141,8 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 /home/songyitong/LSMForVectorDB/src/index_vlsm.h:
 
 /home/songyitong/LSMForVectorDB/src/index_vlsm.cpp:
+
+/home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/syslimits.h:
 

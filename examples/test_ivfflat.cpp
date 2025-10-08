@@ -17,7 +17,7 @@
 
 using namespace vlsm;
 
-// 运行命令：./test_ivfflat <data_dir> <nlist>, e.g. ./test_ivfflat /storage/vector_data/sift1m 4096
+// 运行命令：./release/test_ivfflat <data_dir> <nlist>, e.g. ./release/test_ivfflat /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
     // mkl_set_num_threads(1);
     if (argc != 3) {
@@ -28,7 +28,9 @@ int main(int argc, char* argv[]) {
 
     std::string dir   = argv[1];
     int nlist = std::stoi(argv[2]);
-    std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150};
+    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150};
+    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500};
+    std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */
     if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */
@@ -160,7 +162,9 @@ int main(int argc, char* argv[]) {
             auto t1 = std::chrono::steady_clock::now();
 
             total_ms += vlsm::utils::ms_elapsed(t0, t1);
-            total_recall += vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+            float recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+            total_recall += recall;
+            // std::cout << "qi: " << qi << ", recall: " << recall <<std::endl;
             total_scan += stats.ndis;
             
         }

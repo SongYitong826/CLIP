@@ -13,7 +13,7 @@
 
 using namespace vlsm;
 
-// 运行命令：./test_buffer /storage/vector_data/sift1m
+// 运行命令：./release/test_buffer /storage/vector_data/sift1m
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cerr << "usage: ./test_buffer  <data_dir>   (dir contains *base.fvecs *query.fvecs *groundtruth.ivecs)\n";
@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
 
     /* 2. 建 Buffer */
     const int capacity = 10000;
-    const int iter     = 1;                // 轮数
+    const int iter     = 3;                // 轮数
     const int k        = 10;               // top-k
     Buffer buf(d, capacity, faiss::METRIC_L2);
 
@@ -67,34 +67,34 @@ int main(int argc, char* argv[]) {
         }
         std::cout << "inserted range [" << start << ", " << end << ")\n";
 
-        /* 3.2 建 IVF + 计时 */
-        auto t0 = std::chrono::steady_clock::now();
-        buf.build_ivf();
-        auto t1 = std::chrono::steady_clock::now();
-        double ivf_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
-        std::cout << "IVF build time  : " << std::fixed << std::setprecision(2)
-                  << ivf_ms << " ms\n";
+        // /* 3.2 建 IVF + 计时 */
+        // auto t0 = std::chrono::steady_clock::now();
+        // buf.build_ivf();
+        // auto t1 = std::chrono::steady_clock::now();
+        // double ivf_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        // std::cout << "IVF build time  : " << std::fixed << std::setprecision(2)
+        //           << ivf_ms << " ms\n";
 
-        /* 3.3 IVF 统计 */
-        if (auto* ivf = dynamic_cast<faiss::IndexIVFFlat*>(buf.ivf_segment())) {
-            printf("----- IVF  Summary -----\n");
-            printf("ntotal          : %zd\n", ivf->ntotal);
-            printf("nlist           : %zd\n", ivf->nlist);
-            printf("nprobe(default) : %ld\n", ivf->nprobe);
-            size_t tot = 0, max = 0, empty = 0;
-            for (size_t i = 0; i < ivf->nlist; ++i) {
-                size_t sz = ivf->invlists->list_size(i);
-                tot += sz; max = std::max(max, sz); empty += (sz == 0);
-            }
-            printf("avg list len    : %.1f\n", double(tot) / (ivf->nlist - empty));
-            printf("max list len    : %zd\n", max);
-            printf("empty lists     : %zd / %zd (%.1f %%)\n",
-                   empty, ivf->nlist, 100.0 * empty / ivf->nlist);
-        }
+        // /* 3.3 IVF 统计 */
+        // if (auto* ivf = dynamic_cast<faiss::IndexIVFFlat*>(buf.ivf_segment())) {
+        //     printf("----- IVF  Summary -----\n");
+        //     printf("ntotal          : %zd\n", ivf->ntotal);
+        //     printf("nlist           : %zd\n", ivf->nlist);
+        //     printf("nprobe(default) : %ld\n", ivf->nprobe);
+        //     size_t tot = 0, max = 0, empty = 0;
+        //     for (size_t i = 0; i < ivf->nlist; ++i) {
+        //         size_t sz = ivf->invlists->list_size(i);
+        //         tot += sz; max = std::max(max, sz); empty += (sz == 0);
+        //     }
+        //     printf("avg list len    : %.1f\n", double(tot) / (ivf->nlist - empty));
+        //     printf("max list len    : %zd\n", max);
+        //     printf("empty lists     : %zd / %zd (%.1f %%)\n",
+        //            empty, ivf->nlist, 100.0 * empty / ivf->nlist);
+        // }
 
         /* 3.4 搜索 100 条 query + 计时 */
         std::cout << "---- searching ----\n";
-        const int qn = std::min(size_t(100), nq);
+        const int qn = std::min(size_t(3), nq);
         std::vector<float>   distances(k);
         std::vector<int64_t> labels(k);
         double search_ms = 0.0;
@@ -103,7 +103,15 @@ int main(int argc, char* argv[]) {
             buf.search(xq.data() + i * d, k, distances.data(), labels.data());
             auto t1 = std::chrono::steady_clock::now();
             search_ms += std::chrono::duration<double, std::milli>(t1 - t0).count();
+            // /* ---------- 打印本条查询的 top-k ---------- */
+            // std::cout << "query " << i << " top-" << k << ":\n";
+            // for (int j = 0; j < k; ++j) {
+            //     std::cout << "  rank " << j
+            //             << "  id=" << labels[j]
+            //             << "  dist=" << distances[j] << '\n';
+            // }
         }
+        
         std::cout << "avg search time = "
                   << std::fixed << std::setprecision(3)
                   << search_ms / qn << " ms/query\n";

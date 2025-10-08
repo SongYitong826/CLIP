@@ -1,6 +1,8 @@
 file(REMOVE_RECURSE
   "CMakeFiles/vlsm.dir/src/buffer.cpp.o"
   "CMakeFiles/vlsm.dir/src/buffer.cpp.o.d"
+  "CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o"
+  "CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o.d"
   "CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o"
   "CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o.d"
   "CMakeFiles/vlsm.dir/src/level.cpp.o"

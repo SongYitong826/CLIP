@@ -64,7 +64,8 @@ project(vlsm_project LANGUAGES CXX)
  add_executable(test_ivfflat examples/test_ivfflat.cpp)
  target_link_libraries(test_ivfflat PRIVATE vlsm OpenMP::OpenMP_CXX)
 
-
+ add_executable(test_buffer examples/test_buffer.cpp)
+ target_link_libraries(test_buffer PRIVATE vlsm OpenMP::OpenMP_CXX)
 
 
 # cmake_minimum_required(VERSION 3.15)
@@ -74,10 +75,9 @@ project(vlsm_project LANGUAGES CXX)
 # set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # find_package(OpenMP REQUIRED)
 # 
-# # ======  默认关闭 GPU、打开 AVX512  ======
+# # ======  默认关闭 GPU、AVX512  ======
 # set(FAISS_ENABLE_GPU      OFF CACHE BOOL "" FORCE)
 # set(FAISS_ENABLE_PYTHON   OFF CACHE BOOL "" FORCE)
-# set(FAISS_OPT_LEVEL "avx512" CACHE STRING "" FORCE)
 # set(FAISS_ENABLE_OPENMP   ON  CACHE BOOL "" FORCE)
 # 
 # # ======  加入 Faiss  ======

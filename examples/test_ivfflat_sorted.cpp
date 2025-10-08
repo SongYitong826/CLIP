@@ -13,8 +13,8 @@
 
 using namespace vlsm;
 
-// 运行命令：./test_ivfflat_sorted <data_dir> <nlist> <lambda>
-// ./test_ivfflat_sorted /storage/vector_data/deep1m 4096 0.8
+// 运行命令：./release/test_ivfflat_sorted <data_dir> <nlist> <lambda>
+// ./release/test_ivfflat_sorted /storage/vector_data/deep1m 4096 0.8
 int main(int argc, char* argv[]) {
     if (argc != 4) {
         std::cerr << "usage: ./test_ivfflat_sorted <data_dir> <nlist> <lambda>\n"
@@ -26,7 +26,8 @@ int main(int argc, char* argv[]) {
     int nlist = std::stoi(argv[2]);
     float lambda = std::stof(argv[3]);
     std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150}; //sift
-    // std::vector<int> nprobes = {30};
+    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400}; //sift
+    // std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */
     if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */
@@ -83,6 +84,9 @@ int main(int argc, char* argv[]) {
         index->train(nb, xb.data());
         std::cout << "开始添加数据 ..." << std::endl;
         index->add(nb, xb.data());
+        std::cout << "开始计算lambda ..." << std::endl;
+        index->compute_lambda(1000, xq.data());
+        // index->compute_lambda_rand(500);
         auto end = std::chrono::high_resolution_clock::now();
         std::cout << "索引建立完成, nlist=" << nlist << std::endl;
         std::chrono::duration<double> training_time = end - start;
@@ -111,6 +115,13 @@ int main(int argc, char* argv[]) {
         std::cout << "loading index from " << index_path << '\n';
         index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb, quantizer);
     }
+
+    // printf("lambdas: ");
+    // for (size_t i = 0; i < index->lambdas.size(); ++i)
+    //     printf("%.3f ", index->lambdas[i]);
+    // if (index->lambdas.size() > 20) printf("... 共 %zu 个\n", index->lambdas.size());
+    // else printf("\n");
+
 
     // /* IVF 统计 */      
     // printf("----- IVF  Summary -----\n");
@@ -189,7 +200,7 @@ int main(int argc, char* argv[]) {
         
         size_t nprobe = nprobes[i];
         index->nprobe = nprobe;
-        index->lambda_ = lambda;
+        // index->lambda_ = lambda;
         
         std::cout << "k = " << k_query << " nprobe = " << nprobe << " lambda = " << lambda << std::endl;
         
@@ -199,10 +210,6 @@ int main(int argc, char* argv[]) {
         double actual_scan = 0.0;
         double total_wrongLB = 0.0;
         double total_nlist = 0.0;
-
-        MyIVFSearchParams my_params;
-        my_params.lambda_ = lambda;
-        my_params.nprobe = nprobe;
 
         nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
@@ -218,7 +225,7 @@ int main(int argc, char* argv[]) {
                                     keys.data(), coarse_dis.data(),
                                     D.data(), I.data(),
                                     false,        // store_pairs
-                                    &my_params,      // 用成员 nprobe/max_codes
+                                    nullptr,      // 用成员 nprobe/max_codes
                                     &my_stats.base);   // 统计
 
             // index->search_adaptive(1, xq.data() + qi * d, k_query,

@@ -215,6 +215,19 @@ test_ivfflat/fast:
 .PHONY : test_ivfflat/fast
 
 #=============================================================================
+# Target rules for targets named test_buffer
+
+# Build rule for target.
+test_buffer: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_buffer
+.PHONY : test_buffer
+
+# fast build rule for target.
+test_buffer/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/build
+.PHONY : test_buffer/fast
+
+#=============================================================================
 # Target rules for targets named faiss
 
 # Build rule for target.
@@ -278,6 +291,30 @@ faiss_sve: cmake_check_build_system
 faiss_sve/fast:
 	$(MAKE) $(MAKESILENT) -f vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build.make vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build
 .PHONY : faiss_sve/fast
+
+examples/test_buffer.o: examples/test_buffer.cpp.o
+.PHONY : examples/test_buffer.o
+
+# target to build an object file
+examples/test_buffer.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/examples/test_buffer.cpp.o
+.PHONY : examples/test_buffer.cpp.o
+
+examples/test_buffer.i: examples/test_buffer.cpp.i
+.PHONY : examples/test_buffer.i
+
+# target to preprocess a source file
+examples/test_buffer.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/examples/test_buffer.cpp.i
+.PHONY : examples/test_buffer.cpp.i
+
+examples/test_buffer.s: examples/test_buffer.cpp.s
+.PHONY : examples/test_buffer.s
+
+# target to generate assembly for a file
+examples/test_buffer.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/examples/test_buffer.cpp.s
+.PHONY : examples/test_buffer.cpp.s
 
 examples/test_ivfflat.o: examples/test_ivfflat.cpp.o
 .PHONY : examples/test_ivfflat.o
@@ -350,6 +387,30 @@ src/buffer.s: src/buffer.cpp.s
 src/buffer.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm.dir/build.make CMakeFiles/vlsm.dir/src/buffer.cpp.s
 .PHONY : src/buffer.cpp.s
+
+src/index_hierarchy_ivfflat.o: src/index_hierarchy_ivfflat.cpp.o
+.PHONY : src/index_hierarchy_ivfflat.o
+
+# target to build an object file
+src/index_hierarchy_ivfflat.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm.dir/build.make CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o
+.PHONY : src/index_hierarchy_ivfflat.cpp.o
+
+src/index_hierarchy_ivfflat.i: src/index_hierarchy_ivfflat.cpp.i
+.PHONY : src/index_hierarchy_ivfflat.i
+
+# target to preprocess a source file
+src/index_hierarchy_ivfflat.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm.dir/build.make CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.i
+.PHONY : src/index_hierarchy_ivfflat.cpp.i
+
+src/index_hierarchy_ivfflat.s: src/index_hierarchy_ivfflat.cpp.s
+.PHONY : src/index_hierarchy_ivfflat.s
+
+# target to generate assembly for a file
+src/index_hierarchy_ivfflat.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm.dir/build.make CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.s
+.PHONY : src/index_hierarchy_ivfflat.cpp.s
 
 src/index_ivfflat_sorted.o: src/index_ivfflat_sorted.cpp.o
 .PHONY : src/index_ivfflat_sorted.o
@@ -464,10 +525,14 @@ help:
 	@echo "... faiss_avx512"
 	@echo "... faiss_avx512_spr"
 	@echo "... faiss_sve"
+	@echo "... test_buffer"
 	@echo "... test_ivfflat"
 	@echo "... test_ivfflat_sorted"
 	@echo "... vlsm"
 	@echo "... vlsm_avx512"
+	@echo "... examples/test_buffer.o"
+	@echo "... examples/test_buffer.i"
+	@echo "... examples/test_buffer.s"
 	@echo "... examples/test_ivfflat.o"
 	@echo "... examples/test_ivfflat.i"
 	@echo "... examples/test_ivfflat.s"
@@ -477,6 +542,9 @@ help:
 	@echo "... src/buffer.o"
 	@echo "... src/buffer.i"
 	@echo "... src/buffer.s"
+	@echo "... src/index_hierarchy_ivfflat.o"
+	@echo "... src/index_hierarchy_ivfflat.i"
+	@echo "... src/index_hierarchy_ivfflat.s"
 	@echo "... src/index_ivfflat_sorted.o"
 	@echo "... src/index_ivfflat_sorted.i"
 	@echo "... src/index_ivfflat_sorted.s"

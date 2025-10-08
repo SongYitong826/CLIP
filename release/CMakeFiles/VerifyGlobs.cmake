@@ -5,6 +5,7 @@
 file(GLOB_RECURSE NEW_GLOB LIST_DIRECTORIES false "/home/songyitong/LSMForVectorDB/src/*.cpp")
 set(OLD_GLOB
   "/home/songyitong/LSMForVectorDB/src/buffer.cpp"
+  "/home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp"
   "/home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.cpp"
   "/home/songyitong/LSMForVectorDB/src/index_vlsm.cpp"
   "/home/songyitong/LSMForVectorDB/src/level.cpp"
