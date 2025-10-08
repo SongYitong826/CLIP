@@ -4,6 +4,7 @@
 #include <utility>
 #include <algorithm>
 #include <chrono>
+#include <faiss/utils/distances.h>
 
 namespace vlsm {
 namespace utils {
@@ -95,6 +96,21 @@ inline void _read(FILE* f, T* data, size_t n) {
     if (std::fread(data, sizeof(T), n, f) != n) {
         throw std::runtime_error("vlsm::utils::_read() failed");
     }
+}
+
+inline float cos_theta(const float* c,
+    const float* q,
+    const float* v,
+    int d){
+
+    std::vector<float> cq(d), cv(d);
+    faiss::fvec_sub(d, q, c, cq.data());
+    faiss::fvec_sub(d, v, c, cv.data());
+
+    float norm_cq = faiss::fvec_norm_L2sqr(cq.data(), d);
+    float norm_cv = faiss::fvec_norm_L2sqr(cv.data(), d);
+    if (norm_cq == 0.f || norm_cv == 0.f) return 1.f;
+    return faiss::fvec_inner_product(cq.data(), cv.data(), d) / std::sqrt(norm_cq * norm_cv);
 }
 
 } // namespace utils

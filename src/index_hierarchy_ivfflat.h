@@ -12,50 +12,64 @@ namespace vlsm{
     
     class IVFNode {
         public:
-            size_t cluster_id;
-            size_t n_sub_cluster;
-            float* center_point;
-            float lambda;
-            std::vector<float> distToCenter;
-        
-            IVFNode(size_t cluster_id, size_t n_sub_cluster, float* center_point, 
-                float lambda = -2.0f, std::vector<float> distToCenter = {})
-                : cluster_id(cluster_id), 
-                size_t n_sub_cluster(size_t n_sub_cluster), 
-                center_point(center_point), 
-                lambda(lambda), 
-                distToCenter(std::move(distToCenter)) {}
+        int node_id; 
+        size_t n_sub_element;
+        IVFNode(int node_id, size_t n_sub_element)
+                : node_id(node_id), n_sub_element(n_sub_element){}
             
-            virtual bool isLeaf() const = 0;
-            virtual ~IVFNode() = default;
+        virtual bool isLeaf() const = 0;
+        virtual ~IVFNode() = default;
     };
         
     class IVFNonLeafNode : public IVFNode {
         public:
-            std::vector<IVFNode*> children;
-        
-            IVFNonLeafNode(size_t cluster_id, size_t n_sub_cluster, float* center_point, 
-                float lambda = -2.0f, std::vector<float> distToCenter = {})
-                : IVFNode(cluster_id, n_sub_cluster, center_point, lambda, std::move(distToCenter)) {
-                    children = new IVFNode[n_sub_cluster];
-                }
-
-            bool isLeaf() const override { return false; }
+        std::vector<float> center_point;
+        std::vector<float> distToCenter;
+        std::vector<IVFNode*> children;
+        float lambda = -2.0f;
+    
+        IVFNonLeafNode(int node_id,
+               size_t n_sub_element,
+               std::vector<float> center_point = {},
+               std::vector<float> distToCenter = {})
+             : IVFNode(node_id, n_sub_element),
+               center_point(std::move(center_point)),
+               distToCenter(std::move(distToCenter))
+            {
+                children.resize(n_sub_element);
+            }
+    
+        bool isLeaf() const override { return false; }
     };
         
+    class IVFRootNode : public IVFNonLeafNode {
+        public:
+        explicit IVFRootNode(size_t n_sub_element): IVFNonLeafNode(-1, n_sub_element) {}
+    };
+    
     class IVFLeafNode : public IVFNode {
         public:
-            faiss::idx_t* ids;
-            float* codes;
+            const faiss::idx_t* ids;
+            const float* codes;
+            const float* lambdas;
+            const float* center_point_ptr;
+            const float* distToCenter_ptr;
         
-            IVFLeafNode(size_t cluster_id, size_t n_sub_cluster, float* center_point,
-                        float lambda = -2.0f, std::vector<float> distToCenter = {},
-                        faiss::idx_t* ids, float* codes)
-                : IVFNode(cluster_id, n_sub_cluster, center_point, 
-                    lambda, std::move(distToCenter)),
-                ids(ids), codes(codes){}
-            
-            bool isLeaf() const override { return true; } 
+            explicit IVFLeafNode(int node_id,
+                                size_t n_sub_element,
+                                const faiss::idx_t* ids,
+                                const float* codes,
+                                const float* lambdas,
+                                const float* center_point_ptr,
+                                const float* distToCenter_ptr)
+                : IVFNode(node_id, n_sub_element),
+                ids(ids),
+                codes(codes),
+                lambdas(lambdas),
+                center_point_ptr(center_point_ptr),
+                distToCenter_ptr(distToCenter_ptr) {}
+    
+        bool isLeaf() const override { return true; }
     };
 
     class IndexHierarchyIVFFlat : public faiss::Index {
@@ -65,12 +79,15 @@ namespace vlsm{
             int total_vectors;
             std::unique_ptr<IVFNode> root;
             faiss::MetricType faiss_metric_; 
+            std::vector<IndexIVFFlatSorted*> ivf_indexes; // 防止释放了之后没了
 
             IndexHierarchyIVFFlat(size_t d, size_t height, faiss::MetricType faiss_metric);
 
-            void buildIndex(std::vector<IndexIVFFlatSorted> ivfs);
+            void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs);
 
-            void mergeIndex(size_t n_subIVF, std::vector<IndexHierarchyIVFFlat> ivfs);
+            void mergeIndex(std::vector<IndexHierarchyIVFFlat*> ivfs);
+
+            void printStructure() const;
 
             void search(faiss::idx_t n,                    // batch size
                         const float *x,                    // n×d 查询矩阵
