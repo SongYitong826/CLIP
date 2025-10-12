@@ -215,6 +215,19 @@ test_ivfflat/fast:
 .PHONY : test_ivfflat/fast
 
 #=============================================================================
+# Target rules for targets named test_hivfflat
+
+# Build rule for target.
+test_hivfflat: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_hivfflat
+.PHONY : test_hivfflat
+
+# fast build rule for target.
+test_hivfflat/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/build
+.PHONY : test_hivfflat/fast
+
+#=============================================================================
 # Target rules for targets named test_buffer
 
 # Build rule for target.
@@ -315,6 +328,30 @@ examples/test_buffer.s: examples/test_buffer.cpp.s
 examples/test_buffer.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/examples/test_buffer.cpp.s
 .PHONY : examples/test_buffer.cpp.s
+
+examples/test_hivfflat.o: examples/test_hivfflat.cpp.o
+.PHONY : examples/test_hivfflat.o
+
+# target to build an object file
+examples/test_hivfflat.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o
+.PHONY : examples/test_hivfflat.cpp.o
+
+examples/test_hivfflat.i: examples/test_hivfflat.cpp.i
+.PHONY : examples/test_hivfflat.i
+
+# target to preprocess a source file
+examples/test_hivfflat.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.i
+.PHONY : examples/test_hivfflat.cpp.i
+
+examples/test_hivfflat.s: examples/test_hivfflat.cpp.s
+.PHONY : examples/test_hivfflat.s
+
+# target to generate assembly for a file
+examples/test_hivfflat.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.s
+.PHONY : examples/test_hivfflat.cpp.s
 
 examples/test_ivfflat.o: examples/test_ivfflat.cpp.o
 .PHONY : examples/test_ivfflat.o
@@ -526,6 +563,7 @@ help:
 	@echo "... faiss_avx512_spr"
 	@echo "... faiss_sve"
 	@echo "... test_buffer"
+	@echo "... test_hivfflat"
 	@echo "... test_ivfflat"
 	@echo "... test_ivfflat_sorted"
 	@echo "... vlsm"
@@ -533,6 +571,9 @@ help:
 	@echo "... examples/test_buffer.o"
 	@echo "... examples/test_buffer.i"
 	@echo "... examples/test_buffer.s"
+	@echo "... examples/test_hivfflat.o"
+	@echo "... examples/test_hivfflat.i"
+	@echo "... examples/test_hivfflat.s"
 	@echo "... examples/test_ivfflat.o"
 	@echo "... examples/test_ivfflat.i"
 	@echo "... examples/test_ivfflat.s"

@@ -67,6 +67,7 @@ all: CMakeFiles/vlsm_avx512.dir/all
 all: CMakeFiles/vlsm.dir/all
 all: CMakeFiles/test_ivfflat_sorted.dir/all
 all: CMakeFiles/test_ivfflat.dir/all
+all: CMakeFiles/test_hivfflat.dir/all
 all: CMakeFiles/test_buffer.dir/all
 all: vendor/faiss/all
 .PHONY : all
@@ -76,6 +77,7 @@ codegen: CMakeFiles/vlsm_avx512.dir/codegen
 codegen: CMakeFiles/vlsm.dir/codegen
 codegen: CMakeFiles/test_ivfflat_sorted.dir/codegen
 codegen: CMakeFiles/test_ivfflat.dir/codegen
+codegen: CMakeFiles/test_hivfflat.dir/codegen
 codegen: CMakeFiles/test_buffer.dir/codegen
 codegen: vendor/faiss/codegen
 .PHONY : codegen
@@ -89,6 +91,7 @@ clean: CMakeFiles/vlsm_avx512.dir/clean
 clean: CMakeFiles/vlsm.dir/clean
 clean: CMakeFiles/test_ivfflat_sorted.dir/clean
 clean: CMakeFiles/test_ivfflat.dir/clean
+clean: CMakeFiles/test_hivfflat.dir/clean
 clean: CMakeFiles/test_buffer.dir/clean
 clean: vendor/faiss/clean
 .PHONY : clean
@@ -208,8 +211,8 @@ CMakeFiles/vlsm.dir/clean:
 # Target rules for target CMakeFiles/test_ivfflat_sorted.dir
 
 # All Build rule for target.
-CMakeFiles/test_ivfflat_sorted.dir/all: CMakeFiles/vlsm.dir/all
 CMakeFiles/test_ivfflat_sorted.dir/all: vendor/faiss/faiss/CMakeFiles/faiss.dir/all
+CMakeFiles/test_ivfflat_sorted.dir/all: CMakeFiles/vlsm.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat_sorted.dir/build.make CMakeFiles/test_ivfflat_sorted.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat_sorted.dir/build.make CMakeFiles/test_ivfflat_sorted.dir/build
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num= "Built target test_ivfflat_sorted"
@@ -241,8 +244,8 @@ CMakeFiles/test_ivfflat_sorted.dir/clean:
 # Target rules for target CMakeFiles/test_ivfflat.dir
 
 # All Build rule for target.
-CMakeFiles/test_ivfflat.dir/all: CMakeFiles/vlsm.dir/all
 CMakeFiles/test_ivfflat.dir/all: vendor/faiss/faiss/CMakeFiles/faiss.dir/all
+CMakeFiles/test_ivfflat.dir/all: CMakeFiles/vlsm.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat.dir/build.make CMakeFiles/test_ivfflat.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat.dir/build.make CMakeFiles/test_ivfflat.dir/build
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=98 "Built target test_ivfflat"
@@ -271,19 +274,52 @@ CMakeFiles/test_ivfflat.dir/clean:
 .PHONY : CMakeFiles/test_ivfflat.dir/clean
 
 #=============================================================================
+# Target rules for target CMakeFiles/test_hivfflat.dir
+
+# All Build rule for target.
+CMakeFiles/test_hivfflat.dir/all: vendor/faiss/faiss/CMakeFiles/faiss.dir/all
+CMakeFiles/test_hivfflat.dir/all: CMakeFiles/vlsm.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num= "Built target test_hivfflat"
+.PHONY : CMakeFiles/test_hivfflat.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/test_hivfflat.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 21
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/test_hivfflat.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 0
+.PHONY : CMakeFiles/test_hivfflat.dir/rule
+
+# Convenience name for target.
+test_hivfflat: CMakeFiles/test_hivfflat.dir/rule
+.PHONY : test_hivfflat
+
+# codegen rule for target.
+CMakeFiles/test_hivfflat.dir/codegen:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/codegen
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num= "Finished codegen for target test_hivfflat"
+.PHONY : CMakeFiles/test_hivfflat.dir/codegen
+
+# clean rule for target.
+CMakeFiles/test_hivfflat.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/clean
+.PHONY : CMakeFiles/test_hivfflat.dir/clean
+
+#=============================================================================
 # Target rules for target CMakeFiles/test_buffer.dir
 
 # All Build rule for target.
-CMakeFiles/test_buffer.dir/all: CMakeFiles/vlsm.dir/all
 CMakeFiles/test_buffer.dir/all: vendor/faiss/faiss/CMakeFiles/faiss.dir/all
+CMakeFiles/test_buffer.dir/all: CMakeFiles/vlsm.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num= "Built target test_buffer"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=97 "Built target test_buffer"
 .PHONY : CMakeFiles/test_buffer.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/test_buffer.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 21
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 22
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/test_buffer.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 0
 .PHONY : CMakeFiles/test_buffer.dir/rule
@@ -295,7 +331,7 @@ test_buffer: CMakeFiles/test_buffer.dir/rule
 # codegen rule for target.
 CMakeFiles/test_buffer.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num= "Finished codegen for target test_buffer"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=97 "Finished codegen for target test_buffer"
 .PHONY : CMakeFiles/test_buffer.dir/codegen
 
 # clean rule for target.
@@ -438,12 +474,12 @@ vendor/faiss/faiss/CMakeFiles/faiss_avx512_spr.dir/clean:
 vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/all:
 	$(MAKE) $(MAKESILENT) -f vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build.make vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/depend
 	$(MAKE) $(MAKESILENT) -f vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build.make vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97 "Built target faiss_sve"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96 "Built target faiss_sve"
 .PHONY : vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/all
 
 # Build rule for subdir invocation for target.
 vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 20
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 19
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/songyitong/LSMForVectorDB/release/CMakeFiles 0
 .PHONY : vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/rule
@@ -455,7 +491,7 @@ faiss_sve: vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/rule
 # codegen rule for target.
 vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build.make vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97 "Finished codegen for target faiss_sve"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/songyitong/LSMForVectorDB/release/CMakeFiles --progress-num=78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96 "Finished codegen for target faiss_sve"
 .PHONY : vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/codegen
 
 # clean rule for target.

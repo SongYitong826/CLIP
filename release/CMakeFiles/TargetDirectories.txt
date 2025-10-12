@@ -2,6 +2,7 @@
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/vlsm.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/test_ivfflat_sorted.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/test_ivfflat.dir
+/home/songyitong/LSMForVectorDB/release/CMakeFiles/test_hivfflat.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/test_buffer.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/edit_cache.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/rebuild_cache.dir

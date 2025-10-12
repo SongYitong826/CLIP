@@ -64,8 +64,12 @@ project(vlsm_project LANGUAGES CXX)
  add_executable(test_ivfflat examples/test_ivfflat.cpp)
  target_link_libraries(test_ivfflat PRIVATE vlsm OpenMP::OpenMP_CXX)
 
+ add_executable(test_hivfflat examples/test_hivfflat.cpp)
+ target_link_libraries(test_hivfflat PRIVATE vlsm OpenMP::OpenMP_CXX)
+
  add_executable(test_buffer examples/test_buffer.cpp)
  target_link_libraries(test_buffer PRIVATE vlsm OpenMP::OpenMP_CXX)
+
 
 
 # cmake_minimum_required(VERSION 3.15)

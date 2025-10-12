@@ -5,11 +5,12 @@
 #include <algorithm>
 #include <chrono>
 #include <faiss/utils/distances.h>
+#include "index_hierarchy_ivfflat.h"
 
 namespace vlsm {
 namespace utils {
 
-using DistanceNode = std::pair<float, int64_t>;
+using DistanceNode = std::pair<float, IVFNode*>;
 
 /* ----------  最大堆的比较器 ---------- */
 struct MaxHeap {
@@ -24,6 +25,16 @@ struct MinHeap {
         return a.first > b.first;
     }
 };
+
+// 最大堆（pop出distance最大的）
+using MaxDistanceHeap = std::priority_queue<DistanceNode,
+                                            std::vector<DistanceNode>,
+                                            MaxHeap>;
+
+//最小堆（pop出distance最小的）
+using MinDistanceHeap = std::priority_queue<DistanceNode,
+                                            std::vector<DistanceNode>,
+                                            MinHeap>;
 
 /*================  计算 recall@k  =================*/
 inline float recall_at_k(const int32_t* gt, const int64_t* labels, int k) {
@@ -55,16 +66,6 @@ using clock_t = std::chrono::steady_clock;
 inline double ms_elapsed(clock_t::time_point s, clock_t::time_point e) {
     return std::chrono::duration<double, std::milli>(e - s).count();
 }
-
-// 最大堆（pop出distance最大的）
-using MaxDistanceHeap = std::priority_queue<DistanceNode,
-                                            std::vector<DistanceNode>,
-                                            MaxHeap>;
-
-//最小堆（pop出distance最小的）
-using MinDistanceHeap = std::priority_queue<DistanceNode,
-                                            std::vector<DistanceNode>,
-                                            MinHeap>;
 
 // 写单个标量
 template <typename T>

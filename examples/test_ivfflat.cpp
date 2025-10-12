@@ -29,8 +29,8 @@ int main(int argc, char* argv[]) {
     std::string dir   = argv[1];
     int nlist = std::stoi(argv[2]);
     // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150};
-    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500};
-    std::vector<int> nprobes = {150};
+    std::vector<int> nprobes = {10,20,30,40,50, 60, 70, 80, 90, 100, 200, 300, 400};
+    // std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */
     if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */
@@ -71,14 +71,14 @@ int main(int argc, char* argv[]) {
 
     faiss::IndexIVFFlat* index = nullptr;
     if (!load) {  // ===== 首次：训练 + add + 写盘 =====
-        omp_set_num_threads(64);   // OpenMP 线程
+        omp_set_num_threads(192);   // OpenMP 线程
         auto quantizer = new faiss::IndexFlatL2(d);
         index = new faiss::IndexIVFFlat(quantizer, d, nlist);
-        index->cp.niter = 20;
+        // index->cp.niter = 20;
         // index->cp.nredo = 1;
         // index->cp.seed = 6666;
         // index->cp.max_points_per_centroid = 256;
-        index->cp.check_input_data_for_NaNs = false;
+        // index->cp.check_input_data_for_NaNs = false;
         std::cout << "training IVFFlat, nlist=" << nlist << " ...\n";
         auto start = std::chrono::high_resolution_clock::now();
         index->train(nb, xb.data());
@@ -127,6 +127,8 @@ int main(int argc, char* argv[]) {
     if (result_file.tellp() == 0) {
         result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe\n";
     }
+
+    result_file << idxpath << "\n";
 
     nq = std::min(size_t(500), nq);
     for (size_t i = 0; i < nprobes.size(); i++) {

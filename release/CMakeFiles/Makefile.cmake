@@ -76,6 +76,7 @@ set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/vlsm.dir/DependInfo.cmake"
   "CMakeFiles/test_ivfflat_sorted.dir/DependInfo.cmake"
   "CMakeFiles/test_ivfflat.dir/DependInfo.cmake"
+  "CMakeFiles/test_hivfflat.dir/DependInfo.cmake"
   "CMakeFiles/test_buffer.dir/DependInfo.cmake"
   "vendor/faiss/faiss/CMakeFiles/faiss.dir/DependInfo.cmake"
   "vendor/faiss/faiss/CMakeFiles/faiss_avx2.dir/DependInfo.cmake"

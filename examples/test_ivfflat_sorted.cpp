@@ -6,6 +6,8 @@
 #include <cstdio> 
 #include <filesystem>
 #include <fstream>
+#include <omp.h>
+#include <optional>
 
 #include "index_ivfflat_sorted.h"
 #include "utils/io.h"
@@ -13,20 +15,23 @@
 
 using namespace vlsm;
 
-// 运行命令：./release/test_ivfflat_sorted <data_dir> <nlist> <lambda>
-// ./release/test_ivfflat_sorted /storage/vector_data/deep1m 4096 0.8
+// 运行命令：./release/test_ivfflat_sorted <data_dir> <nlist> <N> <quantile>
+// ./release/test_ivfflat_sorted /storage/vector_data/deep1m 4096 100 0.9999
 int main(int argc, char* argv[]) {
-    if (argc != 4) {
-        std::cerr << "usage: ./test_ivfflat_sorted <data_dir> <nlist> <lambda>\n"
-                  << "example: ./test_ivfflat_sorted/storage/sift1m 4096 0.6\n";
+    if (argc != 5) {
+        std::cerr << "usage: ./test_ivfflat_sorted <data_dir> <nlist> <N> <quantile>\n"
+                  << "example: ./test_ivfflat_sorted/storage/sift1m 4096 100 0.9999\n";
         return 1;
     }
 
     std::string dir   = argv[1];
     int nlist = std::stoi(argv[2]);
-    float lambda = std::stof(argv[3]);
-    std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150}; //sift
-    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400}; //sift
+    // float lambda = std::stof(argv[3]);
+    int N = std::stof(argv[3]);
+    float quantile = std::stof(argv[4]);
+
+    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150}; //sift
+    std::vector<int> nprobes = {10,20,30,40,50, 60, 70, 80, 90, 100, 200, 300, 400}; //sift
     // std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */
@@ -65,7 +70,8 @@ int main(int argc, char* argv[]) {
     // const int nlist = int(std::sqrt(nb));          // 聚类中心数 
 
     /* 导出：只写 ids+dists，不写原始向量 */
-    std::string index_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + ".bin";
+    std::string index_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
+                            "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";
     const std::string buildtime_path = dir + "/index/buildTime.csv";
     std::filesystem::create_directories(std::filesystem::path(index_path).parent_path()); // 若目录不存在
     bool load = std::filesystem::exists(index_path);
@@ -73,24 +79,72 @@ int main(int argc, char* argv[]) {
     std::unique_ptr<faiss::IndexFlat> quantizer;
     std::unique_ptr<vlsm::IndexIVFFlatSorted> index;
 
-    if (!load) {  // ===== 首次：训练 + add + 写盘 =====
-        quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-        index     = std::make_unique<vlsm::IndexIVFFlatSorted>(quantizer.get(), d, nlist);
-        // index->cp.niter = 20;
-        // index->cp.seed = 6666;
-        // index->cp.max_points_per_centroid = 256;
-        std::cout << "开始训练索引 ..." << std::endl;
-        auto start = std::chrono::high_resolution_clock::now();
-        index->train(nb, xb.data());
-        std::cout << "开始添加数据 ..." << std::endl;
-        index->add(nb, xb.data());
-        std::cout << "开始计算lambda ..." << std::endl;
-        index->compute_lambda(1000, xq.data());
-        // index->compute_lambda_rand(500);
-        auto end = std::chrono::high_resolution_clock::now();
-        std::cout << "索引建立完成, nlist=" << nlist << std::endl;
-        std::chrono::duration<double> training_time = end - start;
-        index->save_index(index_path);
+    int n_q = 1000;
+    int n_v = 200;
+    if (!load) {      
+        omp_set_num_threads(192);
+        std::chrono::duration<double> training_time(0.0);
+        // 若检测到前缀相同的索引，直接读入
+        const std::string index_dir  = dir + "/index";
+        const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
+
+        auto find_index_by_prefix = [&](const std::string& folder,
+                                        const std::string& prefix) -> std::optional<std::string> {
+            if (!std::filesystem::exists(folder) ||
+                !std::filesystem::is_directory(folder))
+                return std::nullopt;
+
+            for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+                if (!entry.is_regular_file()) continue;
+                const std::string fname = entry.path().filename().string();
+                // C++20 可用 starts_with；低于 C++20 用 rfind
+        #if __cpp_lib_string_starts_ends_with >= 201711L
+                if (fname.starts_with(prefix))
+        #else
+                if (fname.rfind(prefix, 0) == 0)   // 0 表示从位置 0 开始匹配
+        #endif
+                {
+                    return entry.path().string();  // 返回完整路径
+                }
+            }
+            return std::nullopt;
+        };
+
+        std::optional<std::string> opt_existing = find_index_by_prefix(index_dir, index_prefix);
+
+        if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
+            const std::string& index_file = *opt_existing;
+            std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
+        
+            index = vlsm::IndexIVFFlatSorted::load_index(index_file, xb.data(), nb, quantizer);  // 载入结构 + 旧 lambda
+        
+            std::cout << "开始重新计算 lambda ..." << std::endl;
+            auto start = std::chrono::high_resolution_clock::now();
+            index->compute_lambda_by_par(nb, xb.data(), n_q, n_v, N, quantile);
+            auto end = std::chrono::high_resolution_clock::now();
+        
+            std::cout << "lambda 更新完成，正在写回: " << index_file << std::endl;
+            index->save_index(index_path); 
+        }else{
+            quantizer = std::make_unique<faiss::IndexFlatL2>(d);
+            index     = std::make_unique<vlsm::IndexIVFFlatSorted>(quantizer.get(), d, nlist);
+            // index->cp.niter = 20;
+            // index->cp.seed = 6666;
+            // index->cp.max_points_per_centroid = 256;
+            std::cout << "开始训练索引 ..." << std::endl;
+            auto start = std::chrono::high_resolution_clock::now();
+            index->train(nb, xb.data());
+            std::cout << "开始添加数据 ..." << std::endl;
+            index->add(nb, xb.data());
+            std::cout << "开始计算lambda ..." << std::endl;
+            // index->compute_lambda(1000, xq.data());
+            // index->compute_lambda_rand(5000);
+            index->compute_lambda_by_par(nb, xb.data(), n_q, n_v, N, quantile);
+            auto end = std::chrono::high_resolution_clock::now();
+            std::cout << "索引建立完成, nlist=" << nlist << std::endl;
+            training_time = end - start;
+            index->save_index(index_path);
+        }
 
         // 获取索引文件大小并转换为 MB
         std::filesystem::path index_file_path(index_path);
@@ -110,8 +164,8 @@ int main(int argc, char* argv[]) {
         } else {
             std::cerr << "Failed to open buildtime file: " << buildtime_path << std::endl;
         }
-
-    } else {  // ===== 已有：直接读盘 =====
+    } 
+    else {  // ===== 已有：直接读盘 =====
         std::cout << "loading index from " << index_path << '\n';
         index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb, quantizer);
     }
@@ -196,13 +250,15 @@ int main(int argc, char* argv[]) {
         result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe, lambda\n";
     }
 
+    result_file << index_path << "\n";
+
     for (size_t i = 0; i < nprobes.size(); i++) {
         
         size_t nprobe = nprobes[i];
         index->nprobe = nprobe;
         // index->lambda_ = lambda;
         
-        std::cout << "k = " << k_query << " nprobe = " << nprobe << " lambda = " << lambda << std::endl;
+        std::cout << "k = " << k_query << " nprobe = " << nprobe << std::endl;
         
         double total_ms = 0.0;
         double total_recall = 0.0;
@@ -218,18 +274,18 @@ int main(int argc, char* argv[]) {
             std::vector<float> coarse_dis(nprobe);
 
             auto t0 = std::chrono::steady_clock::now();
-            index->quantizer->search(1, xq.data() + qi * d, nprobe,
-                                    coarse_dis.data(), keys.data());
+            // index->quantizer->search(1, xq.data() + qi * d, nprobe,
+            //                         coarse_dis.data(), keys.data());
 
-            index->search_preassigned(1, xq.data() + qi * d, k_query,
-                                    keys.data(), coarse_dis.data(),
-                                    D.data(), I.data(),
-                                    false,        // store_pairs
-                                    nullptr,      // 用成员 nprobe/max_codes
-                                    &my_stats.base);   // 统计
+            // index->search_preassigned(1, xq.data() + qi * d, k_query,
+            //                         keys.data(), coarse_dis.data(),
+            //                         D.data(), I.data(),
+            //                         false,        // store_pairs
+            //                         nullptr,      // 用成员 nprobe/max_codes
+            //                         &my_stats.base);   // 统计
 
-            // index->search_adaptive(1, xq.data() + qi * d, k_query,
-            //                         D.data(), I.data(), &my_params, &my_stats.base);
+            index->search_adaptive(1, xq.data() + qi * d, k_query,
+                                    D.data(), I.data(), nullptr, &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();
             
             // auto t0 = std::chrono::steady_clock::now();
@@ -288,8 +344,7 @@ int main(int argc, char* argv[]) {
                     << avg_ndis << ","
                     << ratio_pruning << ","
                     << nprobe << ","
-                    << avg_nlist << ","
-                    << lambda << "\n";
+                    << avg_nlist << "\n";
 
         if (result_file.fail()) {
             std::cerr << "Failed to write to result file: " << result_path << std::endl;

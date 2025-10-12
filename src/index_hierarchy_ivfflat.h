@@ -51,7 +51,7 @@ namespace vlsm{
         public:
             const faiss::idx_t* ids;
             const float* codes;
-            const float* lambdas;
+            float lambda;
             const float* center_point_ptr;
             const float* distToCenter_ptr;
         
@@ -59,20 +59,20 @@ namespace vlsm{
                                 size_t n_sub_element,
                                 const faiss::idx_t* ids,
                                 const float* codes,
-                                const float* lambdas,
+                                float lambda,
                                 const float* center_point_ptr,
                                 const float* distToCenter_ptr)
                 : IVFNode(node_id, n_sub_element),
                 ids(ids),
                 codes(codes),
-                lambdas(lambdas),
+                lambda(lambda),
                 center_point_ptr(center_point_ptr),
                 distToCenter_ptr(distToCenter_ptr) {}
     
         bool isLeaf() const override { return true; }
     };
 
-    class IndexHierarchyIVFFlat : public faiss::Index {
+    class IndexHierarchyIVFFlat : public faiss::IndexIVFFlat {
         public:
             size_t d;
             size_t height;
@@ -81,11 +81,15 @@ namespace vlsm{
             faiss::MetricType faiss_metric_; 
             std::vector<IndexIVFFlatSorted*> ivf_indexes; // 防止释放了之后没了
 
-            IndexHierarchyIVFFlat(size_t d, size_t height, faiss::MetricType faiss_metric);
+            IndexHierarchyIVFFlat(size_t d, faiss::MetricType faiss_metric);
 
-            void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs);
+            void reset() override;
+
+            void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs, faiss::idx_t nq, const float* q);
 
             void mergeIndex(std::vector<IndexHierarchyIVFFlat*> ivfs);
+
+            float get_nonleaf_lambda(vlsm::IVFNonLeafNode* node, faiss::idx_t nq, const float* q);
 
             void printStructure() const;
 
@@ -105,5 +109,6 @@ namespace vlsm{
                                                                   faiss::idx_t nb_,
                                                                   std::unique_ptr<faiss::IndexFlat>& quantizer_out);
 
-    }
+    };
+
 }

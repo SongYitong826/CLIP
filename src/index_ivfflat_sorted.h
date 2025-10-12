@@ -17,9 +17,12 @@ struct MyIVFStats {
 
 /* 继承 IndexIVFFlat，仅多挂一个 dists_ 并重写 search_preassigned */
 class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
-
     public:
-    
+
+    float minDist;
+    float maxDist;
+    size_t N;
+    float step;
     std::vector<float> lambdas;
     std::vector<std::vector<float>> dists_; // dists_[list][i] 对应排好序的第 i 条距离
     
@@ -37,6 +40,17 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
 
     // 2) 用外部给定查询集计算（构建后调用）
     void compute_lambda(faiss::idx_t nq, const float* q);
+
+    void compute_lambda_quantile(faiss::idx_t nq, const float* q, float ratio);
+
+    void compute_lambda_by_par(int nq, /*query 的长度*/
+                               const float* q, /*query*/
+                               int n_q, /*随机 query 数量*/
+                               int n_c, /*随机数据量*/
+                               int N_, /*分片数量*/
+                               float quantile /*分位数*/);
+
+    float get_lambda_by_par(float coarse_d2) const;
 
     void search_adaptive(faiss::idx_t n,                    // batch size
                         const float *x,             // n×d 查询矩阵
