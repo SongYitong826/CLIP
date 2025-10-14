@@ -202,6 +202,19 @@ test_ivfflat_sorted/fast:
 .PHONY : test_ivfflat_sorted/fast
 
 #=============================================================================
+# Target rules for targets named test_ivfflat_sorted2
+
+# Build rule for target.
+test_ivfflat_sorted2: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_ivfflat_sorted2
+.PHONY : test_ivfflat_sorted2
+
+# fast build rule for target.
+test_ivfflat_sorted2/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat_sorted2.dir/build.make CMakeFiles/test_ivfflat_sorted2.dir/build
+.PHONY : test_ivfflat_sorted2/fast
+
+#=============================================================================
 # Target rules for targets named test_ivfflat
 
 # Build rule for target.
@@ -215,6 +228,19 @@ test_ivfflat/fast:
 .PHONY : test_ivfflat/fast
 
 #=============================================================================
+# Target rules for targets named test_ivfflat2
+
+# Build rule for target.
+test_ivfflat2: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_ivfflat2
+.PHONY : test_ivfflat2
+
+# fast build rule for target.
+test_ivfflat2/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat2.dir/build.make CMakeFiles/test_ivfflat2.dir/build
+.PHONY : test_ivfflat2/fast
+
+#=============================================================================
 # Target rules for targets named test_hivfflat
 
 # Build rule for target.
@@ -226,19 +252,6 @@ test_hivfflat: cmake_check_build_system
 test_hivfflat/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_hivfflat.dir/build.make CMakeFiles/test_hivfflat.dir/build
 .PHONY : test_hivfflat/fast
-
-#=============================================================================
-# Target rules for targets named test_buffer
-
-# Build rule for target.
-test_buffer: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_buffer
-.PHONY : test_buffer
-
-# fast build rule for target.
-test_buffer/fast:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/build
-.PHONY : test_buffer/fast
 
 #=============================================================================
 # Target rules for targets named faiss
@@ -305,30 +318,6 @@ faiss_sve/fast:
 	$(MAKE) $(MAKESILENT) -f vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build.make vendor/faiss/faiss/CMakeFiles/faiss_sve.dir/build
 .PHONY : faiss_sve/fast
 
-examples/test_buffer.o: examples/test_buffer.cpp.o
-.PHONY : examples/test_buffer.o
-
-# target to build an object file
-examples/test_buffer.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/examples/test_buffer.cpp.o
-.PHONY : examples/test_buffer.cpp.o
-
-examples/test_buffer.i: examples/test_buffer.cpp.i
-.PHONY : examples/test_buffer.i
-
-# target to preprocess a source file
-examples/test_buffer.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/examples/test_buffer.cpp.i
-.PHONY : examples/test_buffer.cpp.i
-
-examples/test_buffer.s: examples/test_buffer.cpp.s
-.PHONY : examples/test_buffer.s
-
-# target to generate assembly for a file
-examples/test_buffer.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_buffer.dir/build.make CMakeFiles/test_buffer.dir/examples/test_buffer.cpp.s
-.PHONY : examples/test_buffer.cpp.s
-
 examples/test_hivfflat.o: examples/test_hivfflat.cpp.o
 .PHONY : examples/test_hivfflat.o
 
@@ -377,6 +366,30 @@ examples/test_ivfflat.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat.dir/build.make CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.s
 .PHONY : examples/test_ivfflat.cpp.s
 
+examples/test_ivfflat2.o: examples/test_ivfflat2.cpp.o
+.PHONY : examples/test_ivfflat2.o
+
+# target to build an object file
+examples/test_ivfflat2.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat2.dir/build.make CMakeFiles/test_ivfflat2.dir/examples/test_ivfflat2.cpp.o
+.PHONY : examples/test_ivfflat2.cpp.o
+
+examples/test_ivfflat2.i: examples/test_ivfflat2.cpp.i
+.PHONY : examples/test_ivfflat2.i
+
+# target to preprocess a source file
+examples/test_ivfflat2.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat2.dir/build.make CMakeFiles/test_ivfflat2.dir/examples/test_ivfflat2.cpp.i
+.PHONY : examples/test_ivfflat2.cpp.i
+
+examples/test_ivfflat2.s: examples/test_ivfflat2.cpp.s
+.PHONY : examples/test_ivfflat2.s
+
+# target to generate assembly for a file
+examples/test_ivfflat2.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat2.dir/build.make CMakeFiles/test_ivfflat2.dir/examples/test_ivfflat2.cpp.s
+.PHONY : examples/test_ivfflat2.cpp.s
+
 examples/test_ivfflat_sorted.o: examples/test_ivfflat_sorted.cpp.o
 .PHONY : examples/test_ivfflat_sorted.o
 
@@ -400,6 +413,30 @@ examples/test_ivfflat_sorted.s: examples/test_ivfflat_sorted.cpp.s
 examples/test_ivfflat_sorted.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat_sorted.dir/build.make CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.s
 .PHONY : examples/test_ivfflat_sorted.cpp.s
+
+examples/test_ivfflat_sorted2.o: examples/test_ivfflat_sorted2.cpp.o
+.PHONY : examples/test_ivfflat_sorted2.o
+
+# target to build an object file
+examples/test_ivfflat_sorted2.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat_sorted2.dir/build.make CMakeFiles/test_ivfflat_sorted2.dir/examples/test_ivfflat_sorted2.cpp.o
+.PHONY : examples/test_ivfflat_sorted2.cpp.o
+
+examples/test_ivfflat_sorted2.i: examples/test_ivfflat_sorted2.cpp.i
+.PHONY : examples/test_ivfflat_sorted2.i
+
+# target to preprocess a source file
+examples/test_ivfflat_sorted2.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat_sorted2.dir/build.make CMakeFiles/test_ivfflat_sorted2.dir/examples/test_ivfflat_sorted2.cpp.i
+.PHONY : examples/test_ivfflat_sorted2.cpp.i
+
+examples/test_ivfflat_sorted2.s: examples/test_ivfflat_sorted2.cpp.s
+.PHONY : examples/test_ivfflat_sorted2.s
+
+# target to generate assembly for a file
+examples/test_ivfflat_sorted2.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/test_ivfflat_sorted2.dir/build.make CMakeFiles/test_ivfflat_sorted2.dir/examples/test_ivfflat_sorted2.cpp.s
+.PHONY : examples/test_ivfflat_sorted2.cpp.s
 
 src/buffer.o: src/buffer.cpp.o
 .PHONY : src/buffer.o
@@ -472,6 +509,30 @@ src/index_ivfflat_sorted.s: src/index_ivfflat_sorted.cpp.s
 src/index_ivfflat_sorted.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm_avx512.dir/build.make CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.s
 .PHONY : src/index_ivfflat_sorted.cpp.s
+
+src/index_ivfflat_sorted2.o: src/index_ivfflat_sorted2.cpp.o
+.PHONY : src/index_ivfflat_sorted2.o
+
+# target to build an object file
+src/index_ivfflat_sorted2.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm.dir/build.make CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.o
+.PHONY : src/index_ivfflat_sorted2.cpp.o
+
+src/index_ivfflat_sorted2.i: src/index_ivfflat_sorted2.cpp.i
+.PHONY : src/index_ivfflat_sorted2.i
+
+# target to preprocess a source file
+src/index_ivfflat_sorted2.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm.dir/build.make CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.i
+.PHONY : src/index_ivfflat_sorted2.cpp.i
+
+src/index_ivfflat_sorted2.s: src/index_ivfflat_sorted2.cpp.s
+.PHONY : src/index_ivfflat_sorted2.s
+
+# target to generate assembly for a file
+src/index_ivfflat_sorted2.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/vlsm.dir/build.make CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.s
+.PHONY : src/index_ivfflat_sorted2.cpp.s
 
 src/index_vlsm.o: src/index_vlsm.cpp.o
 .PHONY : src/index_vlsm.o
@@ -562,24 +623,28 @@ help:
 	@echo "... faiss_avx512"
 	@echo "... faiss_avx512_spr"
 	@echo "... faiss_sve"
-	@echo "... test_buffer"
 	@echo "... test_hivfflat"
 	@echo "... test_ivfflat"
+	@echo "... test_ivfflat2"
 	@echo "... test_ivfflat_sorted"
+	@echo "... test_ivfflat_sorted2"
 	@echo "... vlsm"
 	@echo "... vlsm_avx512"
-	@echo "... examples/test_buffer.o"
-	@echo "... examples/test_buffer.i"
-	@echo "... examples/test_buffer.s"
 	@echo "... examples/test_hivfflat.o"
 	@echo "... examples/test_hivfflat.i"
 	@echo "... examples/test_hivfflat.s"
 	@echo "... examples/test_ivfflat.o"
 	@echo "... examples/test_ivfflat.i"
 	@echo "... examples/test_ivfflat.s"
+	@echo "... examples/test_ivfflat2.o"
+	@echo "... examples/test_ivfflat2.i"
+	@echo "... examples/test_ivfflat2.s"
 	@echo "... examples/test_ivfflat_sorted.o"
 	@echo "... examples/test_ivfflat_sorted.i"
 	@echo "... examples/test_ivfflat_sorted.s"
+	@echo "... examples/test_ivfflat_sorted2.o"
+	@echo "... examples/test_ivfflat_sorted2.i"
+	@echo "... examples/test_ivfflat_sorted2.s"
 	@echo "... src/buffer.o"
 	@echo "... src/buffer.i"
 	@echo "... src/buffer.s"
@@ -589,6 +654,9 @@ help:
 	@echo "... src/index_ivfflat_sorted.o"
 	@echo "... src/index_ivfflat_sorted.i"
 	@echo "... src/index_ivfflat_sorted.s"
+	@echo "... src/index_ivfflat_sorted2.o"
+	@echo "... src/index_ivfflat_sorted2.i"
+	@echo "... src/index_ivfflat_sorted2.s"
 	@echo "... src/index_vlsm.o"
 	@echo "... src/index_vlsm.i"
 	@echo "... src/index_vlsm.s"

@@ -61,14 +61,20 @@ project(vlsm_project LANGUAGES CXX)
  add_executable(test_ivfflat_sorted examples/test_ivfflat_sorted.cpp)
  target_link_libraries(test_ivfflat_sorted PRIVATE vlsm OpenMP::OpenMP_CXX)
 
+ add_executable(test_ivfflat_sorted2 examples/test_ivfflat_sorted2.cpp)
+ target_link_libraries(test_ivfflat_sorted2 PRIVATE vlsm OpenMP::OpenMP_CXX)
+
  add_executable(test_ivfflat examples/test_ivfflat.cpp)
  target_link_libraries(test_ivfflat PRIVATE vlsm OpenMP::OpenMP_CXX)
+
+ add_executable(test_ivfflat2 examples/test_ivfflat2.cpp)
+ target_link_libraries(test_ivfflat2 PRIVATE vlsm OpenMP::OpenMP_CXX)
 
  add_executable(test_hivfflat examples/test_hivfflat.cpp)
  target_link_libraries(test_hivfflat PRIVATE vlsm OpenMP::OpenMP_CXX)
 
- add_executable(test_buffer examples/test_buffer.cpp)
- target_link_libraries(test_buffer PRIVATE vlsm OpenMP::OpenMP_CXX)
+ # add_executable(test_buffer examples/test_buffer.cpp)
+ # target_link_libraries(test_buffer PRIVATE vlsm OpenMP::OpenMP_CXX)
 
 
 

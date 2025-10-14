@@ -31,18 +31,6 @@ constexpr size_t PREFETCH_STEP = 8;   // 预取多少个向量（尝试 4/8/16 �
 #  define UNLIKELY(x) (x)
 #endif
 
-// #ifdef FAISS_USE_AVX2
-//     #  pragma message("Faiss AVX2 ON")
-// #else
-//     #  pragma message("Faiss AVX2 OFF")
-// #endif
-
-// #ifdef FAISS_USE_AVX512
-//     #  pragma message("Faiss AVX512 ON")
-// #else
-//     #  pragma message("Faiss AVX512 OFF")
-// #endif
-
 
 namespace vlsm{
 
@@ -53,7 +41,10 @@ IndexIVFFlatSorted::IndexIVFFlatSorted(faiss::Index* quantizer,
                                        faiss::MetricType metric)
     : faiss::IndexIVFFlat(quantizer, d, nlist, metric),
       dists_(nlist),
-      lambdas(nlist, -0.f) {}
+      minDist(-1.f),
+      N(100),
+      step(-1.f),
+      lambdas(N, -2.f){}
 
 /* 重写 add 即可（把向量插进倒排表），train 直接调用算聚类中心 */
 /* 先量化→只存索引→排序索引→整块 memcpy 写, 比排序的时候直接写要快 */
@@ -290,7 +281,7 @@ void IndexIVFFlatSorted::compute_lambda_quantile(faiss::idx_t nq, const float* q
     }
 }
 
-/* ---------- 2. 随机点入口 ---------- */
+
 void IndexIVFFlatSorted::compute_lambda_rand(int n_samples)
 {
     if (ntotal == 0) return;
@@ -422,7 +413,7 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
 
     N = N_;
     minDist = collect_pairs[0].first;
-    maxDist = collect_pairs[collect_pairs.size()-1].first;
+    float maxDist = collect_pairs[collect_pairs.size()-1].first;
     lambdas.resize(N);
     step = (maxDist - minDist) / N;
     if (step <= 1e-6) step = 1e-6;
@@ -499,15 +490,13 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
     std::cout << std::endl;
 
     // 改成单调递增的
-    for (int b = N - 2; b >= 0; --b) {
-        if (lambdas[b] >= lambdas[b + 1]) 
-            continue;
-        // 否则 lambdas[b] <= lambdas[b+1] ，需要抬升前面一段
-        float floor = (b == 0 ? lambdas[b + 1]      // 前面没数据了，就用后面的数据
-                              : lambdas[b - 1]); // 用“前面一个”当底线
-        for (int i = 0; i <= b; ++i)
-            if (lambdas[i] < floor)
-                lambdas[i] = floor;
+    float current_threshold = lambdas[N - 1];
+        for (int i = N - 2; i >= 0; --i) {
+            if (lambdas[i] < current_threshold) 
+                lambdas[i] = current_threshold;
+            else 
+                current_threshold = lambdas[i];
+            
     }
 
     std::cout << "lambdas (monotonic): ";
@@ -1419,7 +1408,7 @@ void IndexIVFFlatSorted::save_index(const std::string& bin_path) const {
         // 64-bit 存储
         size_t N64 = N;
         vlsm::utils::_write(f, &minDist);
-        vlsm::utils::_write(f, &maxDist);
+        // vlsm::utils::_write(f, &maxDist);
         vlsm::utils::_write(f, &step);
         vlsm::utils::_write(f, &N64);
 
@@ -1435,7 +1424,7 @@ void IndexIVFFlatSorted::save_index(const std::string& bin_path) const {
         // version=2, 32-bit 存储
         uint32_t N32 = (uint32_t)N;
         vlsm::utils::_write(f, &minDist);
-        vlsm::utils::_write(f, &maxDist);
+        // vlsm::utils::_write(f, &maxDist);
         vlsm::utils::_write(f, &step);
         vlsm::utils::_write(f, &N32);
 
@@ -1494,12 +1483,13 @@ IndexIVFFlatSorted::load_index(const std::string& bin_path,
     size_t d_, nlist_, N_;
     faiss::idx_t ncent;
     std::vector<float> lambdas;
-    float minDist_, maxDist_, step_;
+    // float minDist_, maxDist_, step_;
+    float minDist_, step_;
 
 
     if (version == 3) {
         vlsm::utils::_read(f, &minDist_);
-        vlsm::utils::_read(f, &maxDist_);
+        // vlsm::utils::_read(f, &maxDist_);
         vlsm::utils::_read(f, &step_);
         vlsm::utils::_read(f, &N_);
 
@@ -1512,7 +1502,7 @@ IndexIVFFlatSorted::load_index(const std::string& bin_path,
     } else {
         uint32_t d32, nlist32, ncent32, N32;
         vlsm::utils::_read(f, &minDist_);
-        vlsm::utils::_read(f, &maxDist_);
+        // vlsm::utils::_read(f, &maxDist_);
         vlsm::utils::_read(f, &step_);
         vlsm::utils::_read(f, &N32);  N_ = N32;
 
@@ -1550,7 +1540,7 @@ IndexIVFFlatSorted::load_index(const std::string& bin_path,
     idx->resize_dists(nlist_);
     idx->code_size = d_ * sizeof(float);
     idx->minDist = minDist_;
-    idx->maxDist = maxDist_;
+    // idx->maxDist = maxDist_;
     idx->step = step_;
     idx->N = N_;
 

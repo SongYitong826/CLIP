@@ -1,2 +1,2 @@
-/usr/bin/ar qc libvlsm.a CMakeFiles/vlsm.dir/src/buffer.cpp.o CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o CMakeFiles/vlsm.dir/src/level.cpp.o CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o
+/usr/bin/ar qc libvlsm.a CMakeFiles/vlsm.dir/src/buffer.cpp.o CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.o CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o CMakeFiles/vlsm.dir/src/level.cpp.o CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o
 /usr/bin/ranlib libvlsm.a

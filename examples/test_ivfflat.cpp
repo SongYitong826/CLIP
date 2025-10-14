@@ -28,8 +28,12 @@ int main(int argc, char* argv[]) {
 
     std::string dir   = argv[1];
     int nlist = std::stoi(argv[2]);
-    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150};
-    std::vector<int> nprobes = {10,20,30,40,50, 60, 70, 80, 90, 100, 200, 300, 400};
+
+    std::vector<int> nprobes;
+    if(nlist < 1500)
+        nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
+    else
+        nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
     // std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */

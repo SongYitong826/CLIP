@@ -7,6 +7,7 @@ set(OLD_GLOB
   "/home/songyitong/LSMForVectorDB/src/buffer.cpp"
   "/home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp"
   "/home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.cpp"
+  "/home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.cpp"
   "/home/songyitong/LSMForVectorDB/src/index_vlsm.cpp"
   "/home/songyitong/LSMForVectorDB/src/level.cpp"
   "/home/songyitong/LSMForVectorDB/src/merge_policy/hierarchical_merge_policy.cpp"

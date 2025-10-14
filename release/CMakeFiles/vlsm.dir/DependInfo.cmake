@@ -10,6 +10,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/home/songyitong/LSMForVectorDB/src/buffer.cpp" "CMakeFiles/vlsm.dir/src/buffer.cpp.o" "gcc" "CMakeFiles/vlsm.dir/src/buffer.cpp.o.d"
   "/home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp" "CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o" "gcc" "CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o.d"
+  "/home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.cpp" "CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.o" "gcc" "CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.o.d"
   "/home/songyitong/LSMForVectorDB/src/index_vlsm.cpp" "CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o" "gcc" "CMakeFiles/vlsm.dir/src/index_vlsm.cpp.o.d"
   "/home/songyitong/LSMForVectorDB/src/level.cpp" "CMakeFiles/vlsm.dir/src/level.cpp.o" "gcc" "CMakeFiles/vlsm.dir/src/level.cpp.o.d"
   "/home/songyitong/LSMForVectorDB/src/merge_policy/hierarchical_merge_policy.cpp" "CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o" "gcc" "CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o.d"

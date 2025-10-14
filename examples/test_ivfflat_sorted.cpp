@@ -29,9 +29,18 @@ int main(int argc, char* argv[]) {
     // float lambda = std::stof(argv[3]);
     int N = std::stof(argv[3]);
     float quantile = std::stof(argv[4]);
+    int n_q = 1000;
+    int n_v = 200;
 
-    // std::vector<int> nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150}; //sift
-    std::vector<int> nprobes = {10,20,30,40,50, 60, 70, 80, 90, 100, 200, 300, 400}; //sift
+    std::vector<int> nprobes;
+    if(nlist < 2000){
+        nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
+        n_v = 1000;
+    }
+    else{
+        nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
+        n_v = 200;
+    }
     // std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */
@@ -67,8 +76,6 @@ int main(int argc, char* argv[]) {
     std::cout << "===== 数据集: " << dataset_name << " =====" << std::endl;
     std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << std::endl;
 
-    // const int nlist = int(std::sqrt(nb));          // 聚类中心数 
-
     /* 导出：只写 ids+dists，不写原始向量 */
     std::string index_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
                             "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";
@@ -79,11 +86,8 @@ int main(int argc, char* argv[]) {
     std::unique_ptr<faiss::IndexFlat> quantizer;
     std::unique_ptr<vlsm::IndexIVFFlatSorted> index;
 
-    int n_q = 1000;
-    int n_v = 200;
     if (!load) {      
         omp_set_num_threads(192);
-        std::chrono::duration<double> training_time(0.0);
         // 若检测到前缀相同的索引，直接读入
         const std::string index_dir  = dir + "/index";
         const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
@@ -142,28 +146,29 @@ int main(int argc, char* argv[]) {
             index->compute_lambda_by_par(nb, xb.data(), n_q, n_v, N, quantile);
             auto end = std::chrono::high_resolution_clock::now();
             std::cout << "索引建立完成, nlist=" << nlist << std::endl;
-            training_time = end - start;
+            std::chrono::duration<double> training_time = end - start;
             index->save_index(index_path);
+
+            // 获取索引文件大小并转换为 MB
+            std::filesystem::path index_file_path(index_path);
+            std::uintmax_t ivf_size_bytes = std::filesystem::file_size(index_path);
+            double ivf_size_mb = static_cast<double>(ivf_size_bytes) / (1024 * 1024);
+            double data_size_mb = static_cast<double>(data_size_bytes) / (1024 * 1024);
+            double index_size_mb = static_cast<double>(ivf_size_bytes + data_size_bytes) / (1024 * 1024);
+
+            // 写入 CSV 文件
+            std::ofstream buildtime_file(buildtime_path, std::ios::app);
+            if (buildtime_file.is_open()) {
+                buildtime_file << index_path << std::endl;
+                buildtime_file << "Training time: " << training_time.count() << " seconds" << std::endl;
+                buildtime_file << "IVF structure size: " << ivf_size_mb << " MB" << std::endl;
+                buildtime_file << "Data size: " << data_size_mb << " MB" << std::endl;
+                buildtime_file << "Index size: " << index_size_mb << " MB" << std::endl;
+            } else {
+                std::cerr << "Failed to open buildtime file: " << buildtime_path << std::endl;
+            }
         }
 
-        // 获取索引文件大小并转换为 MB
-        std::filesystem::path index_file_path(index_path);
-        std::uintmax_t ivf_size_bytes = std::filesystem::file_size(index_path);
-        double ivf_size_mb = static_cast<double>(ivf_size_bytes) / (1024 * 1024);
-        double data_size_mb = static_cast<double>(data_size_bytes) / (1024 * 1024);
-        double index_size_mb = static_cast<double>(ivf_size_bytes + data_size_bytes) / (1024 * 1024);
-
-        // 写入 CSV 文件
-        std::ofstream buildtime_file(buildtime_path, std::ios::app);
-        if (buildtime_file.is_open()) {
-            buildtime_file << index_path << std::endl;
-            buildtime_file << "Training time: " << training_time.count() << " seconds" << std::endl;
-            buildtime_file << "IVF structure size: " << ivf_size_mb << " MB" << std::endl;
-            buildtime_file << "Data size: " << data_size_mb << " MB" << std::endl;
-            buildtime_file << "Index size: " << index_size_mb << " MB" << std::endl;
-        } else {
-            std::cerr << "Failed to open buildtime file: " << buildtime_path << std::endl;
-        }
     } 
     else {  // ===== 已有：直接读盘 =====
         std::cout << "loading index from " << index_path << '\n';
@@ -247,7 +252,7 @@ int main(int argc, char* argv[]) {
 
     // 写入表头（如果文件为空）
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe, lambda\n";
+        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe\n";
     }
 
     result_file << index_path << "\n";
@@ -256,7 +261,6 @@ int main(int argc, char* argv[]) {
         
         size_t nprobe = nprobes[i];
         index->nprobe = nprobe;
-        // index->lambda_ = lambda;
         
         std::cout << "k = " << k_query << " nprobe = " << nprobe << std::endl;
         
@@ -274,24 +278,20 @@ int main(int argc, char* argv[]) {
             std::vector<float> coarse_dis(nprobe);
 
             auto t0 = std::chrono::steady_clock::now();
-            // index->quantizer->search(1, xq.data() + qi * d, nprobe,
-            //                         coarse_dis.data(), keys.data());
+            index->quantizer->search(1, xq.data() + qi * d, nprobe,
+                                    coarse_dis.data(), keys.data());
 
-            // index->search_preassigned(1, xq.data() + qi * d, k_query,
-            //                         keys.data(), coarse_dis.data(),
-            //                         D.data(), I.data(),
-            //                         false,        // store_pairs
-            //                         nullptr,      // 用成员 nprobe/max_codes
-            //                         &my_stats.base);   // 统计
+            index->search_preassigned(1, xq.data() + qi * d, k_query,
+                                    keys.data(), coarse_dis.data(),
+                                    D.data(), I.data(),
+                                    false,        // store_pairs
+                                    nullptr,      // 用成员 nprobe/max_codes
+                                    &my_stats.base);   // 统计
 
-            index->search_adaptive(1, xq.data() + qi * d, k_query,
-                                    D.data(), I.data(), nullptr, &my_stats.base);
+            // index->search_adaptive(1, xq.data() + qi * d, k_query,
+            //                         D.data(), I.data(), nullptr, &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();
             
-            // auto t0 = std::chrono::steady_clock::now();
-            // index->search(1, xq.data() + qi * d, k_query, D.data(), I.data());
-            // auto t1 = std::chrono::steady_clock::now();
-
             total_ms += vlsm::utils::ms_elapsed(t0, t1);
             double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
             // std::cout << "qi: " << qi << ", recall: " << recall <<std::endl;

@@ -15,12 +15,11 @@ struct MyIVFStats {
 };
 
 
-/* 继承 IndexIVFFlat，仅多挂一个 dists_ 并重写 search_preassigned */
 class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
     public:
 
     float minDist;
-    float maxDist;
+    // float maxDist;
     size_t N;
     float step;
     std::vector<float> lambdas;
@@ -35,10 +34,10 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
     /* 添加向量时：自动排序 + 记录距离 */
     void add(faiss::idx_t n, const float* x) override;
 
-    // 1) 用随机点当 query（构建后调用）
+    // 用随机点当 query（构建后调用）
     void compute_lambda_rand(int n_samples = 100);
 
-    // 2) 用外部给定查询集计算（构建后调用）
+    // 用外部给定查询集计算（构建后调用）
     void compute_lambda(faiss::idx_t nq, const float* q);
 
     void compute_lambda_quantile(faiss::idx_t nq, const float* q, float ratio);
@@ -85,10 +84,6 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
 
     /* 公开 dists_，方便外部直接拿 */
     const std::vector<std::vector<float>>& get_dists() const { return dists_; }
-
-    // // pruning parameter
-    // void set_lambda(float lambda){lambda_ = lambda;}
-    // float get_lambda(){return lambda_;}
     
     std::vector<float>& get_dists(int i){return dists_[i];}
     
