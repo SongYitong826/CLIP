@@ -98,6 +98,7 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
   /usr/include/c++/12/bits/specfun.h \
   /usr/include/c++/12/bits/sstream.tcc \
   /usr/include/c++/12/bits/std_abs.h \
+  /usr/include/c++/12/bits/std_mutex.h \
   /usr/include/c++/12/bits/stl_algo.h \
   /usr/include/c++/12/bits/stl_algobase.h \
   /usr/include/c++/12/bits/stl_bvector.h \
@@ -120,6 +121,7 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
   /usr/include/c++/12/bits/string_view.tcc \
   /usr/include/c++/12/bits/stringfwd.h \
   /usr/include/c++/12/bits/uniform_int_dist.h \
+  /usr/include/c++/12/bits/unique_lock.h \
   /usr/include/c++/12/bits/unique_ptr.h \
   /usr/include/c++/12/bits/unordered_map.h \
   /usr/include/c++/12/bits/unordered_set.h \
@@ -164,6 +166,7 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
   /usr/include/c++/12/limits \
   /usr/include/c++/12/locale \
   /usr/include/c++/12/memory \
+  /usr/include/c++/12/mutex \
   /usr/include/c++/12/new \
   /usr/include/c++/12/optional \
   /usr/include/c++/12/ostream \
@@ -599,16 +602,6 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 
 /usr/include/x86_64-linux-gnu/bits/stdlib-float.h:
 
-/usr/include/x86_64-linux-gnu/c++/12/bits/ctype_base.h:
-
-/usr/include/c++/12/bits/atomic_base.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/12/include/wbnoinvdintrin.h:
-
-/usr/include/c++/12/istream:
-
-/usr/include/c++/12/stdexcept:
-
 /usr/lib/gcc/x86_64-linux-gnu/12/include/mwaitxintrin.h:
 
 /usr/include/c++/12/bits/functexcept.h:
@@ -659,6 +652,12 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 
 /usr/include/c++/12/backward/auto_ptr.h:
 
+/usr/include/x86_64-linux-gnu/bits/timex.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdio_lim.h:
+
+/usr/include/c++/12/iostream:
+
 /usr/include/c++/12/bits/stl_function.h:
 
 /usr/include/c++/12/bits/stl_bvector.h:
@@ -666,6 +665,10 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 /usr/include/c++/12/bits/unordered_set.h:
 
 /usr/include/c++/12/bits/stl_algo.h:
+
+/usr/include/c++/12/bits/std_mutex.h:
+
+/usr/include/c++/12/bits/specfun.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/serializeintrin.h:
 
@@ -703,21 +706,11 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 
 /usr/include/c++/12/bits/ostream.tcc:
 
-/usr/include/c++/12/string_view:
-
-/usr/include/c++/12/bits/locale_facets.h:
-
 /usr/include/c++/12/utility:
 
 /usr/include/c++/12/bits/move.h:
 
 /usr/include/stdc-predef.h:
-
-/usr/include/x86_64-linux-gnu/bits/typesizes.h:
-
-/usr/include/c++/12/bits/stl_pair.h:
-
-/usr/include/c++/12/bits/memoryfwd.h:
 
 /usr/include/x86_64-linux-gnu/bits/mathcalls-narrow.h:
 
@@ -793,9 +786,9 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 
 /usr/include/c++/12/bits/quoted_string.h:
 
-/usr/include/c++/12/bits/uses_allocator.h:
+/usr/include/c++/12/mutex:
 
-/usr/include/c++/12/cassert:
+/usr/include/c++/12/bits/uses_allocator.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissException.h:
 
@@ -835,13 +828,19 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 
 /usr/include/c++/12/bits/erase_if.h:
 
+/usr/include/x86_64-linux-gnu/bits/typesizes.h:
+
+/usr/include/c++/12/bits/stl_pair.h:
+
+/usr/include/c++/12/bits/memoryfwd.h:
+
+/usr/include/c++/12/bits/unique_lock.h:
+
 /usr/include/c++/12/bits/hashtable_policy.h:
 
 /usr/include/x86_64-linux-gnu/bits/struct_rwlock.h:
 
 /usr/include/c++/12/bit:
-
-/usr/include/c++/12/bits/specfun.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_sched_param.h:
 
@@ -864,10 +863,6 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexIVFFlat.h:
 
 /usr/include/c++/12/bits/stl_raw_storage_iter.h:
-
-/usr/include/c++/12/cctype:
-
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexIVF.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx512pfintrin.h:
 
@@ -929,6 +924,24 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 
 /usr/include/c++/12/bits/stl_vector.h:
 
+/usr/include/x86_64-linux-gnu/c++/12/bits/ctype_base.h:
+
+/usr/include/c++/12/bits/atomic_base.h:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexIVF.h:
+
+/usr/include/c++/12/cctype:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/wbnoinvdintrin.h:
+
+/usr/include/c++/12/istream:
+
+/usr/include/c++/12/stdexcept:
+
+/usr/include/c++/12/bits/locale_facets.h:
+
+/usr/include/c++/12/string_view:
+
 /usr/include/c++/12/bits/atomic_lockfree_defines.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/waitpkgintrin.h:
@@ -953,9 +966,9 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 
 /usr/include/c++/12/bits/charconv.h:
 
-/usr/include/c++/12/bits/nested_exception.h:
-
 /usr/include/x86_64-linux-gnu/bits/stdio2.h:
+
+/usr/include/c++/12/bits/nested_exception.h:
 
 /usr/include/c++/12/bits/allocated_ptr.h:
 
@@ -992,6 +1005,8 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx2intrin.h:
 
 /usr/include/c++/12/bits/fs_dir.h:
+
+/usr/include/c++/12/cassert:
 
 /usr/include/x86_64-linux-gnu/bits/waitflags.h:
 
@@ -1244,9 +1259,3 @@ CMakeFiles/test_ivfflat_sorted.dir/examples/test_ivfflat_sorted.cpp.o: /home/son
 /usr/include/x86_64-linux-gnu/bits/types/struct_timespec.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
-
-/usr/include/x86_64-linux-gnu/bits/timex.h:
-
-/usr/include/c++/12/iostream:
-
-/usr/include/x86_64-linux-gnu/bits/stdio_lim.h:

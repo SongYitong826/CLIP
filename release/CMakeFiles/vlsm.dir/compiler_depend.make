@@ -88,6 +88,7 @@ CMakeFiles/vlsm.dir/src/buffer.cpp.o: /home/songyitong/LSMForVectorDB/src/buffer
   /usr/include/c++/12/bits/specfun.h \
   /usr/include/c++/12/bits/sstream.tcc \
   /usr/include/c++/12/bits/std_abs.h \
+  /usr/include/c++/12/bits/std_mutex.h \
   /usr/include/c++/12/bits/stl_algo.h \
   /usr/include/c++/12/bits/stl_algobase.h \
   /usr/include/c++/12/bits/stl_bvector.h \
@@ -110,6 +111,7 @@ CMakeFiles/vlsm.dir/src/buffer.cpp.o: /home/songyitong/LSMForVectorDB/src/buffer
   /usr/include/c++/12/bits/string_view.tcc \
   /usr/include/c++/12/bits/stringfwd.h \
   /usr/include/c++/12/bits/uniform_int_dist.h \
+  /usr/include/c++/12/bits/unique_lock.h \
   /usr/include/c++/12/bits/unique_ptr.h \
   /usr/include/c++/12/bits/unordered_map.h \
   /usr/include/c++/12/bits/unordered_set.h \
@@ -148,6 +150,7 @@ CMakeFiles/vlsm.dir/src/buffer.cpp.o: /home/songyitong/LSMForVectorDB/src/buffer
   /usr/include/c++/12/istream \
   /usr/include/c++/12/limits \
   /usr/include/c++/12/memory \
+  /usr/include/c++/12/mutex \
   /usr/include/c++/12/new \
   /usr/include/c++/12/ostream \
   /usr/include/c++/12/pstl/execution_defs.h \
@@ -398,6 +401,7 @@ CMakeFiles/vlsm.dir/src/buffer.cpp.o: /home/songyitong/LSMForVectorDB/src/buffer
 CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.cpp \
   /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h \
   /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.h \
+  /home/songyitong/LSMForVectorDB/src/utils/utils.h \
   /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/Clustering.h \
   /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/Index.h \
   /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexFlat.h \
@@ -423,9 +427,11 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/asm-generic/errno-base.h \
   /usr/include/asm-generic/errno.h \
   /usr/include/assert.h \
+  /usr/include/c++/12/algorithm \
   /usr/include/c++/12/backward/auto_ptr.h \
   /usr/include/c++/12/backward/binders.h \
   /usr/include/c++/12/bit \
+  /usr/include/c++/12/bits/algorithmfwd.h \
   /usr/include/c++/12/bits/align.h \
   /usr/include/c++/12/bits/alloc_traits.h \
   /usr/include/c++/12/bits/allocated_ptr.h \
@@ -438,16 +444,23 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/bits/basic_string.tcc \
   /usr/include/c++/12/bits/char_traits.h \
   /usr/include/c++/12/bits/charconv.h \
+  /usr/include/c++/12/bits/chrono.h \
   /usr/include/c++/12/bits/codecvt.h \
   /usr/include/c++/12/bits/concept_check.h \
   /usr/include/c++/12/bits/cpp_type_traits.h \
   /usr/include/c++/12/bits/cxxabi_forced.h \
   /usr/include/c++/12/bits/cxxabi_init_exception.h \
+  /usr/include/c++/12/bits/deque.tcc \
   /usr/include/c++/12/bits/enable_special_members.h \
   /usr/include/c++/12/bits/erase_if.h \
   /usr/include/c++/12/bits/exception.h \
   /usr/include/c++/12/bits/exception_defines.h \
   /usr/include/c++/12/bits/exception_ptr.h \
+  /usr/include/c++/12/bits/fs_dir.h \
+  /usr/include/c++/12/bits/fs_fwd.h \
+  /usr/include/c++/12/bits/fs_ops.h \
+  /usr/include/c++/12/bits/fs_path.h \
+  /usr/include/c++/12/bits/fstream.tcc \
   /usr/include/c++/12/bits/functexcept.h \
   /usr/include/c++/12/bits/functional_hash.h \
   /usr/include/c++/12/bits/hash_bytes.h \
@@ -471,6 +484,7 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/bits/node_handle.h \
   /usr/include/c++/12/bits/ostream.tcc \
   /usr/include/c++/12/bits/ostream_insert.h \
+  /usr/include/c++/12/bits/parse_numbers.h \
   /usr/include/c++/12/bits/postypes.h \
   /usr/include/c++/12/bits/predefined_ops.h \
   /usr/include/c++/12/bits/ptr_traits.h \
@@ -485,16 +499,21 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/bits/specfun.h \
   /usr/include/c++/12/bits/sstream.tcc \
   /usr/include/c++/12/bits/std_abs.h \
+  /usr/include/c++/12/bits/std_mutex.h \
+  /usr/include/c++/12/bits/stl_algo.h \
   /usr/include/c++/12/bits/stl_algobase.h \
   /usr/include/c++/12/bits/stl_bvector.h \
   /usr/include/c++/12/bits/stl_construct.h \
+  /usr/include/c++/12/bits/stl_deque.h \
   /usr/include/c++/12/bits/stl_function.h \
+  /usr/include/c++/12/bits/stl_heap.h \
   /usr/include/c++/12/bits/stl_iterator.h \
   /usr/include/c++/12/bits/stl_iterator_base_funcs.h \
   /usr/include/c++/12/bits/stl_iterator_base_types.h \
   /usr/include/c++/12/bits/stl_multiset.h \
   /usr/include/c++/12/bits/stl_numeric.h \
   /usr/include/c++/12/bits/stl_pair.h \
+  /usr/include/c++/12/bits/stl_queue.h \
   /usr/include/c++/12/bits/stl_raw_storage_iter.h \
   /usr/include/c++/12/bits/stl_relops.h \
   /usr/include/c++/12/bits/stl_set.h \
@@ -507,6 +526,7 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/bits/string_view.tcc \
   /usr/include/c++/12/bits/stringfwd.h \
   /usr/include/c++/12/bits/uniform_int_dist.h \
+  /usr/include/c++/12/bits/unique_lock.h \
   /usr/include/c++/12/bits/unique_ptr.h \
   /usr/include/c++/12/bits/unordered_map.h \
   /usr/include/c++/12/bits/unordered_set.h \
@@ -516,9 +536,11 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/cassert \
   /usr/include/c++/12/cctype \
   /usr/include/c++/12/cerrno \
+  /usr/include/c++/12/chrono \
   /usr/include/c++/12/climits \
   /usr/include/c++/12/clocale \
   /usr/include/c++/12/cmath \
+  /usr/include/c++/12/codecvt \
   /usr/include/c++/12/cstddef \
   /usr/include/c++/12/cstdint \
   /usr/include/c++/12/cstdio \
@@ -529,6 +551,7 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/cwctype \
   /usr/include/c++/12/debug/assertions.h \
   /usr/include/c++/12/debug/debug.h \
+  /usr/include/c++/12/deque \
   /usr/include/c++/12/exception \
   /usr/include/c++/12/ext/aligned_buffer.h \
   /usr/include/c++/12/ext/alloc_traits.h \
@@ -537,6 +560,8 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/ext/numeric_traits.h \
   /usr/include/c++/12/ext/string_conversions.h \
   /usr/include/c++/12/ext/type_traits.h \
+  /usr/include/c++/12/filesystem \
+  /usr/include/c++/12/fstream \
   /usr/include/c++/12/initializer_list \
   /usr/include/c++/12/iomanip \
   /usr/include/c++/12/ios \
@@ -546,14 +571,19 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/c++/12/limits \
   /usr/include/c++/12/locale \
   /usr/include/c++/12/memory \
+  /usr/include/c++/12/mutex \
   /usr/include/c++/12/new \
   /usr/include/c++/12/numeric \
+  /usr/include/c++/12/optional \
   /usr/include/c++/12/ostream \
   /usr/include/c++/12/pstl/execution_defs.h \
+  /usr/include/c++/12/pstl/glue_algorithm_defs.h \
   /usr/include/c++/12/pstl/glue_memory_defs.h \
   /usr/include/c++/12/pstl/glue_numeric_defs.h \
   /usr/include/c++/12/pstl/pstl_config.h \
+  /usr/include/c++/12/queue \
   /usr/include/c++/12/random \
+  /usr/include/c++/12/ratio \
   /usr/include/c++/12/set \
   /usr/include/c++/12/sstream \
   /usr/include/c++/12/stdexcept \
@@ -687,8 +717,10 @@ CMakeFiles/vlsm.dir/src/index_hierarchy_ivfflat.cpp.o: /home/songyitong/LSMForVe
   /usr/include/x86_64-linux-gnu/bits/wordsize.h \
   /usr/include/x86_64-linux-gnu/bits/xopen_lim.h \
   /usr/include/x86_64-linux-gnu/c++/12/bits/atomic_word.h \
+  /usr/include/x86_64-linux-gnu/c++/12/bits/basic_file.h \
   /usr/include/x86_64-linux-gnu/c++/12/bits/c++allocator.h \
   /usr/include/x86_64-linux-gnu/c++/12/bits/c++config.h \
+  /usr/include/x86_64-linux-gnu/c++/12/bits/c++io.h \
   /usr/include/x86_64-linux-gnu/c++/12/bits/c++locale.h \
   /usr/include/x86_64-linux-gnu/c++/12/bits/cpu_defines.h \
   /usr/include/x86_64-linux-gnu/c++/12/bits/ctype_base.h \
@@ -895,6 +927,7 @@ CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.o: /home/songyitong/LSMForVect
   /usr/include/c++/12/bits/specfun.h \
   /usr/include/c++/12/bits/sstream.tcc \
   /usr/include/c++/12/bits/std_abs.h \
+  /usr/include/c++/12/bits/std_mutex.h \
   /usr/include/c++/12/bits/stl_algo.h \
   /usr/include/c++/12/bits/stl_algobase.h \
   /usr/include/c++/12/bits/stl_bvector.h \
@@ -918,6 +951,7 @@ CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.o: /home/songyitong/LSMForVect
   /usr/include/c++/12/bits/string_view.tcc \
   /usr/include/c++/12/bits/stringfwd.h \
   /usr/include/c++/12/bits/uniform_int_dist.h \
+  /usr/include/c++/12/bits/unique_lock.h \
   /usr/include/c++/12/bits/unique_ptr.h \
   /usr/include/c++/12/bits/unordered_map.h \
   /usr/include/c++/12/bits/unordered_set.h \
@@ -960,6 +994,7 @@ CMakeFiles/vlsm.dir/src/index_ivfflat_sorted2.cpp.o: /home/songyitong/LSMForVect
   /usr/include/c++/12/limits \
   /usr/include/c++/12/locale \
   /usr/include/c++/12/memory \
+  /usr/include/c++/12/mutex \
   /usr/include/c++/12/new \
   /usr/include/c++/12/numeric \
   /usr/include/c++/12/ostream \
@@ -2053,25 +2088,27 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /home/songyitong/LSMForVectorDB/src/index_vlsm.cpp:
 
-/usr/include/x86_64-linux-gnu/c++/12/bits/c++io.h:
-
-/usr/include/c++/12/fstream:
-
 /home/songyitong/LSMForVectorDB/src/utils/io.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/omp.h:
 
 /usr/include/x86_64-linux-gnu/c++/12/bits/time_members.h:
 
-/usr/include/c++/12/bits/fstream.tcc:
-
-/usr/include/x86_64-linux-gnu/c++/12/bits/opt_random.h:
+/usr/include/x86_64-linux-gnu/c++/12/bits/c++io.h:
 
 /usr/include/c++/12/pstl/glue_numeric_defs.h:
+
+/usr/include/c++/12/optional:
 
 /usr/include/c++/12/numeric:
 
 /usr/include/c++/12/locale:
+
+/usr/include/c++/12/fstream:
+
+/usr/include/c++/12/filesystem:
+
+/usr/include/c++/12/codecvt:
 
 /usr/include/c++/12/bits/stl_numeric.h:
 
@@ -2080,6 +2117,10 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 /usr/include/c++/12/bits/quoted_string.h:
 
 /usr/include/c++/12/bits/locale_facets_nonio.tcc:
+
+/usr/include/x86_64-linux-gnu/c++/12/bits/opt_random.h:
+
+/usr/include/c++/12/bits/fstream.tcc:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/io.h:
 
@@ -2183,6 +2224,8 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx512bf16vlintrin.h:
 
+/usr/include/c++/12/bits/fs_dir.h:
+
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx2intrin.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/adxintrin.h:
@@ -2243,19 +2286,7 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/serializeintrin.h:
-
-/usr/include/x86_64-linux-gnu/bits/wchar.h:
-
-/usr/include/c++/12/cstdlib:
-
-/usr/include/libintl.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/12/include/bmi2intrin.h:
-
-/usr/include/c++/12/bits/sstream.tcc:
-
-/usr/include/x86_64-linux-gnu/bits/byteswap.h:
+/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h:
 
 /usr/include/x86_64-linux-gnu/c++/12/bits/gthr-default.h:
 
@@ -2369,6 +2400,24 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/c++/12/bits/stl_algo.h:
 
+/usr/include/c++/12/bits/std_mutex.h:
+
+/usr/include/c++/12/bits/specfun.h:
+
+/usr/include/libintl.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/bmi2intrin.h:
+
+/usr/include/c++/12/bits/sstream.tcc:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/serializeintrin.h:
+
+/usr/include/x86_64-linux-gnu/bits/wchar.h:
+
+/usr/include/c++/12/cstdlib:
+
+/usr/include/x86_64-linux-gnu/bits/byteswap.h:
+
 /usr/lib/gcc/x86_64-linux-gnu/12/include/amxint8intrin.h:
 
 /usr/include/c++/12/bits/shared_ptr_atomic.h:
@@ -2398,12 +2447,6 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 /usr/include/c++/12/bits/move.h:
 
 /usr/include/stdc-predef.h:
-
-/usr/include/x86_64-linux-gnu/bits/typesizes.h:
-
-/usr/include/c++/12/bits/stl_pair.h:
-
-/usr/include/c++/12/bits/memoryfwd.h:
 
 /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.cpp:
 
@@ -2507,6 +2550,14 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/x86_64-linux-gnu/bits/errno.h:
 
+/usr/include/x86_64-linux-gnu/bits/typesizes.h:
+
+/usr/include/c++/12/bits/stl_pair.h:
+
+/usr/include/c++/12/bits/memoryfwd.h:
+
+/usr/include/c++/12/bits/unique_lock.h:
+
 /usr/include/x86_64-linux-gnu/bits/types/struct_sched_param.h:
 
 /usr/include/c++/12/bits/istream.tcc:
@@ -2523,6 +2574,12 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/c++/12/bits/erase_if.h:
 
+/usr/lib/gcc/x86_64-linux-gnu/12/include/lwpintrin.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/__fpos_t.h:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexIVFFlat.h:
+
 /usr/include/c++/12/bits/stl_raw_storage_iter.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/x86intrin.h:
@@ -2536,8 +2593,6 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx512pfintrin.h:
 
 /usr/include/c++/12/algorithm:
-
-/usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h:
 
 /usr/include/c++/12/bits/hash_bytes.h:
 
@@ -2573,17 +2628,9 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/x86_64-linux-gnu/bits/timesize.h:
 
-/usr/include/c++/12/bits/specfun.h:
-
 /usr/include/c++/12/bits/locale_classes.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/utils/Heap.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/12/include/lwpintrin.h:
-
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexIVFFlat.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/__fpos_t.h:
 
 /usr/include/c++/12/bits/exception_defines.h:
 
@@ -2657,6 +2704,8 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/c++/12/bits/cxxabi_init_exception.h:
 
+/usr/include/c++/12/bits/fs_ops.h:
+
 /usr/include/c++/12/bits/stl_heap.h:
 
 /usr/include/c++/12/bits/enable_special_members.h:
@@ -2701,6 +2750,10 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/x86_64-linux-gnu/bits/struct_rwlock.h:
 
+/usr/include/x86_64-linux-gnu/bits/types/__locale_t.h:
+
+/usr/include/c++/12/ext/numeric_traits.h:
+
 /usr/include/c++/12/pstl/pstl_config.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/__FILE.h:
@@ -2722,6 +2775,8 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 /usr/include/x86_64-linux-gnu/bits/stdlib-bsearch.h:
 
 /usr/include/c++/12/memory:
+
+/usr/include/c++/12/mutex:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/immintrin.h:
 
@@ -2781,10 +2836,6 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/c++/12/tr1/poly_hermite.tcc:
 
-/usr/include/c++/12/ext/numeric_traits.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/__locale_t.h:
-
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx512bwintrin.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/utils/distances.h:
@@ -2831,6 +2882,8 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 
 /usr/include/x86_64-linux-gnu/bits/posix2_lim.h:
 
+/usr/include/c++/12/bits/fs_path.h:
+
 /usr/include/locale.h:
 
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes-arch.h:
@@ -2858,6 +2911,8 @@ CMakeFiles/vlsm.dir/src/merge_policy/hierarchical_merge_policy.cpp.o: /home/song
 /usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 
 /usr/include/x86_64-linux-gnu/bits/floatn.h:
+
+/usr/include/c++/12/bits/fs_fwd.h:
 
 /usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
 

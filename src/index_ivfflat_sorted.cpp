@@ -164,48 +164,6 @@ void IndexIVFFlatSorted::add(faiss::idx_t n, const float* x) {
     ntotal += n;
 }
 
-inline float cos_theta(const float* c,
-                       const float* q,
-                       const float* v,
-                       int d){
-    
-    std::vector<float> cq(d), cv(d);
-    faiss::fvec_sub(d, q, c, cq.data());
-    faiss::fvec_sub(d, v, c, cv.data());
-
-    float norm_cq = faiss::fvec_norm_L2sqr(cq.data(), d);
-    float norm_cv = faiss::fvec_norm_L2sqr(cv.data(), d);
-    constexpr float eps = 1e-8f;
-    if (norm_cq < eps || norm_cv < eps || std::abs(norm_cq - norm_cv) < eps) {
-        return 0.f;
-    }
-    // if (norm_cq < eps || norm_cv < eps) {
-    //     return 0.f;
-    // }
-    return faiss::fvec_inner_product(cq.data(), cv.data(), d) / std::sqrt(norm_cq * norm_cv);
-}
-
-inline float cos_theta_with_cq(const float* c,
-                               const float* q,
-                               const float* v,
-                               int d, const float* cq)
-{
-
-    std::vector<float> cv(d);
-    faiss::fvec_sub(d, v, c, cv.data());
-
-    float norm_cq = faiss::fvec_norm_L2sqr(cq, d);
-    float norm_cv = faiss::fvec_norm_L2sqr(cv.data(), d);
-    constexpr float eps = 1e-8f;
-    if (norm_cq < eps || norm_cv < eps || std::abs(norm_cq - norm_cv) < eps) {
-        return 0.f;
-    }
-    // if (norm_cq < eps || norm_cv < eps) {
-    //     return 0.f;
-    // }
-    return faiss::fvec_inner_product(cq, cv.data(), d) / std::sqrt(norm_cq * norm_cv);
-}
-
 void IndexIVFFlatSorted::compute_lambda(faiss::idx_t nq, const float* q)
 {
     lambdas.assign(nlist, -1.f);
@@ -233,7 +191,7 @@ void IndexIVFFlatSorted::compute_lambda(faiss::idx_t nq, const float* q)
 
             for (faiss::idx_t pid = 0; pid < sz; ++pid) {
                 const float* v = codes + pid * d;
-                float cth = cos_theta_with_cq(c, q_val, v, d, cq.data());
+                float cth = vlsm::utils::cos_theta_with_cq(c, q_val, v, d, cq.data());
                 if (cth > gmax) gmax = cth;
             }
         }
@@ -268,7 +226,7 @@ void IndexIVFFlatSorted::compute_lambda_quantile(faiss::idx_t nq, const float* q
 
             for (faiss::idx_t pid = 0; pid < sz; ++pid) {
                 const float* v = codes + pid * d;
-                buf.push_back(cos_theta_with_cq(c, q_val, v, d, cq.data()));
+                buf.push_back(vlsm::utils::cos_theta_with_cq(c, q_val, v, d, cq.data()));
             }
         }
 
@@ -377,7 +335,7 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
                 if(qid == vid)
                     continue;
                 const float* v = codes + sid[pid] * d;
-                float cth = cos_theta_with_cq(c, q_val, v, d, cq.data());
+                float cth = vlsm::utils::cos_theta_with_cq(c, q_val, v, d, cq.data());
                 // if(std::abs(cth - 1.f) < 1e-8){
                 //     std::cout << "qid: " << qid << ", vid:" << vid << ", cid: " << l  << ", cos: " << cth << std::endl;
                     
@@ -389,7 +347,7 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
                 //     std::cout << "inner_product:" << faiss::fvec_inner_product(cq.data(), cv.data(), d) << std::endl;
                 // }
                 if (cth > gmax) gmax = cth;
-                // buf.push_back(cos_theta_with_cq(c, q_val, v, d, cq.data()));
+                // buf.push_back(vlsm::utils::cos_theta_with_cq(c, q_val, v, d, cq.data()));
             }
 
             collect_pairs[l * n_q + qi] = {dist_qc, gmax};
@@ -829,7 +787,7 @@ static inline void simd_lower_lb_batch(const float* __restrict coarse,
     const faiss::IDSelector *sel   = params ? params->sel : nullptr;
 
     if (stats) stats->reset();
-    int64_t total_scanlist = 0, total_scanobj = 0, actual_scanobj = 0;
+    int64_t actual_scanlist = 0, total_scanobj = 0, actual_scanobj = 0;
 
     /* 一次性申请缓冲区，线程外复用 */
     std::vector<faiss::idx_t> all_keys(n * nlist);
@@ -839,7 +797,7 @@ static inline void simd_lower_lb_batch(const float* __restrict coarse,
     quantizer->search(n, x, nlist, all_coarse.data(), all_keys.data());
 
     /* ========== 2. 逐查询并行 ========== */
-#pragma omp parallel for reduction(+:total_scanlist, total_scanobj, actual_scanobj) if(n>1)
+#pragma omp parallel for reduction(+:actual_scanlist, total_scanobj, actual_scanobj) if(n>1)
     for (faiss::idx_t bi = 0; bi < n; ++bi)
     {
         const float *q      = x + bi * d;
@@ -946,7 +904,7 @@ static inline void simd_lower_lb_batch(const float* __restrict coarse,
         std::memcpy(distances + bi * k, simi.data(), k * sizeof(float));
         std::memcpy(labels   + bi * k, idxi.data(),   k * sizeof(faiss::idx_t));
 
-        total_scanlist += nscan_list;
+        actual_scanlist += nscan_list;
         total_scanobj  += nscan_totalobj;
         actual_scanobj += nscan_actualobj;
 
@@ -955,12 +913,13 @@ static inline void simd_lower_lb_batch(const float* __restrict coarse,
     /* ========== 3. 统计 ========== */
      if (stats) {
         stats->nq           += n;
-        stats->nlist        += total_scanlist;
+        stats->nlist        += actual_scanlist;
         stats->ndis         += actual_scanobj;
         stats->nheap_updates += n * k;
 
         auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
-        my_st->total_scan += total_scanobj;  
+        my_st->total_scanlist += nprobe;
+        my_st->total_scanobj += total_scanobj;  
     }
 }
 
@@ -985,10 +944,10 @@ void IndexIVFFlatSorted::search_preassigned_origin(
 
     faiss::idx_t total_scanlist = 0;
     faiss::idx_t total_scanobj = 0;
-    faiss::idx_t actual_scanobj = 0;
+    // faiss::idx_t actual_scanobj = 0;
 
     /* ---------- 查询级并行 ---------- */
-    #pragma omp parallel for reduction(+ : total_scanlist, total_scanobj, actual_scanobj) if (n > 1)
+    #pragma omp parallel for reduction(+ : total_scanlist, total_scanobj) if (n > 1)
     for (faiss::idx_t i = 0; i < n; ++i) {
         const float* q = x + i * d;
         const faiss::idx_t* key = keys + i * nprobe;
@@ -1000,7 +959,7 @@ void IndexIVFFlatSorted::search_preassigned_origin(
         alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
         faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
 
-        size_t nscan_list = nprobe, nscan_actualobj = 0, nscan_totalobj = 0;
+        size_t nscan_list = nprobe, nscan_totalobj = 0;
 
         float cur_maxDist = simi[0];
 
@@ -1031,7 +990,6 @@ void IndexIVFFlatSorted::search_preassigned_origin(
                     _mm_prefetch((const char*)(codes + (j + PREFETCH_STEP) * d), _MM_HINT_T0);
                     _mm_prefetch((const char*)(ids + j + PREFETCH_STEP), _MM_HINT_T0);
                 }
-                nscan_actualobj++;
                 float exact = faiss::fvec_L2sqr(q, codes + j * d, d); 
                 if (exact < cur_maxDist){ 
                     faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, ids[j]); 
@@ -1048,17 +1006,17 @@ void IndexIVFFlatSorted::search_preassigned_origin(
 
         total_scanlist += nscan_list;
         total_scanobj  += nscan_totalobj;
-        actual_scanobj += nscan_actualobj;
     }  // omp over
 
     if (stats) {
         stats->nq           += n;
         stats->nlist        += total_scanlist;
-        stats->ndis         += actual_scanobj;
+        stats->ndis         += total_scanobj;
         stats->nheap_updates += n * k;
 
         auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
-        my_st->total_scan += total_scanobj;  
+        my_st->total_scanlist += total_scanlist;
+        my_st->total_scanobj += total_scanobj;  
     }
 }
 
@@ -1101,11 +1059,12 @@ void IndexIVFFlatSorted::search_preassigned(
     if (stats) stats->reset();
 
     faiss::idx_t total_scanlist = 0;
+    faiss::idx_t actual_scanlist = 0;
     faiss::idx_t total_scanobj = 0;
     faiss::idx_t actual_scanobj = 0;
 
     /* ---------- 查询级并行 ---------- */
-    #pragma omp parallel for reduction(+ : total_scanlist, total_scanobj, actual_scanobj) if (n > 1)
+    #pragma omp parallel for reduction(+ : total_scanlist, actual_scanlist, total_scanobj, actual_scanobj) if (n > 1)
     for (faiss::idx_t i = 0; i < n; ++i) {
         const float* q = x + i * d;
         const faiss::idx_t* key = keys + i * nprobe;
@@ -1117,7 +1076,7 @@ void IndexIVFFlatSorted::search_preassigned(
         alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
         faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
 
-        size_t nscan_list = 0, nscan_actualobj = 0, nscan_totalobj = 0;
+        size_t total_scanlist_i = nprobe, actual_scanlist_i = 0, total_scanobj_i = 0, actual_scanobj_i = 0;
 
         float cur_maxDist = simi[0];
 
@@ -1125,7 +1084,7 @@ void IndexIVFFlatSorted::search_preassigned(
         {
             const faiss::idx_t list_no = key[ik];
             const size_t list_size = invlists->list_size(list_no);
-            nscan_totalobj += list_size;
+            total_scanobj_i += list_size;
         }
 
         /* ========= nprobe 级循环 ========= */
@@ -1146,7 +1105,7 @@ void IndexIVFFlatSorted::search_preassigned(
                 break;
                 // continue;
             
-            nscan_list++;
+            actual_scanlist_i++;
             if (UNLIKELY(list_size == 0)) continue;
 
             const faiss::idx_t* __restrict ids   = invlists->get_ids(list_no);
@@ -1190,7 +1149,7 @@ void IndexIVFFlatSorted::search_preassigned(
             // std::cout << std::endl;                             
 
             size_t vecn_num = (ub_b_idx - lb_b_idx);
-            nscan_actualobj += vecn_num;
+            actual_scanobj_i += vecn_num;
             
             for(size_t j = lb_b_idx; j < ub_b_idx; j++){ 
 
@@ -1214,19 +1173,21 @@ void IndexIVFFlatSorted::search_preassigned(
         std::memcpy(distances + i * k, simi.data(), k * sizeof(float));
         std::memcpy(labels   + i * k, idxi.data(), k * sizeof(faiss::idx_t));
 
-        total_scanlist += nscan_list;
-        total_scanobj  += nscan_totalobj;
-        actual_scanobj += nscan_actualobj;
+        total_scanlist += total_scanlist_i;
+        actual_scanlist += actual_scanlist_i;
+        total_scanobj  += total_scanobj_i;
+        actual_scanobj += actual_scanobj_i;
     }  // omp over
 
     if (stats) {
         stats->nq           += n;
-        stats->nlist        += total_scanlist;
+        stats->nlist        += actual_scanlist;
         stats->ndis         += actual_scanobj;
         stats->nheap_updates += n * k;
 
         auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
-        my_st->total_scan += total_scanobj;  
+        my_st->total_scanlist += total_scanlist;
+        my_st->total_scanobj += total_scanobj;
     }
 }
 
@@ -1378,7 +1339,7 @@ void IndexIVFFlatSorted::search_preassigned(
 //         stats->nheap_updates += n * k;
 
 //         auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
-//         my_st->total_scan += total_scan;  
+//         my_st->total_scanlist += total_scan;  
 //         my_st->total_wrongLB += total_wrongLB;  
 
 //     }

@@ -99,6 +99,7 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
   /usr/include/c++/12/bits/specfun.h \
   /usr/include/c++/12/bits/sstream.tcc \
   /usr/include/c++/12/bits/std_abs.h \
+  /usr/include/c++/12/bits/std_mutex.h \
   /usr/include/c++/12/bits/stl_algo.h \
   /usr/include/c++/12/bits/stl_algobase.h \
   /usr/include/c++/12/bits/stl_bvector.h \
@@ -121,6 +122,7 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
   /usr/include/c++/12/bits/string_view.tcc \
   /usr/include/c++/12/bits/stringfwd.h \
   /usr/include/c++/12/bits/uniform_int_dist.h \
+  /usr/include/c++/12/bits/unique_lock.h \
   /usr/include/c++/12/bits/unique_ptr.h \
   /usr/include/c++/12/bits/unordered_map.h \
   /usr/include/c++/12/bits/unordered_set.h \
@@ -165,6 +167,7 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
   /usr/include/c++/12/limits \
   /usr/include/c++/12/locale \
   /usr/include/c++/12/memory \
+  /usr/include/c++/12/mutex \
   /usr/include/c++/12/new \
   /usr/include/c++/12/ostream \
   /usr/include/c++/12/pstl/execution_defs.h \
@@ -645,6 +648,12 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/c++/12/backward/auto_ptr.h:
 
+/usr/include/x86_64-linux-gnu/bits/timex.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdio_lim.h:
+
+/usr/include/c++/12/iostream:
+
 /usr/include/c++/12/bits/stl_function.h:
 
 /usr/include/c++/12/bits/stl_bvector.h:
@@ -652,6 +661,10 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/include/c++/12/bits/unordered_set.h:
 
 /usr/include/c++/12/bits/stl_algo.h:
+
+/usr/include/c++/12/bits/std_mutex.h:
+
+/usr/include/c++/12/bits/specfun.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/serializeintrin.h:
 
@@ -702,12 +715,6 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/include/c++/12/bits/move.h:
 
 /usr/include/stdc-predef.h:
-
-/usr/include/x86_64-linux-gnu/bits/typesizes.h:
-
-/usr/include/c++/12/bits/stl_pair.h:
-
-/usr/include/c++/12/bits/memoryfwd.h:
 
 /usr/include/x86_64-linux-gnu/bits/mathcalls-narrow.h:
 
@@ -783,6 +790,8 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/c++/12/bits/quoted_string.h:
 
+/usr/include/c++/12/mutex:
+
 /usr/include/c++/12/bits/uses_allocator.h:
 
 /home/songyitong/LSMForVectorDB/examples/test_ivfflat.cpp:
@@ -818,6 +827,14 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx512vpopcntdqvlintrin.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissAssert.h:
+
+/usr/include/x86_64-linux-gnu/bits/typesizes.h:
+
+/usr/include/c++/12/bits/stl_pair.h:
+
+/usr/include/c++/12/bits/memoryfwd.h:
+
+/usr/include/c++/12/bits/unique_lock.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_sched_param.h:
 
@@ -869,10 +886,6 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/x86_64-linux-gnu/bits/errno.h:
 
-/usr/include/c++/12/cassert:
-
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/index_io.h:
-
 /usr/include/c++/12/bits/hashtable_policy.h:
 
 /usr/include/c++/12/bits/shared_ptr.h:
@@ -888,8 +901,6 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/include/c++/12/bit:
 
 /home/songyitong/LSMForVectorDB/src/utils/io.h:
-
-/usr/include/c++/12/bits/specfun.h:
 
 /usr/include/c++/12/bits/enable_special_members.h:
 
@@ -955,9 +966,9 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/c++/12/bits/charconv.h:
 
-/usr/include/c++/12/bits/nested_exception.h:
-
 /usr/include/x86_64-linux-gnu/bits/stdio2.h:
+
+/usr/include/c++/12/bits/nested_exception.h:
 
 /usr/include/c++/12/bits/allocated_ptr.h:
 
@@ -992,6 +1003,10 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx2intrin.h:
 
 /usr/include/c++/12/bits/fs_dir.h:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/index_io.h:
+
+/usr/include/c++/12/cassert:
 
 /usr/include/x86_64-linux-gnu/bits/waitflags.h:
 
@@ -1244,9 +1259,3 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/include/x86_64-linux-gnu/bits/types/struct_timespec.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
-
-/usr/include/x86_64-linux-gnu/bits/timex.h:
-
-/usr/include/c++/12/iostream:
-
-/usr/include/x86_64-linux-gnu/bits/stdio_lim.h:

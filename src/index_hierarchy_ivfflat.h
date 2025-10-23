@@ -14,60 +14,75 @@ namespace vlsm{
         public:
         int node_id; 
         size_t n_sub_element;
+        float* center_point;
+        float minDist = -1.f;
+        float step = -1.f;
+        size_t N = 0; // 分片数量
+
         IVFNode(int node_id, size_t n_sub_element)
-                : node_id(node_id), n_sub_element(n_sub_element){}
+                : node_id(node_id), n_sub_element(n_sub_element), center_point(nullptr){}
+
+        // 浅拷贝
+        IVFNode(int node_id, size_t n_sub_element,const float* center_point)
+        : node_id(node_id), n_sub_element(n_sub_element), center_point(const_cast<float*>(center_point)) {}
+
+        IVFNode(int node_id, size_t n_sub_element, size_t N)
+        : node_id(node_id), n_sub_element(n_sub_element), N(N) {}
             
         virtual bool isLeaf() const = 0;
-        virtual ~IVFNode() = default;
+        virtual ~IVFNode() {
+            delete[] center_point;
+        }
     };
         
     class IVFNonLeafNode : public IVFNode {
         public:
-        std::vector<float> center_point;
-        std::vector<float> distToCenter;
         std::vector<IVFNode*> children;
-        float lambda = -2.0f;
+        std::vector<float> lambdas;
     
         IVFNonLeafNode(int node_id,
-               size_t n_sub_element,
-               std::vector<float> center_point = {},
-               std::vector<float> distToCenter = {})
-             : IVFNode(node_id, n_sub_element),
-               center_point(std::move(center_point)),
-               distToCenter(std::move(distToCenter))
-            {
-                children.resize(n_sub_element);
+                       size_t n_sub_element,
+                       float* center, // 用深拷贝
+                       size_t N,
+                       size_t d = 128)
+            : IVFNode(node_id, n_sub_element, N) 
+        {
+            children.resize(n_sub_element);
+            lambdas.resize(N, -2.f);
+            this->center_point = center == nullptr? nullptr : new float[d];
+            for(int i = 0; i < d; ++i) {
+                this->center_point[i] = center[i];
             }
+        }
     
         bool isLeaf() const override { return false; }
     };
         
     class IVFRootNode : public IVFNonLeafNode {
         public:
-        explicit IVFRootNode(size_t n_sub_element): IVFNonLeafNode(-1, n_sub_element) {}
+        explicit IVFRootNode(size_t n_sub_element): 
+                 IVFNonLeafNode(-1, n_sub_element, nullptr, 0) {}
     };
     
     class IVFLeafNode : public IVFNode {
         public:
             const faiss::idx_t* ids;
             const float* codes;
-            float lambda;
-            const float* center_point_ptr;
-            const float* distToCenter_ptr;
+            const float* distToCenter;
+            const std::vector<float>* lambdas;
         
             explicit IVFLeafNode(int node_id,
                                 size_t n_sub_element,
+                                const float* center_point_ptr,
                                 const faiss::idx_t* ids,
                                 const float* codes,
-                                float lambda,
-                                const float* center_point_ptr,
-                                const float* distToCenter_ptr)
-                : IVFNode(node_id, n_sub_element),
+                                const float* distToCenter_ptr,
+                                const std::vector<float>* lambdas_ptr) // 浅拷贝
+                : IVFNode(node_id, n_sub_element, center_point_ptr),
                 ids(ids),
                 codes(codes),
-                lambda(lambda),
-                center_point_ptr(center_point_ptr),
-                distToCenter_ptr(distToCenter_ptr) {}
+                distToCenter(distToCenter_ptr),
+                lambdas(lambdas_ptr) {}
     
         bool isLeaf() const override { return true; }
     };
@@ -76,20 +91,35 @@ namespace vlsm{
         public:
             size_t d;
             size_t height;
-            int total_vectors;
-            std::unique_ptr<IVFNode> root;
+            float search_ratio;
+            size_t nprobe;
+            std::unique_ptr<IVFRootNode> root;
             faiss::MetricType faiss_metric_; 
-            std::vector<IndexIVFFlatSorted*> ivf_indexes; // 防止释放了之后没了
+            std::vector<vlsm::IndexIVFFlatSorted*> ivf_indexes;
+            std::unique_ptr<vlsm::IndexIVFFlatSorted> src_ivf;
+            std::unique_ptr<faiss::IndexFlat> src_quantizer;
+            std::vector<faiss::idx_t> sqid; // 随机采样的 query id
 
             IndexHierarchyIVFFlat(size_t d, faiss::MetricType faiss_metric);
 
             void reset() override;
 
-            void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs, faiss::idx_t nq, const float* q);
+            void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs);
+
+            void buildIndex(std::string dir, std::string index_path, 
+                            int n_x, const float* x, size_t nlist,
+                            int n_q, int n_c, int N, float quantile);
 
             void mergeIndex(std::vector<IndexHierarchyIVFFlat*> ivfs);
 
-            float get_nonleaf_lambda(vlsm::IVFNonLeafNode* node, faiss::idx_t nq, const float* q);
+            void compute_nonleaf_lambda_by_par(int nq, /*query 的长度*/
+                                        const float* q, /*query*/
+                                        int n_q, /*随机 query 数量*/
+                                        int n_c, /*随机数据量*/
+                                        int N_, /*分片数量*/
+                                        float quantile);
+
+            float get_lambda_by_par(IVFNode* node, float coarse_d2) const;
 
             void printStructure() const;
 
@@ -100,6 +130,24 @@ namespace vlsm{
                         faiss::idx_t *labels,              // out: n×k 编号
                         const faiss::IVFSearchParameters *params = nullptr,
                         faiss::IndexIVFStats *stats = nullptr) const;
+            
+            void search_batch(faiss::idx_t n,
+                                const float* x,
+                                faiss::idx_t k,
+                                float* distances,
+                                faiss::idx_t* labels,
+                                const faiss::IVFSearchParameters *params,
+                                faiss::IndexIVFStats *stats,
+                                int kgt,
+                                int32_t* gts) const;
+            
+            void search_statistics(faiss::idx_t n,
+                const float* x,
+                faiss::idx_t k,
+                float* distances,
+                faiss::idx_t* labels,
+                const faiss::IVFSearchParameters *params,
+                faiss::IndexIVFStats *stats) const; 
     
             void save_index(const std::string& bin_path) const;
 

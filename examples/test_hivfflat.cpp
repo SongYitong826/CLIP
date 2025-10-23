@@ -8,6 +8,7 @@
 #include <fstream>
 #include <memory>
 #include <chrono>
+#include <optional>
 
 #include "index_hierarchy_ivfflat.h"
 #include "index_ivfflat_sorted.h"
@@ -17,15 +18,22 @@
 using namespace vlsm;
 
 // 运行命令：
-// ./release/test_hivfflat /storage/vector_data/deep1m
+// ./release/test_hivfflat /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
-    if (argc != 2) {
-        std::cerr << "usage: ./release/test_hivfflat <data_dir>\n"
-                  << "example: ./release/test_hivfflat /storage/vector_data/deep1m\n";
+    if (argc != 3) {
+        std::cerr << "usage: ./release/test_hivfflat <data_dir> <nlist>\n"
+                  << "example: ./release/test_hivfflat /storage/vector_data/deep1m 4096\n";
         return 1;
     }
 
     std::string dir = argv[1];
+    int nlist = std::stoi(argv[2]);
+    std::vector<float> search_ratios;
+    std::vector<float> nprobes;
+    // search_ratios = {0.1, 0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6};
+    nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
+    // search_ratios = {1.0};
+
     if (!dir.empty() && dir.back() == '/') dir.pop_back();
 
     std::string dataset_name = std::filesystem::path(dir).filename().string();
@@ -47,12 +55,19 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    std::vector<int32_t> gt;
+    size_t ngt; int kgt;
+    if (!utils::read_ivecs_flat(prefix + "groundtruth.ivecs", gt, ngt, kgt) || ngt != nq) {
+        std::cerr << "read groundtruth failed: " << prefix << "groundtruth.ivecs\n";
+        return 1;
+    }
+
     std::cout << "===== 数据集: " << dataset_name << " =====\n";
     std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << "\n";
 
     const int nsplit = 10;                  // 分片数量
     const size_t chunk_size = nb / nsplit;
-    const int nlist = int(std::sqrt(chunk_size));
+    nlist = std::ceil(nlist * 1.0f / nsplit);
     const std::string sub_index_dir = dir + "/index/HierarchyIVFFlat";
     std::filesystem::create_directories(sub_index_dir);
 
@@ -62,21 +77,35 @@ int main(int argc, char* argv[]) {
     std::vector<std::shared_ptr<vlsm::IndexIVFFlatSorted>> sub_indexes;
     sub_indexes.reserve(nsplit);
 
+    const int N = 200;                       // 每个叶子节点分片数量
+    const float quantile = 0.9999f;          // 计算 lambda 的
+    int n_q = 3000;
+    int n_v = 3000;
+
+    int N_2 = 5;
+    float quantile_2 = 0.99999f;
+    int n_q_2 = 30000;
+    int n_v_2 = 300;
+
     // == 循环体 ==
+    std::chrono::duration<double> dur(0.0);
     for (int i = 0; i < nsplit; ++i) {
         size_t start = i * chunk_size;
         size_t end   = (i == nsplit - 1) ? nb : (i + 1) * chunk_size;
         size_t local_size = end - start;
         const float* xb_chunk = xb.data() + start * d;
 
-        std::string idx_path = sub_index_dir + "/IVFFlatSorted_nlist" +
-                            std::to_string(nlist) + "_" + std::to_string(i) + ".bin";
+        std::string idx_path = sub_index_dir + "/IVFFlatSorted_nlist" + std::to_string(nlist) + 
+                                "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) +
+                                 "_" + std::to_string(i) + ".bin";
+        
+        const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
 
         // 用 shared_ptr 管理 quantizer 生命周期
         auto quant = std::make_shared<faiss::IndexFlatL2>(d);
         std::shared_ptr<IndexIVFFlatSorted> sub_index;
 
-        if (std::filesystem::exists(idx_path)) {
+        if (std::filesystem::exists(idx_path)) {       
             std::cout << "🟢 加载已存在子索引: " << idx_path << std::endl;
             {
                 std::unique_ptr<faiss::IndexFlat> quant_u = std::make_unique<faiss::IndexFlatL2>(d);
@@ -85,22 +114,66 @@ int main(int argc, char* argv[]) {
                 sub_index = std::shared_ptr<IndexIVFFlatSorted>(up.release());  
             }
         } else {
-            std::cout << "🟡 构建子索引: " << idx_path << std::endl;
+            // 若检测到前缀和后缀相同的索引，直接读入
+            auto find_index_by_prefix = [&](const std::string& folder,
+                                            const std::string& prefix,
+                                            const std::string& suffix) -> std::optional<std::string> {
+                if (!std::filesystem::exists(folder) ||
+                    !std::filesystem::is_directory(folder))
+                    return std::nullopt;
 
-            sub_index = std::make_shared<IndexIVFFlatSorted>(quant.get(), d, nlist);
+                for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+                    if (!entry.is_regular_file()) continue;
+                    const std::string fname = entry.path().filename().string();
+                    // C++20 可用 starts_with；低于 C++20 用 rfind
+            #if __cpp_lib_string_starts_ends_with >= 201711L
+                    if (fname.starts_with(prefix) && fname.ends_with(suffix))
+            #else
+                    if (fname.rfind(prefix, 0) == 0 && fname.size() >= suffix.size() && fname.substr(fname.size() - suffix.size()) == suffix)
+            #endif
+                    {
+                        return entry.path().string();  // 返回完整路径
+                    }
+                }
+                return std::nullopt;
+            };
 
-            auto t0 = std::chrono::high_resolution_clock::now();
-            sub_index->train(local_size, xb_chunk);
-            sub_index->add(local_size, xb_chunk);
-            sub_index->compute_lambda(500, xq.data());
-            auto t1 = std::chrono::high_resolution_clock::now();
+            std::string suffix = "_" + std::to_string(i) + ".bin";
+            std::optional<std::string> opt_existing = find_index_by_prefix(sub_index_dir, index_prefix, suffix);
 
-            sub_index->save_index(idx_path);
-            std::chrono::duration<double> dur = t1 - t0;
-            std::cout << "✅ 第 " << i << " 个索引构建完成 (" << dur.count() << "s)\n";
+            if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
+                const std::string& index_file = *opt_existing;
+                std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
+            
+                std::unique_ptr<faiss::IndexFlat> quant_u = std::make_unique<faiss::IndexFlatL2>(d);
+                std::unique_ptr<IndexIVFFlatSorted> up = vlsm::IndexIVFFlatSorted::load_index(index_file, xb_chunk, local_size, quant_u);  // 载入结构 + 旧 lambda
+                quantizers.push_back(std::shared_ptr<faiss::IndexFlat>(quant_u.release()));
+                sub_index = std::shared_ptr<IndexIVFFlatSorted>(up.release());  
+            
+                std::cout << "开始重新计算 lambda ..." << std::endl;
+                auto start = std::chrono::high_resolution_clock::now();
+                sub_index->compute_lambda_by_par(nb, xb.data(), n_q, n_v, N, quantile);
+                auto end = std::chrono::high_resolution_clock::now();
+            
+                std::cout << "lambda 更新完成，正在写回: " << idx_path << std::endl;
+                sub_index->save_index(idx_path); 
+            }else{
 
-            // 保存 quantizer 以延长其生命周期
-            quantizers.push_back(quant);
+                std::cout << "🟡 构建子索引: " << idx_path << std::endl;
+                sub_index = std::make_shared<IndexIVFFlatSorted>(quant.get(), d, nlist);
+                auto t0 = std::chrono::high_resolution_clock::now();
+                sub_index->train(local_size, xb_chunk);
+                sub_index->add(local_size, xb_chunk);
+                sub_index->compute_lambda_by_par(nb, xb.data(), n_q, n_v, N, quantile);
+                auto t1 = std::chrono::high_resolution_clock::now();
+                sub_index->save_index(idx_path);
+                std::chrono::duration<double> time = t1 - t0;
+                dur += time;
+                std::cout << "✅ 第 " << i << " 个索引构建完成 (" << time.count() << "s)\n";
+                // 保存 quantizer 以延长其生命周期
+                quantizers.push_back(quant);
+            }
+
         }
 
         // 最后把子索引加入容器（如果 sub_index 为空要警告并跳过）
@@ -120,14 +193,175 @@ int main(int argc, char* argv[]) {
         ivf_ptrs.push_back(p.get());
     }
     auto t0 = std::chrono::high_resolution_clock::now();
-    hierarchy_index.buildIndex(ivf_ptrs, 500, xq.data());
+    std::cout << "开始构建层次索引"  << "\n";
+    hierarchy_index.buildIndex(ivf_ptrs);
+    // nlist = 4096;
+    // std::string ivf_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
+    //                         "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";
+    // hierarchy_index.buildIndex(dir, ivf_path, nb, xb.data(), nlist, n_q, n_v, N, quantile);
+    // std::cout << "开始计算lambda"  << "\n";
+    // hierarchy_index.compute_nonleaf_lambda_by_par(nb, xb.data(), n_q_2, n_v_2, N_2, quantile_2);
     auto t1 = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> dur = t1 - t0;
-    std::cout << "层次索引构建时间：" << dur.count() << "s\n";
+    
+    std::chrono::duration<double> time = t1 - t0;
+    dur += t1 - t0;
+    std::cout << "层次索引构建时间：" << time.count() << "s\n";
 
     std::cout << "\n===== 层次索引结构信息 =====\n";
     hierarchy_index.printStructure();
 
     std::cout << "\n✅ 层次索引构建完成。\n";
+
+
+    std::cout << "\n===== 查询测试 =====" << std::endl;
+    const int k_query = std::min(kgt, 10);
+
+    std::vector<faiss::idx_t> I(k_query);      // 单条结果
+    std::vector<float> D(k_query);      // 单条距离
+
+    // 打开结果文件，以追加模式
+    const std::string result_path = "results/QPSRecall_" + dataset_name +
+                                    "_HIVFFlat_k" + std::to_string(k_query) + ".csv";
+    std::ofstream result_file(result_path, std::ios::out | std::ios::app);
+    if (!result_file.is_open()) {
+        std::cerr << "Failed to open result file: " << result_path << std::endl;
+        return 1;
+    }
+
+    // 写入表头（如果文件为空）
+    if (result_file.tellp() == 0) {
+        result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, Search_ratio, nprobe \n";
+    }
+
+    std::string index_path = sub_index_dir + "/HIVFFlat_nlist" + std::to_string(nlist) + 
+                                "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";
+        
+    result_file << index_path << "\n";
+
+    for (size_t i = 0; i < nprobes.size(); i++) {
+        
+        // float search_ratio = search_ratios[i];
+        int nprobe = nprobes[i];
+        hierarchy_index.nprobe = nprobe;
+        hierarchy_index.search_ratio = 1.0;
+        
+        std::cout << "k = " << k_query << " search_ratio = " << hierarchy_index.search_ratio << " nprobe = " << nprobe << std::endl;
+        
+        double total_ms = 0.0;
+        double total_recall = 0.0;
+
+        double total_scan_nonleaf = 0.0;
+        double actual_scan_nonleaf = 0.0;
+
+        double total_scan_leaf = 0.0;
+        double actual_scan_leaf = 0.0;
+
+        double total_scanobj = 0.0;
+        double actual_scanobj = 0.0;
+
+        double total_wrongLB = 0.0;
+
+        nq = std::min(size_t(500), nq);
+
+        // MyIVFStats my_stats; 
+        // std::vector<faiss::idx_t> I_batch(k_query * nq); 
+        // std::vector<float> D_batch(k_query * nq); 
+        // auto t0 = std::chrono::steady_clock::now();
+        // hierarchy_index.search_batch(nq, xq.data()+, k_query, D_batch.data(), 
+        //                                 I_batch.data(), nullptr, &my_stats.base, kgt, gt.data());
+        // auto t1 = std::chrono::steady_clock::now();
+        // total_ms += vlsm::utils::ms_elapsed(t0, t1);
+
+        for (size_t qi = 0; qi < nq; ++qi) {
+            MyIVFStats my_stats; 
+
+            // 统计
+            hierarchy_index.search_statistics(1, xq.data() + qi * d, k_query,
+                                    D.data(), I.data(), nullptr, &my_stats.base);
+            
+            auto t0 = std::chrono::steady_clock::now();
+            hierarchy_index.search(1, xq.data() + qi * d, k_query,
+                                    D.data(), I.data(), nullptr, &my_stats.base);
+            auto t1 = std::chrono::steady_clock::now();
+
+            total_ms += vlsm::utils::ms_elapsed(t0, t1);
+            double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+            // std::cout << "qi: " << qi << ", recall: " << recall <<std::endl;
+            total_recall += recall;
+
+            total_scan_nonleaf += my_stats.total_scan_nonleaf;
+            actual_scan_nonleaf += my_stats.actual_scan_nonleaf;
+            total_scan_leaf += my_stats.total_scan_leaf;
+            actual_scan_leaf += my_stats.actual_scan_leaf;
+            total_scanobj += my_stats.total_scanobj;
+            actual_scanobj += my_stats.base.ndis;
+            
+            // total_wrongLB += my_stats.total_wrongLB;
+            // std::cout << "actual_nlist: " << my_stats.base.nlist << ", recall: " << recall <<std::endl;
+            
+            // std::cout << "GT dist: " << std::endl;
+            // for (size_t ik=0; ik < k_query; ik++){
+            //     faiss::idx_t id = gt[qi * kgt + ik];
+            //     float exact_dis = faiss::fvec_L2sqr(xq.data() + qi * d, xb.data() + id * d, d);
+            //     std::cout << "(" << exact_dis << ", " << id << ")" << std::endl;
+            // }
+            // std::cout << std::endl;
+            
+            // std::cout << "My dist: ";
+            // for (size_t ik=0; ik < k_query; ik++){
+            //     std::cout << D[ik] << ", ";
+            // }
+            // std::cout << std::endl;
+        }
+
+        double avg_ms = total_ms / nq;
+        double qps    = 1000.0 / avg_ms;
+        double avg_recall = total_recall / nq;
+
+        double avg_total_nonleaf = total_scan_nonleaf / nq;
+        double avg_actual_nonleaf = actual_scan_nonleaf / nq;
+
+        double avg_total_leaf = total_scan_leaf / nq;
+        double avg_actual_leaf = actual_scan_leaf / nq;
+
+        double avg_totalscanonj = total_scanobj / nq; 
+        double avg_actualscanonj = actual_scanobj / nq; 
+
+        double ratio_pruning = 1 - actual_scanobj/total_scanobj;
+
+        // double avg_wrongLB = total_wrongLB / nq;
+        // double ratio_wrong = avg_wrongLB / avg_scan;
+
+        std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
+        std::cout << "QPS: " << qps << std::endl;
+        std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
+        std::cout << "Origin Visited Non-Leaf Node: " << std::fixed << std::setprecision(3) << avg_total_nonleaf << std::endl;
+        std::cout << "Actual Visited Non-Leaf Node: " << std::fixed << std::setprecision(3) << avg_actual_nonleaf << std::endl;
+        std::cout << "Origin Visited Leaf Node: " << std::fixed << std::setprecision(3) << avg_total_leaf << std::endl;
+        std::cout << "Actual Visited Leaf Node: " << std::fixed << std::setprecision(3) << avg_actual_leaf << std::endl;
+        std::cout << "Origin ScanObj: " << std::fixed << std::setprecision(3) << avg_totalscanonj << std::endl;
+        std::cout << "Actual ScanObj: " << std::fixed << std::setprecision(3) << avg_actualscanonj << std::endl;
+        std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
+        // std::cout << "Wrong LB: " << std::fixed << std::setprecision(3) << avg_wrongLB << std::endl;
+        // std::cout << "Wrong LB ratio: " << std::fixed << std::setprecision(6) << ratio_wrong << std::endl;
+
+        // 写入结果
+        result_file << qps << ","
+                    << avg_recall << ","
+                    << avg_totalscanonj << ","
+                    << avg_actualscanonj << ","
+                    << ratio_pruning << ","
+                    << avg_total_nonleaf << ","
+                    << avg_actual_nonleaf << ","
+                    << avg_total_leaf << ","
+                    << avg_actual_leaf << ","
+                    << hierarchy_index.search_ratio << ","
+                    << nprobe << "\n";
+
+        if (result_file.fail()) {
+            std::cerr << "Failed to write to result file: " << result_path << std::endl;
+        }
+    }
+
     return 0;
 }

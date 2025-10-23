@@ -186,10 +186,14 @@ int main(int argc, char* argv[]) {
         
         double total_ms = 0.0;
         double total_recall = 0.0;
-        double total_scan = 0.0;
-        double actual_scan = 0.0;
+
+        double total_scanlist = 0.0;
+        double actual_scanlist = 0.0;
+
+        double total_scanobj = 0.0;
+        double actual_scanobj = 0.0;
+
         double total_wrongLB = 0.0;
-        double total_nlist = 0.0;
 
         nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
@@ -214,9 +218,12 @@ int main(int argc, char* argv[]) {
             double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
             // std::cout << "qi: " << qi << ", recall: " << recall <<std::endl;
             total_recall += recall;
-            total_scan += my_stats.total_scan;
-            actual_scan += my_stats.base.ndis;
-            total_nlist += my_stats.base.nlist;
+
+            total_scanlist += my_stats.total_scanlist;
+            actual_scanlist += my_stats.base.nlist;
+            total_scanobj += my_stats.total_scanobj;
+            actual_scanobj += my_stats.base.ndis;
+            // total_wrongLB += my_stats.total_wrongLB;
             // std::cout << "actual_nlist: " << my_stats.base.nlist << ", recall: " << recall <<std::endl;
             
             // std::cout << "GT dist: ";
@@ -237,27 +244,32 @@ int main(int argc, char* argv[]) {
         double avg_ms = total_ms / nq;
         double qps    = 1000.0 / avg_ms;
         double avg_recall = total_recall / nq;
-        double avg_nlist = total_nlist / nq;
-        double avg_scan = total_scan / nq; 
-        double avg_ndis = actual_scan / nq; 
-        double ratio_pruning = 1 - actual_scan/total_scan;
+
+        double avg_totallist = total_scanlist / nq;
+        double avg_actuallist = actual_scanlist / nq;
+
+        double avg_totalscanonj = total_scanobj / nq; 
+        double avg_actualscanonj = actual_scanobj / nq; 
+
+        double ratio_pruning = 1 - actual_scanobj/total_scanobj;
 
         std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
         std::cout << "QPS: " << qps << std::endl;
         std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
-        std::cout << "total_nlist: " << std::fixed << std::setprecision(3) << avg_nlist << std::endl;
-        std::cout << "total_scan: " << std::fixed << std::setprecision(3) << avg_scan << std::endl;
-        std::cout << "actual_scan: " << std::fixed << std::setprecision(3) << avg_ndis << std::endl;
+        std::cout << "total_scan_nlist: " << std::fixed << std::setprecision(3) << avg_totallist << std::endl;
+        std::cout << "actual_scan_nlist: " << std::fixed << std::setprecision(3) << avg_actuallist << std::endl;
+        std::cout << "total_scanobj: " << std::fixed << std::setprecision(3) << avg_totalscanonj << std::endl;
+        std::cout << "actual_scanobj: " << std::fixed << std::setprecision(3) << avg_actualscanonj << std::endl;
         std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
         
         // 写入结果
         result_file << qps << ","
                     << avg_recall << ","
-                    << avg_scan << ","
-                    << avg_ndis << ","
+                    << avg_totalscanonj << ","
+                    << avg_actualscanonj << ","
                     << ratio_pruning << ","
                     << nprobe << ","
-                    << avg_nlist << "\n";
+                    << avg_actuallist << "\n";
 
         if (result_file.fail()) {
             std::cerr << "Failed to write to result file: " << result_path << std::endl;
