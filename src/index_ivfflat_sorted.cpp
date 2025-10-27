@@ -20,7 +20,8 @@
 #include <random>
 #include <unordered_set>
 
-constexpr size_t PREFETCH_STEP = 8;   // 预取多少个向量（尝试 4/8/16 找最佳）
+constexpr size_t PREFETCH_STEP = 8;
+constexpr size_t BATCH_SIZE = 8; 
 
 /* ---------- 工具宏 ---------- */
 #if defined(__GNUC__) || defined(__clang__)
@@ -1132,6 +1133,11 @@ void IndexIVFFlatSorted::search_preassigned(
 
             size_t vecn_num = (ub_b_idx - lb_b_idx);
             actual_scanobj_i += vecn_num;
+
+            // 批量更新heap
+            float tmp_dists[BATCH_SIZE];
+            faiss::idx_t tmp_ids[BATCH_SIZE];
+            int n_tmp = 0;
             
             for(size_t j = lb_b_idx; j < ub_b_idx; j++){ 
 
@@ -1141,11 +1147,30 @@ void IndexIVFFlatSorted::search_preassigned(
                 }
 
                 float exact = faiss::fvec_L2sqr(q, codes + j * d, d); 
-                if (exact < cur_maxDist){ 
-                    faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, ids[j]); 
-                    cur_maxDist = simi[0]; 
-                } 
+                // if (exact < cur_maxDist){ 
+                //     faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, ids[j]); 
+                //     cur_maxDist = simi[0]; 
+                // } 
+
+                if (exact < simi[0]) {
+                    tmp_dists[n_tmp] = exact;
+                    tmp_ids[n_tmp] = ids[j];
+                    n_tmp++;
             
+                    if (n_tmp == BATCH_SIZE) {
+                        faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
+                                                    tmp_dists, tmp_ids, n_tmp);
+                        n_tmp = 0;
+                        cur_maxDist = simi[0]; 
+                    }
+                }
+            
+            }
+
+            if (n_tmp > 0) {
+                faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
+                                            tmp_dists, tmp_ids, n_tmp);
+                cur_maxDist = simi[0]; 
             }
 
         }  // nprobe over

@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <optional>
 #include <memory>
+#include <immintrin.h>
 
 namespace vlsm {
 
@@ -34,6 +35,10 @@ namespace vlsm {
 #else
 #  pragma message("OpenMP is OFF in index_hierarchy_ivfflat.cpp")
 #endif
+
+constexpr size_t PREFETCH_STEP_LEAF = 4;
+constexpr size_t PREFETCH_STEP_NONLEAF = 2; 
+constexpr size_t BATCH_SIZE = 8; 
 
 IndexHierarchyIVFFlat::IndexHierarchyIVFFlat(size_t d, faiss::MetricType metric)
     : d(d),
@@ -549,11 +554,6 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
     }
 
     const size_t dim = this->d;
-    // const float search_ratio = 0.5;
-    // const float search_ratio = params ? params->search_ratio : this->search_ratio;
-    // const size_t max_codes = params ? params->max_codes : this->max_codes;
-    // const faiss::IDSelector* sel = params ? params->sel : nullptr;
-    // if (stats) stats->reset();
 
     faiss::idx_t actual_scan_nonleaf = 0;
     faiss::idx_t actual_scan_leaf = 0;
@@ -633,14 +633,41 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
                 }
                 size_t vecn_num = (ub_b_idx - lb_b_idx);
                 actual_scanobj_i += vecn_num;
+
+                // 批量更新heap
+                float tmp_dists[BATCH_SIZE];
+                faiss::idx_t tmp_ids[BATCH_SIZE];
+                int n_tmp = 0;
                 
                 for(size_t j = lb_b_idx; j < ub_b_idx; j++){
                     faiss::idx_t id = ids[j];
                     const float* vec = codes + j * dim;
-                    float dist = faiss::fvec_L2sqr(query, vec, dim);
-                    if (dist < simi[0]) {
-                        faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), dist, id); 
+
+                    if (j + PREFETCH_STEP_LEAF < ub_b_idx) {
+                        _mm_prefetch((const char*)(codes + (j + PREFETCH_STEP_LEAF) * dim), _MM_HINT_T0);
                     }
+
+                    float dist = faiss::fvec_L2sqr(query, vec, dim);
+
+                    // if (dist < simi[0]) {
+                    //     faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), dist, id); 
+                    // }
+                    if (dist < simi[0]) {
+                        tmp_dists[n_tmp] = dist;
+                        tmp_ids[n_tmp] = ids[j];
+                        n_tmp++;
+                
+                        if (n_tmp == BATCH_SIZE) {
+                            faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
+                                                        tmp_dists, tmp_ids, n_tmp);
+                            n_tmp = 0;
+                        }
+                    }
+                }
+
+                if (n_tmp > 0) {
+                    faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
+                                                tmp_dists, tmp_ids, n_tmp);
                 }
             } 
             else {
@@ -654,13 +681,6 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
                 std::vector<IVFNode*> children = nonleaf->children;
                 const size_t n_children = nonleaf->n_sub_element;
                 const float* dist_tab = nonleaf->distToCenter.data();
-
-                // // 取最近的一批 child
-                // std::vector<float>  child_dists(keep, HUGE_VALF);
-                // std::vector<size_t> child_idxs(keep, -1);
-                // knn_node_L2sqr(query, 1, d, children, n_children, keep, child_dists.data(), child_idxs.data());
-                // std::cout << "------Non-leaf node (" << nonleaf->node_id  << "," << cur_node.first << ") "
-                //           << " n_children=" << n_children << " keep=" << keep << "------" << "\n";
                        
                 int lb_b_idx = 0;
                 int ub_b_idx = n_children;
@@ -692,6 +712,11 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
                 if(!children[0]->isLeaf()){
                     for (size_t i = lb_b_idx; i < ub_b_idx; ++i) {
                         IVFNode* child = children[i];
+
+                        if (i + PREFETCH_STEP_NONLEAF < ub_b_idx) {
+                            _mm_prefetch((const char*)(children[i + PREFETCH_STEP_NONLEAF]->center_point), _MM_HINT_T0);
+                        }
+
                         float child_coarse_d2 = faiss::fvec_L2sqr(query, child->center_point, dim);
                         float child_lambda = get_lambda_by_par(child, child_coarse_d2);
                         float child_lower_lb = child_coarse_d2 * (1.0f - child_lambda * child_lambda);
