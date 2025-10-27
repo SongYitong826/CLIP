@@ -4,6 +4,7 @@
 CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMForVectorDB/examples/test_ivfflat.cpp \
   /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h \
   /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.h \
+  /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.h \
   /home/songyitong/LSMForVectorDB/src/utils/io.h \
   /home/songyitong/LSMForVectorDB/src/utils/utils.h \
   /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/Clustering.h \
@@ -169,6 +170,7 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
   /usr/include/c++/12/memory \
   /usr/include/c++/12/mutex \
   /usr/include/c++/12/new \
+  /usr/include/c++/12/optional \
   /usr/include/c++/12/ostream \
   /usr/include/c++/12/pstl/execution_defs.h \
   /usr/include/c++/12/pstl/glue_algorithm_defs.h \
@@ -590,8 +592,6 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/x86_64-linux-gnu/bits/timesize.h:
 
-/usr/include/x86_64-linux-gnu/bits/time64.h:
-
 /usr/include/x86_64-linux-gnu/bits/thread-shared-types.h:
 
 /usr/include/x86_64-linux-gnu/bits/strings_fortified.h:
@@ -605,6 +605,14 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/include/x86_64-linux-gnu/bits/stdlib.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdlib-float.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512erintrin.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdio.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/struct_timespec.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/uintrintrin.h:
 
@@ -734,19 +742,9 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/x86_64-linux-gnu/bits/sched.h:
 
-/usr/include/c++/12/bits/invoke.h:
-
-/usr/include/c++/12/bits/utility.h:
-
 /usr/include/c++/12/bits/stl_iterator.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/utils/ordered_key_value.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx5124vnniwintrin.h:
-
-/usr/include/c++/12/bits/postypes.h:
-
-/usr/include/c++/12/bits/ios_base.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/tbmintrin.h:
 
@@ -778,10 +776,6 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/string.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512erintrin.h:
-
-/usr/include/x86_64-linux-gnu/bits/stdio.h:
-
 /usr/include/c++/12/bits/fstream.tcc:
 
 /usr/include/c++/12/bits/stl_queue.h:
@@ -792,17 +786,21 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/c++/12/mutex:
 
-/usr/include/c++/12/bits/uses_allocator.h:
-
-/home/songyitong/LSMForVectorDB/examples/test_ivfflat.cpp:
-
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissException.h:
-
-/usr/include/x86_64-linux-gnu/bits/mathcalls-helper-functions.h:
-
-/home/songyitong/LSMForVectorDB/src/utils/utils.h:
+/usr/include/c++/12/bits/ios_base.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/invlists/DirectMap.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx5124vnniwintrin.h:
+
+/usr/include/c++/12/bits/postypes.h:
+
+/usr/include/x86_64-linux-gnu/bits/time64.h:
+
+/home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.h:
+
+/usr/include/c++/12/bits/fs_fwd.h:
+
+/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
 
 /usr/include/alloca.h:
 
@@ -821,6 +819,16 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h:
 
 /usr/include/c++/12/initializer_list:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissException.h:
+
+/usr/include/x86_64-linux-gnu/bits/mathcalls-helper-functions.h:
+
+/usr/include/c++/12/bits/uses_allocator.h:
+
+/home/songyitong/LSMForVectorDB/examples/test_ivfflat.cpp:
+
+/home/songyitong/LSMForVectorDB/src/utils/utils.h:
 
 /usr/include/c++/12/bits/stl_algobase.h:
 
@@ -857,10 +865,6 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexIVFFlat.h:
 
 /usr/include/c++/12/bits/stl_raw_storage_iter.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512pfintrin.h:
-
-/usr/include/c++/12/algorithm:
 
 /usr/include/c++/12/bits/locale_classes.tcc:
 
@@ -904,6 +908,10 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/c++/12/bits/enable_special_members.h:
 
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512pfintrin.h:
+
+/usr/include/c++/12/algorithm:
+
 /usr/include/c++/12/bits/locale_classes.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/utils/Heap.h:
@@ -921,6 +929,8 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/invlists/InvertedLists.h:
 
 /usr/include/c++/12/bits/allocator.h:
+
+/usr/include/c++/12/optional:
 
 /usr/include/c++/12/bits/stl_vector.h:
 
@@ -1003,6 +1013,10 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx2intrin.h:
 
 /usr/include/c++/12/bits/fs_dir.h:
+
+/usr/include/c++/12/bits/invoke.h:
+
+/usr/include/c++/12/bits/utility.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/index_io.h:
 
@@ -1222,10 +1236,6 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 
 /usr/include/x86_64-linux-gnu/bits/floatn.h:
 
-/usr/include/c++/12/bits/fs_fwd.h:
-
-/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
-
 /usr/lib/gcc/x86_64-linux-gnu/12/include/wmmintrin.h:
 
 /usr/include/x86_64-linux-gnu/bits/iscanonical.h:
@@ -1255,7 +1265,3 @@ CMakeFiles/test_ivfflat.dir/examples/test_ivfflat.cpp.o: /home/songyitong/LSMFor
 /usr/include/x86_64-linux-gnu/bits/setjmp.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdint-intn.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/struct_timespec.h:
-
-/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:

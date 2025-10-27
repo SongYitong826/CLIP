@@ -10,13 +10,6 @@
 
 namespace vlsm{
 
-// struct MyIVFStats {
-//     faiss::IndexIVFStats base;   // 必须放在首成员，保证地址相同
-//     size_t total_scan = 0;
-//     size_t total_wrongLB = 0;
-// };
-
-
 // patitioning for each cluster
 class IndexIVFFlatSorted2 : public faiss::IndexIVFFlat {
     public:

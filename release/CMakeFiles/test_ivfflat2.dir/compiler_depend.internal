@@ -5,6 +5,7 @@ CMakeFiles/test_ivfflat2.dir/examples/test_ivfflat2.cpp.o
  /home/songyitong/LSMForVectorDB/examples/test_ivfflat2.cpp
  /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h
  /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.h
+ /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.h
  /home/songyitong/LSMForVectorDB/src/utils/io.h
  /home/songyitong/LSMForVectorDB/src/utils/utils.h
  /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/Clustering.h

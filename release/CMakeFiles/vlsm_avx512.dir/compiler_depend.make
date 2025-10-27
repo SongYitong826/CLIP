@@ -4,6 +4,7 @@
 CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.cpp \
   /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h \
   /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.h \
+  /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.h \
   /home/songyitong/LSMForVectorDB/src/utils/io.h \
   /home/songyitong/LSMForVectorDB/src/utils/utils.h \
   /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/Clustering.h \
@@ -57,6 +58,10 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
   /usr/include/c++/12/bits/exception.h \
   /usr/include/c++/12/bits/exception_defines.h \
   /usr/include/c++/12/bits/exception_ptr.h \
+  /usr/include/c++/12/bits/fs_dir.h \
+  /usr/include/c++/12/bits/fs_fwd.h \
+  /usr/include/c++/12/bits/fs_ops.h \
+  /usr/include/c++/12/bits/fs_path.h \
   /usr/include/c++/12/bits/fstream.tcc \
   /usr/include/c++/12/bits/functexcept.h \
   /usr/include/c++/12/bits/functional_hash.h \
@@ -134,6 +139,7 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
   /usr/include/c++/12/climits \
   /usr/include/c++/12/clocale \
   /usr/include/c++/12/cmath \
+  /usr/include/c++/12/codecvt \
   /usr/include/c++/12/cstddef \
   /usr/include/c++/12/cstdint \
   /usr/include/c++/12/cstdio \
@@ -153,6 +159,7 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
   /usr/include/c++/12/ext/numeric_traits.h \
   /usr/include/c++/12/ext/string_conversions.h \
   /usr/include/c++/12/ext/type_traits.h \
+  /usr/include/c++/12/filesystem \
   /usr/include/c++/12/fstream \
   /usr/include/c++/12/initializer_list \
   /usr/include/c++/12/iomanip \
@@ -166,6 +173,7 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
   /usr/include/c++/12/mutex \
   /usr/include/c++/12/new \
   /usr/include/c++/12/numeric \
+  /usr/include/c++/12/optional \
   /usr/include/c++/12/ostream \
   /usr/include/c++/12/pstl/execution_defs.h \
   /usr/include/c++/12/pstl/glue_algorithm_defs.h \
@@ -525,8 +533,6 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/avx512bf16vlintrin.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx2intrin.h:
-
 /usr/lib/gcc/x86_64-linux-gnu/12/include/adxintrin.h:
 
 /usr/include/x86_64-linux-gnu/sys/single_threaded.h:
@@ -593,8 +599,6 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/x86_64-linux-gnu/bits/timesize.h:
 
-/usr/include/x86_64-linux-gnu/bits/time64.h:
-
 /usr/include/x86_64-linux-gnu/bits/thread-shared-types.h:
 
 /usr/include/x86_64-linux-gnu/bits/strings_fortified.h:
@@ -609,13 +613,19 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/x86_64-linux-gnu/bits/stdlib-float.h:
 
-/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512erintrin.h:
 
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexFlatCodes.h:
+/usr/include/x86_64-linux-gnu/bits/stdio.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/mwaitxintrin.h:
+/usr/include/x86_64-linux-gnu/bits/types/struct_timespec.h:
 
-/usr/include/c++/12/bits/functexcept.h:
+/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdint-intn.h:
+
+/usr/include/x86_64-linux-gnu/bits/time.h:
+
+/usr/include/x86_64-linux-gnu/bits/select.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/uintrintrin.h:
 
@@ -624,6 +634,8 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 /usr/lib/gcc/x86_64-linux-gnu/12/include/lzcntintrin.h:
 
 /usr/include/c++/12/bits/std_abs.h:
+
+/usr/include/c++/12/codecvt:
 
 /usr/include/c++/12/debug/assertions.h:
 
@@ -652,6 +664,8 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 /usr/include/c++/12/cstdint:
 
 /usr/include/x86_64-linux-gnu/bits/mathcalls.h:
+
+/usr/include/c++/12/filesystem:
 
 /usr/include/x86_64-linux-gnu/bits/math-vector.h:
 
@@ -697,9 +711,11 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/c++/12/stdlib.h:
 
-/usr/include/x86_64-linux-gnu/bits/time.h:
+/usr/lib/gcc/x86_64-linux-gnu/12/include/amxbf16intrin.h:
 
-/usr/include/x86_64-linux-gnu/bits/select.h:
+/usr/include/x86_64-linux-gnu/bits/sched.h:
+
+/usr/include/c++/12/bits/random.h:
 
 /usr/include/c++/12/bits/ostream_insert.h:
 
@@ -708,6 +724,14 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 /usr/include/c++/12/bits/uniform_int_dist.h:
 
 /usr/include/c++/12/bits/ptr_traits.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/mwaitxintrin.h:
+
+/usr/include/c++/12/bits/functexcept.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexFlatCodes.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/prfchwintrin.h:
 
@@ -735,29 +759,17 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/c++/12/bits/locale_facets.tcc:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/amxbf16intrin.h:
-
-/usr/include/c++/12/bits/random.h:
-
-/usr/include/x86_64-linux-gnu/bits/sched.h:
-
-/usr/include/c++/12/bits/invoke.h:
-
-/usr/include/c++/12/bits/utility.h:
-
 /usr/include/c++/12/bits/stl_iterator.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/utils/ordered_key_value.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx5124vnniwintrin.h:
-
-/usr/include/c++/12/bits/postypes.h:
-
-/usr/include/c++/12/bits/ios_base.h:
-
 /usr/lib/gcc/x86_64-linux-gnu/12/include/tbmintrin.h:
 
 /usr/include/c++/12/bits/unordered_map.h:
+
+/usr/include/x86_64-linux-gnu/bits/select2.h:
+
+/usr/include/c++/12/bits/hashtable.h:
 
 /usr/include/c++/12/ext/concurrence.h:
 
@@ -777,23 +789,49 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/stdio.h:
 
+/usr/lib/gcc/x86_64-linux-gnu/12/include/cetintrin.h:
+
+/usr/include/c++/12/bits/locale_conv.h:
+
+/usr/include/c++/12/bits/stl_uninitialized.h:
+
+/usr/include/string.h:
+
+/usr/include/x86_64-linux-gnu/c++/12/bits/opt_random.h:
+
+/usr/include/c++/12/bits/fstream.tcc:
+
+/usr/include/c++/12/bits/stl_queue.h:
+
+/usr/include/x86_64-linux-gnu/bits/posix1_lim.h:
+
 /usr/include/c++/12/bits/quoted_string.h:
 
 /usr/include/c++/12/mutex:
 
-/usr/include/c++/12/cassert:
-
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissException.h:
-
-/usr/include/x86_64-linux-gnu/bits/mathcalls-helper-functions.h:
-
-/home/songyitong/LSMForVectorDB/src/utils/utils.h:
+/usr/include/c++/12/bits/ios_base.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/invlists/DirectMap.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx5124vnniwintrin.h:
+
+/usr/include/c++/12/bits/postypes.h:
+
+/usr/include/x86_64-linux-gnu/bits/time64.h:
+
+/home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.h:
+
+/usr/include/c++/12/bits/fs_fwd.h:
+
+/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
 
 /usr/include/alloca.h:
 
 /usr/include/c++/12/bits/range_access.h:
+
+/usr/include/x86_64-linux-gnu/bits/setjmp.h:
+
+/usr/include/time.h:
 
 /usr/include/x86_64-linux-gnu/sys/types.h:
 
@@ -808,6 +846,14 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h:
 
 /usr/include/c++/12/initializer_list:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissException.h:
+
+/usr/include/x86_64-linux-gnu/bits/mathcalls-helper-functions.h:
+
+/usr/include/c++/12/bits/uses_allocator.h:
+
+/home/songyitong/LSMForVectorDB/src/utils/utils.h:
 
 /usr/include/c++/12/bits/stl_algobase.h:
 
@@ -836,8 +882,6 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 /usr/include/asm-generic/errno.h:
 
 /usr/include/asm-generic/errno-base.h:
-
-/usr/include/c++/12/bits/uses_allocator.h:
 
 /usr/include/assert.h:
 
@@ -877,10 +921,6 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/c++/12/ext/string_conversions.h:
 
-/usr/include/c++/12/bits/stl_heap.h:
-
-/usr/include/c++/12/bits/enable_special_members.h:
-
 /usr/include/sched.h:
 
 /usr/include/wctype.h:
@@ -894,6 +934,8 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 /usr/include/x86_64-linux-gnu/c++/12/bits/gthr-default.h:
 
 /usr/include/c++/12/cstdio:
+
+/usr/include/c++/12/bits/enable_special_members.h:
 
 /usr/include/c++/12/bits/hashtable_policy.h:
 
@@ -920,6 +962,8 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/invlists/InvertedLists.h:
 
 /usr/include/c++/12/bits/allocator.h:
+
+/usr/include/c++/12/optional:
 
 /usr/include/c++/12/bits/stl_vector.h:
 
@@ -967,11 +1011,19 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/c++/12/bits/charconv.h:
 
-/usr/include/c++/12/bits/nested_exception.h:
-
 /usr/include/x86_64-linux-gnu/bits/stdio2.h:
 
+/usr/include/c++/12/bits/nested_exception.h:
+
 /usr/include/c++/12/bits/allocated_ptr.h:
+
+/usr/include/c++/12/bits/stl_heap.h:
+
+/usr/include/c++/12/bits/fs_ops.h:
+
+/usr/include/c++/12/bits/algorithmfwd.h:
+
+/usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/mm3dnow.h:
 
@@ -997,21 +1049,15 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/c++/12/bits/cxxabi_init_exception.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/cetintrin.h:
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx2intrin.h:
 
-/usr/include/c++/12/bits/locale_conv.h:
+/usr/include/c++/12/bits/fs_dir.h:
 
-/usr/include/c++/12/bits/stl_uninitialized.h:
+/usr/include/c++/12/bits/invoke.h:
 
-/usr/include/string.h:
+/usr/include/c++/12/bits/utility.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512erintrin.h:
-
-/usr/include/x86_64-linux-gnu/bits/stdio.h:
-
-/usr/include/x86_64-linux-gnu/c++/12/bits/opt_random.h:
-
-/usr/include/c++/12/bits/fstream.tcc:
+/usr/include/c++/12/cassert:
 
 /usr/include/x86_64-linux-gnu/bits/waitflags.h:
 
@@ -1219,6 +1265,8 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/x86_64-linux-gnu/bits/posix2_lim.h:
 
+/usr/include/c++/12/bits/fs_path.h:
+
 /usr/include/locale.h:
 
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes-arch.h:
@@ -1229,13 +1277,7 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/wchar.h:
 
-/usr/include/c++/12/bits/algorithmfwd.h:
-
-/usr/include/x86_64-linux-gnu/bits/floatn-common.h:
-
 /usr/include/x86_64-linux-gnu/bits/floatn.h:
-
-/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/wmmintrin.h:
 
@@ -1255,22 +1297,4 @@ CMakeFiles/vlsm_avx512.dir/src/index_ivfflat_sorted.cpp.o: /home/songyitong/LSMF
 
 /usr/include/x86_64-linux-gnu/bits/local_lim.h:
 
-/usr/include/c++/12/bits/stl_queue.h:
-
-/usr/include/x86_64-linux-gnu/bits/posix1_lim.h:
-
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes.h:
-
-/usr/include/c++/12/bits/hashtable.h:
-
-/usr/include/x86_64-linux-gnu/bits/select2.h:
-
-/usr/include/time.h:
-
-/usr/include/x86_64-linux-gnu/bits/setjmp.h:
-
-/usr/include/x86_64-linux-gnu/bits/stdint-intn.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/struct_timespec.h:
-
-/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:

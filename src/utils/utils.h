@@ -5,13 +5,18 @@
 #include <algorithm>
 #include <chrono>
 #include <faiss/utils/distances.h>
-#include "index_hierarchy_ivfflat.h"
 #include <mutex>
+#include <filesystem>
+#include <optional>
+#include <string>
+
+#include "index_hierarchy_ivfflat.h"
 
 namespace vlsm {
 namespace utils {
 
 using DistanceNode = std::pair<float, IVFNode*>;
+using DistanceNodeWithLB = std::tuple<float, IVFNode*, float>;
 using DistanceNonLeafNode = std::pair<float, IVFNonLeafNode*>;
 using DistanceLeafNode = std::pair<float, IVFLeafNode*>;
 
@@ -22,6 +27,12 @@ struct MaxHeap {
     }
 };
 
+struct MaxHeapWithLB {
+    bool operator()(const DistanceNodeWithLB& a, const DistanceNodeWithLB& b) const {
+        return std::get<0>(a) < std::get<0>(b); 
+    }
+};
+
 /* ----------  最小堆的比较器 ---------- */
 struct MinHeap {
     bool operator()(const DistanceNode& a, const DistanceNode& b) const {
@@ -29,15 +40,27 @@ struct MinHeap {
     }
 };
 
+struct MinHeapWithLB {
+    bool operator()(const DistanceNodeWithLB& a, const DistanceNodeWithLB& b) const {
+        return std::get<0>(a) > std::get<0>(b); 
+    }
+};
+
 // 最大堆（pop出distance最大的）
 using MaxDistanceHeap = std::priority_queue<DistanceNode,
                                             std::vector<DistanceNode>,
                                             MaxHeap>;
+using MaxDistanceHeapWithLB = std::priority_queue<DistanceNodeWithLB,
+                                            std::vector<DistanceNodeWithLB>,
+                                            MaxHeapWithLB>;           
 
 //最小堆（pop出distance最小的）
 using MinDistanceHeap = std::priority_queue<DistanceNode,
                                             std::vector<DistanceNode>,
                                             MinHeap>;
+using MinDistanceHeapWithLB = std::priority_queue<DistanceNodeWithLB,
+                                            std::vector<DistanceNodeWithLB>,
+                                            MinHeapWithLB>;
 
 
 /*================  计算 recall@k  =================*/
@@ -145,43 +168,30 @@ inline float cos_theta_with_cq(const float* c,
     return faiss::fvec_inner_product(cq, cv.data(), d) / std::sqrt(norm_cq * norm_cv);
 }
 
-// // 线程安全的先进先出队列
-// template <typename T>
-// class FIFOQueue {
-// private:
-//     std::queue<T> queue;
-//     mutable std::mutex mtx;
+inline std::optional<std::string>
+find_index_by_prefix(const std::string& folder, const std::string& prefix){
+    
+    namespace fs = std::filesystem;
+    if (!fs::exists(folder) || !fs::is_directory(folder))
+        return std::nullopt;
 
-// public:
-//     // 添加元素到队列尾部
-//     void enqueue(const T& item) {
-//         std::lock_guard<std::mutex> lock(mtx);
-//         queue.push(item);
-//     }
+    for (const auto& entry : fs::directory_iterator(folder))
+    {
+        if (!entry.is_regular_file()) continue;
 
-//     // 从队列头部移除元素
-//     bool dequeue(T& item) {
-//         std::lock_guard<std::mutex> lock(mtx);
-//         if (queue.empty()) {
-//             return false;
-//         }
-//         item = queue.front();
-//         queue.pop();
-//         return true;
-//     }
+        const std::string fname = entry.path().filename().string();
 
-//     // 检查队列是否为空
-//     bool empty() const {
-//         std::lock_guard<std::mutex> lock(mtx);
-//         return queue.empty();
-//     }
-
-//     // 获取队列的大小
-//     size_t size() const {
-//         std::lock_guard<std::mutex> lock(mtx);
-//         return queue.size();
-//     }
-// };
+#if __cpp_lib_string_starts_ends_with >= 201711L
+        if (fname.starts_with(prefix))
+#else
+        if (fname.rfind(prefix, 0) == 0)   // 从 0 开始匹配
+#endif
+        {
+            return entry.path().string();  // 返回完整路径
+        }
+    }
+    return std::nullopt;
+}
 
 } // namespace utils
 } // namespace vlsm

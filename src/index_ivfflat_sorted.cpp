@@ -285,6 +285,10 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
                                                 float quantile){
     if (ntotal == 0) return;
 
+    if(n_q > nq){
+        n_q = nq;
+    }
+    
     std::vector<faiss::idx_t> sqid;
     sqid.reserve(n_q);
     std::mt19937 rng(12345);
@@ -336,18 +340,7 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
                     continue;
                 const float* v = codes + sid[pid] * d;
                 float cth = vlsm::utils::cos_theta_with_cq(c, q_val, v, d, cq.data());
-                // if(std::abs(cth - 1.f) < 1e-8){
-                //     std::cout << "qid: " << qid << ", vid:" << vid << ", cid: " << l  << ", cos: " << cth << std::endl;
-                    
-                //     std::vector<float> cv(d);
-                //     faiss::fvec_sub(d, v, c, cv.data());
-                //     float norm_cq = faiss::fvec_norm_L2sqr(cq.data(), d);
-                //     float norm_cv = faiss::fvec_norm_L2sqr(cv.data(), d);
-                //     std::cout << "norm_cq: " << norm_cq << ", norm_cv:" << norm_cv << std::endl;
-                //     std::cout << "inner_product:" << faiss::fvec_inner_product(cq.data(), cv.data(), d) << std::endl;
-                // }
                 if (cth > gmax) gmax = cth;
-                // buf.push_back(vlsm::utils::cos_theta_with_cq(c, q_val, v, d, cq.data()));
             }
 
             collect_pairs[l * n_q + qi] = {dist_qc, gmax};
@@ -447,21 +440,21 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
     }
     std::cout << std::endl;
 
-    // 改成单调递增的
-    float current_threshold = lambdas[N - 1];
-        for (int i = N - 2; i >= 0; --i) {
-            if (lambdas[i] < current_threshold) 
-                lambdas[i] = current_threshold;
-            else 
-                current_threshold = lambdas[i];
+    // // 改成单调递增的
+    // float current_threshold = lambdas[N - 1];
+    //     for (int i = N - 2; i >= 0; --i) {
+    //         if (lambdas[i] < current_threshold) 
+    //             lambdas[i] = current_threshold;
+    //         else 
+    //             current_threshold = lambdas[i];
             
-    }
+    // }
 
-    std::cout << "lambdas (monotonic): ";
-    for(int i=0; i<N; i++){
-        std::cout << std::fixed << std::setprecision(3) << lambdas[i] << ", ";
-    }
-    std::cout << std::endl;
+    // std::cout << "lambdas (monotonic): ";
+    // for(int i=0; i<N; i++){
+    //     std::cout << std::fixed << std::setprecision(3) << lambdas[i] << ", ";
+    // }
+    // std::cout << std::endl;
 
 
 }
@@ -1096,8 +1089,6 @@ void IndexIVFFlatSorted::search_preassigned(
 
             const float coarse_d2      = coarse_d[ik];
             const float coarse_d2_sqrt = std::sqrt(coarse_d2);
-            // float lambda = lambdas[list_no];
-            // float lambda = get_lambda(coarse_d2, coarse_d2_sqrt);
             float lambda = this->get_lambda_by_par(coarse_d2);
 
             const float lower_lb = coarse_d2 * (1 - lambda * lambda);
@@ -1118,24 +1109,19 @@ void IndexIVFFlatSorted::search_preassigned(
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
 
             /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
-            const float center_b = lambda * coarse_d2_sqrt;
-            int center_b_idx  = center_b <= dist_tab[0] ? 
-                                        0 : std::upper_bound(dist_tab, 
-                                                            dist_tab + list_size, 
-                                                            center_b) - dist_tab;
-            // std::cout << "nprobe: " << ik  << ", total_size: " << list_size << std::endl;
-            // std::cout << "dist[0]: " << dist_tab[0] << ", dist[list_size-1]: " << dist_tab[list_size-1] << std::endl;
-            // std::cout << "center_b: " << center_b << ", center_b_idx: " << center_b_idx << std::endl;
-
             int lb_b_idx = 0;
             int ub_b_idx = list_size;
             if(idxi[0] != -1) {
                 const float D = cur_maxDist - lower_lb;
                 if(UNLIKELY(D <= 0.f)) continue;
                 const float D_sqrt = std::sqrt(D);
+                const float center_b = lambda * coarse_d2_sqrt;
+                int center_b_idx  = center_b <= dist_tab[0] ? 
+                                            0 : std::upper_bound(dist_tab, 
+                                                                dist_tab + list_size, 
+                                                                center_b) - dist_tab;
                 const float lb_b = center_b - D_sqrt;
                 const float ub_b = center_b + D_sqrt;
-
                 lb_b_idx = lb_b <= 0 ? 0 : std::upper_bound(dist_tab, dist_tab + center_b_idx, 
                                                             lb_b) - dist_tab;
                 ub_b_idx = ub_b >= dist_tab[list_size-1] ? list_size : 
@@ -1143,10 +1129,6 @@ void IndexIVFFlatSorted::search_preassigned(
                                                             dist_tab + list_size,
                                                             ub_b) - dist_tab;         
             }
-
-            // std::cout << "lb_b_idx: " << lb_b_idx << ", center_b_idx: " << center_b_idx << ", ub_b_idx: " << ub_b_idx << std::endl;
-            // std::cout << "lb_b: " << lb_b << ", center_b: " << center_b << ", ub_b: " << ub_b << std::endl;
-            // std::cout << std::endl;                             
 
             size_t vecn_num = (ub_b_idx - lb_b_idx);
             actual_scanobj_i += vecn_num;

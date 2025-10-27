@@ -7,6 +7,7 @@
 #include <faiss/utils/distances.h>
 
 #include "index_ivfflat_sorted.h"
+#include "index_ivfflat_sorted2.h"
 
 namespace vlsm{
     
@@ -38,8 +39,9 @@ namespace vlsm{
     class IVFNonLeafNode : public IVFNode {
         public:
         std::vector<IVFNode*> children;
+        std::vector<float> distToCenter;
         std::vector<float> lambdas;
-    
+       
         IVFNonLeafNode(int node_id,
                        size_t n_sub_element,
                        float* center, // 用深拷贝
@@ -48,6 +50,7 @@ namespace vlsm{
             : IVFNode(node_id, n_sub_element, N) 
         {
             children.resize(n_sub_element);
+            distToCenter.resize(n_sub_element, -1.f);
             lambdas.resize(N, -2.f);
             this->center_point = center == nullptr? nullptr : new float[d];
             for(int i = 0; i < d; ++i) {
@@ -60,8 +63,13 @@ namespace vlsm{
         
     class IVFRootNode : public IVFNonLeafNode {
         public:
-        explicit IVFRootNode(size_t n_sub_element): 
-                 IVFNonLeafNode(-1, n_sub_element, nullptr, 0) {}
+        explicit IVFRootNode(size_t n_sub_element, size_t d = 128): 
+                    IVFNonLeafNode(-1, n_sub_element, nullptr, 1, d) {
+            this->center_point = new float[d];
+            for(int i = 0; i < d; ++i) {
+                this->center_point[i] = 0.0f;
+            }
+        }
     };
     
     class IVFLeafNode : public IVFNode {
@@ -91,12 +99,12 @@ namespace vlsm{
         public:
             size_t d;
             size_t height;
-            float search_ratio;
+            float search_ratio; // only used for statistics
             size_t nprobe;
             std::unique_ptr<IVFRootNode> root;
             faiss::MetricType faiss_metric_; 
-            std::vector<vlsm::IndexIVFFlatSorted*> ivf_indexes;
-            std::unique_ptr<vlsm::IndexIVFFlatSorted> src_ivf;
+            // std::vector<vlsm::IndexIVFFlatSorted*> ivf_indexes;
+            std::unique_ptr<vlsm::IndexIVFFlatSorted> src_ivf; // 底层数据聚类
             std::unique_ptr<faiss::IndexFlat> src_quantizer;
             std::vector<faiss::idx_t> sqid; // 随机采样的 query id
 
@@ -104,13 +112,15 @@ namespace vlsm{
 
             void reset() override;
 
-            void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs);
+            // void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs, 
+            //                             int n_x, const float* x, int n_q, 
+            //                             int n_c, int N, float quantile);
 
-            void buildIndex(std::string dir, std::string index_path, 
-                            int n_x, const float* x, size_t nlist,
-                            int n_q, int n_c, int N, float quantile);
+            void buildIndex(std::string index_dir, std::string index_path, size_t nlist,
+                                        int n_x, const float* x, 
+                                        int n_q, int n_c, int N, float quantile,
+                                        int n_q_2, int n_c_2, int N_2, float quantile_2);
 
-            void mergeIndex(std::vector<IndexHierarchyIVFFlat*> ivfs);
 
             void compute_nonleaf_lambda_by_par(int nq, /*query 的长度*/
                                         const float* q, /*query*/
@@ -149,13 +159,12 @@ namespace vlsm{
                 const faiss::IVFSearchParameters *params,
                 faiss::IndexIVFStats *stats) const; 
     
-            void save_index(const std::string& bin_path) const;
+            void save_index(const std::string& bin_path, const std::string& ivf_path) const;
 
-             /* 轻量导入：调用者提供原始向量，按 id 恢复 codes */
-            static std::unique_ptr<IndexIVFFlatSorted> load_index(const std::string& bin_path,
-                                                                  const float* xb,
-                                                                  faiss::idx_t nb_,
-                                                                  std::unique_ptr<faiss::IndexFlat>& quantizer_out);
+            static std::unique_ptr<IndexHierarchyIVFFlat> load_index(const std::string& bin_path,
+                                                                     const std::string& ivf_path,
+                                                                     const float* xb,
+                                                                     faiss::idx_t nb_);
 
     };
 

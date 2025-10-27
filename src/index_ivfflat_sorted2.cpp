@@ -396,37 +396,38 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
             }
         }
 
-        for(int i=0; i<N; i++)
-            non_monotonic[l][i] = lambdas[l][i];
+        // for(int i=0; i<N; i++)
+        //     non_monotonic[l][i] = lambdas[l][i];
 
-        // 强制单调递增
-        float current_threshold = lambdas[l][N - 1];
-        for (int i = N - 2; i >= 0; --i) {
-            if (lambdas[l][i] < current_threshold) {
-                lambdas[l][i] = current_threshold;
-            } else {
-                current_threshold = lambdas[l][i];
-            }
-        }
+        // // 强制单调递增
+        // float current_threshold = lambdas[l][N - 1];
+        // for (int i = N - 2; i >= 0; --i) {
+        //     if (lambdas[l][i] < current_threshold) {
+        //         lambdas[l][i] = current_threshold;
+        //     } else {
+        //         current_threshold = lambdas[l][i];
+        //     }
+        // }
     }
 
     std::cout << "lambdas (non-monotonic): " << std::endl;
     for(faiss::idx_t l = 0; l < 20; ++l) {
         std::cout << "list_no: " << l << ", lambdas: ";
         for(int i=0; i<N; i++){
-            std::cout << std::fixed << std::setprecision(3) << non_monotonic[l][i] << ", ";
-        }
-        std::cout << std::endl;
-    }
-
-    std::cout << "lambdas (monotonic): " << std::endl;
-    for(faiss::idx_t l = 0; l < 20; ++l) {
-        std::cout << "list_no: " << l << ", lambdas: ";
-        for(int i=0; i<N; i++){
+            // std::cout << std::fixed << std::setprecision(3) << non_monotonic[l][i] << ", ";
             std::cout << std::fixed << std::setprecision(3) << lambdas[l][i] << ", ";
         }
         std::cout << std::endl;
     }
+
+    // std::cout << "lambdas (monotonic): " << std::endl;
+    // for(faiss::idx_t l = 0; l < 20; ++l) {
+    //     std::cout << "list_no: " << l << ", lambdas: ";
+    //     for(int i=0; i<N; i++){
+    //         std::cout << std::fixed << std::setprecision(3) << lambdas[l][i] << ", ";
+    //     }
+    //     std::cout << std::endl;
+    // }
 }
 
 static inline bool cpu_has_avx512() {
@@ -1058,9 +1059,6 @@ void IndexIVFFlatSorted2::search_preassigned(
 
             const float coarse_d2      = coarse_d[ik];
             const float coarse_d2_sqrt = std::sqrt(coarse_d2);
-            // float lambda = lambdas[list_no];
-            // float lambda = get_lambda(coarse_d2, coarse_d2_sqrt);
-            // float lambda = this->get_lambda_by_par(coarse_d2);
             float lambda = this->get_lambda_by_par((int)list_no, coarse_d2);
 
             const float lower_lb = coarse_d2 * (1 - lambda * lambda);
@@ -1081,14 +1079,6 @@ void IndexIVFFlatSorted2::search_preassigned(
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
 
             /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
-            const float center_b = lambda * coarse_d2_sqrt;
-            int center_b_idx  = center_b <= dist_tab[0] ? 
-                                        0 : std::upper_bound(dist_tab, 
-                                                            dist_tab + list_size, 
-                                                            center_b) - dist_tab;
-            // std::cout << "nprobe: " << ik  << ", total_size: " << list_size << std::endl;
-            // std::cout << "dist[0]: " << dist_tab[0] << ", dist[list_size-1]: " << dist_tab[list_size-1] << std::endl;
-            // std::cout << "center_b: " << center_b << ", center_b_idx: " << center_b_idx << std::endl;
 
             int lb_b_idx = 0;
             int ub_b_idx = list_size;
@@ -1096,9 +1086,13 @@ void IndexIVFFlatSorted2::search_preassigned(
                 const float D = cur_maxDist - lower_lb;
                 if(UNLIKELY(D <= 0.f)) continue;
                 const float D_sqrt = std::sqrt(D);
+                const float center_b = lambda * coarse_d2_sqrt;
+                int center_b_idx  = center_b <= dist_tab[0] ? 
+                                            0 : std::upper_bound(dist_tab, 
+                                                                dist_tab + list_size, 
+                                                                center_b) - dist_tab;
                 const float lb_b = center_b - D_sqrt;
                 const float ub_b = center_b + D_sqrt;
-
                 lb_b_idx = lb_b <= 0 ? 0 : std::upper_bound(dist_tab, dist_tab + center_b_idx, 
                                                             lb_b) - dist_tab;
                 ub_b_idx = ub_b >= dist_tab[list_size-1] ? list_size : 
@@ -1106,11 +1100,7 @@ void IndexIVFFlatSorted2::search_preassigned(
                                                             dist_tab + list_size,
                                                             ub_b) - dist_tab;         
             }
-
-            // std::cout << "lb_b_idx: " << lb_b_idx << ", center_b_idx: " << center_b_idx << ", ub_b_idx: " << ub_b_idx << std::endl;
-            // std::cout << "lb_b: " << lb_b << ", center_b: " << center_b << ", ub_b: " << ub_b << std::endl;
-            // std::cout << std::endl;                             
-
+            
             size_t vecn_num = (ub_b_idx - lb_b_idx);
             actual_scanobj_i += vecn_num;
             

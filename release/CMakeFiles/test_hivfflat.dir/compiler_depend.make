@@ -4,6 +4,7 @@
 CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMForVectorDB/examples/test_hivfflat.cpp \
   /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h \
   /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted.h \
+  /home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.h \
   /home/songyitong/LSMForVectorDB/src/utils/io.h \
   /home/songyitong/LSMForVectorDB/src/utils/utils.h \
   /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/Clustering.h \
@@ -587,8 +588,6 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 
 /usr/include/x86_64-linux-gnu/bits/timesize.h:
 
-/usr/include/x86_64-linux-gnu/bits/time64.h:
-
 /usr/include/x86_64-linux-gnu/bits/thread-shared-types.h:
 
 /usr/include/x86_64-linux-gnu/bits/strings_fortified.h:
@@ -603,13 +602,9 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 
 /usr/include/x86_64-linux-gnu/bits/stdlib-float.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/mwaitxintrin.h:
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512erintrin.h:
 
-/usr/include/c++/12/bits/functexcept.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
-
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexFlatCodes.h:
+/usr/include/x86_64-linux-gnu/bits/stdio.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/uintrintrin.h:
 
@@ -699,6 +694,14 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 
 /usr/include/c++/12/bits/ptr_traits.h:
 
+/usr/lib/gcc/x86_64-linux-gnu/12/include/mwaitxintrin.h:
+
+/usr/include/c++/12/bits/functexcept.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/IndexFlatCodes.h:
+
 /usr/include/c++/12/bits/ostream_insert.h:
 
 /usr/include/x86_64-linux-gnu/bits/endian.h:
@@ -739,12 +742,6 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/utils/ordered_key_value.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx5124vnniwintrin.h:
-
-/usr/include/c++/12/bits/postypes.h:
-
-/usr/include/c++/12/bits/ios_base.h:
-
 /usr/lib/gcc/x86_64-linux-gnu/12/include/tbmintrin.h:
 
 /usr/include/c++/12/bits/unordered_map.h:
@@ -775,10 +772,6 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 
 /usr/include/string.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/12/include/avx512erintrin.h:
-
-/usr/include/x86_64-linux-gnu/bits/stdio.h:
-
 /usr/include/c++/12/bits/fstream.tcc:
 
 /usr/include/c++/12/bits/stl_queue.h:
@@ -789,15 +782,21 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 
 /usr/include/c++/12/mutex:
 
-/usr/include/c++/12/bits/uses_allocator.h:
-
-/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissException.h:
-
-/usr/include/x86_64-linux-gnu/bits/mathcalls-helper-functions.h:
-
-/home/songyitong/LSMForVectorDB/src/utils/utils.h:
+/usr/include/c++/12/bits/ios_base.h:
 
 /home/songyitong/LSMForVectorDB/vendor/faiss/faiss/invlists/DirectMap.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/12/include/avx5124vnniwintrin.h:
+
+/usr/include/c++/12/bits/postypes.h:
+
+/usr/include/x86_64-linux-gnu/bits/time64.h:
+
+/home/songyitong/LSMForVectorDB/src/index_ivfflat_sorted2.h:
+
+/usr/include/c++/12/bits/fs_fwd.h:
+
+/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
 
 /usr/include/alloca.h:
 
@@ -816,6 +815,14 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 /home/songyitong/LSMForVectorDB/src/index_hierarchy_ivfflat.h:
 
 /usr/include/c++/12/initializer_list:
+
+/home/songyitong/LSMForVectorDB/vendor/faiss/faiss/impl/FaissException.h:
+
+/usr/include/x86_64-linux-gnu/bits/mathcalls-helper-functions.h:
+
+/usr/include/c++/12/bits/uses_allocator.h:
+
+/home/songyitong/LSMForVectorDB/src/utils/utils.h:
 
 /usr/include/c++/12/bits/stl_algobase.h:
 
@@ -1218,10 +1225,6 @@ CMakeFiles/test_hivfflat.dir/examples/test_hivfflat.cpp.o: /home/songyitong/LSMF
 /usr/include/x86_64-linux-gnu/asm/errno.h:
 
 /usr/include/x86_64-linux-gnu/bits/floatn.h:
-
-/usr/include/c++/12/bits/fs_fwd.h:
-
-/usr/include/x86_64-linux-gnu/bits/flt-eval-method.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/12/include/wmmintrin.h:
 

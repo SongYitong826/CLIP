@@ -32,7 +32,18 @@ int main(int argc, char* argv[]) {
     std::vector<float> nprobes;
     // search_ratios = {0.1, 0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6};
     nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
+    // nprobes = {100};
     // search_ratios = {1.0};
+
+    const int N = 200;                       // 每个叶子节点分片数量
+    const float quantile = 0.9999f;          // 计算 lambda 的
+    int n_q = 3000;
+    int n_v = 3000;
+
+    int N_2 = 5;
+    float quantile_2 = 0.999999f;
+    int n_q_2 = 30000;
+    int n_v_2 = 500;
 
     if (!dir.empty() && dir.back() == '/') dir.pop_back();
 
@@ -65,152 +76,158 @@ int main(int argc, char* argv[]) {
     std::cout << "===== 数据集: " << dataset_name << " =====\n";
     std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << "\n";
 
-    const int nsplit = 10;                  // 分片数量
-    const size_t chunk_size = nb / nsplit;
-    nlist = std::ceil(nlist * 1.0f / nsplit);
+    // const int nsplit = 10;                  // 分片数量
+    // const size_t chunk_size = nb / nsplit;
+    // nlist = std::ceil(nlist * 1.0f / nsplit);
+
+    // // === 2. 分片构建或加载 IndexIVFFlatSorted ===
+    // std::vector<std::shared_ptr<faiss::IndexFlat>> quantizers;
+    // quantizers.reserve(nsplit);
+    // std::vector<std::shared_ptr<vlsm::IndexIVFFlatSorted2>> sub_indexes;
+    // sub_indexes.reserve(nsplit);
+
+    std::chrono::duration<double> dur(0.0);
     const std::string sub_index_dir = dir + "/index/HierarchyIVFFlat";
     std::filesystem::create_directories(sub_index_dir);
 
-    // === 2. 分片构建或加载 IndexIVFFlatSorted ===
-    std::vector<std::shared_ptr<faiss::IndexFlat>> quantizers;
-    quantizers.reserve(nsplit);
-    std::vector<std::shared_ptr<vlsm::IndexIVFFlatSorted>> sub_indexes;
-    sub_indexes.reserve(nsplit);
+    // for (int i = 0; i < nsplit; ++i) {
+    //     size_t start = i * chunk_size;
+    //     size_t end   = (i == nsplit - 1) ? nb : (i + 1) * chunk_size;
+    //     size_t local_size = end - start;
+    //     const float* xb_chunk = xb.data() + start * d;
 
-    const int N = 200;                       // 每个叶子节点分片数量
-    const float quantile = 0.9999f;          // 计算 lambda 的
-    int n_q = 3000;
-    int n_v = 3000;
-
-    int N_2 = 5;
-    float quantile_2 = 0.99999f;
-    int n_q_2 = 30000;
-    int n_v_2 = 300;
-
-    // == 循环体 ==
-    std::chrono::duration<double> dur(0.0);
-    for (int i = 0; i < nsplit; ++i) {
-        size_t start = i * chunk_size;
-        size_t end   = (i == nsplit - 1) ? nb : (i + 1) * chunk_size;
-        size_t local_size = end - start;
-        const float* xb_chunk = xb.data() + start * d;
-
-        std::string idx_path = sub_index_dir + "/IVFFlatSorted_nlist" + std::to_string(nlist) + 
-                                "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) +
-                                 "_" + std::to_string(i) + ".bin";
+    //     std::string idx_path = sub_index_dir + "/IVFFlatSorted2_nlist" + std::to_string(nlist) + 
+    //                             "_N" + std::to_string(N_2) + "_quantile" + std::to_string(quantile_2) +
+    //                              "_" + std::to_string(i) + ".bin";
         
-        const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
+    //     const std::string index_prefix = "IVFFlatSorted2_nlist" + std::to_string(nlist);
 
-        // 用 shared_ptr 管理 quantizer 生命周期
-        auto quant = std::make_shared<faiss::IndexFlatL2>(d);
-        std::shared_ptr<IndexIVFFlatSorted> sub_index;
+    //     // 用 shared_ptr 管理 quantizer 生命周期
+    //     auto quant = std::make_shared<faiss::IndexFlatL2>(d);
+    //     std::shared_ptr<IndexIVFFlatSorted2> sub_index;
 
-        if (std::filesystem::exists(idx_path)) {       
-            std::cout << "🟢 加载已存在子索引: " << idx_path << std::endl;
-            {
-                std::unique_ptr<faiss::IndexFlat> quant_u = std::make_unique<faiss::IndexFlatL2>(d);
-                std::unique_ptr<IndexIVFFlatSorted> up = IndexIVFFlatSorted::load_index(idx_path, xb_chunk, local_size, quant_u);
-                quantizers.push_back(std::shared_ptr<faiss::IndexFlat>(quant_u.release()));
-                sub_index = std::shared_ptr<IndexIVFFlatSorted>(up.release());  
-            }
-        } else {
-            // 若检测到前缀和后缀相同的索引，直接读入
-            auto find_index_by_prefix = [&](const std::string& folder,
-                                            const std::string& prefix,
-                                            const std::string& suffix) -> std::optional<std::string> {
-                if (!std::filesystem::exists(folder) ||
-                    !std::filesystem::is_directory(folder))
-                    return std::nullopt;
+    //     if (std::filesystem::exists(idx_path)) {       
+    //         std::cout << "🟢 加载已存在子索引: " << idx_path << std::endl;
+    //         {
+    //             std::unique_ptr<faiss::IndexFlat> quant_u = std::make_unique<faiss::IndexFlatL2>(d);
+    //             std::unique_ptr<IndexIVFFlatSorted2> up = IndexIVFFlatSorted2::load_index(idx_path, xb_chunk, local_size, quant_u);
+    //             quantizers.push_back(std::shared_ptr<faiss::IndexFlat>(quant_u.release()));
+    //             sub_index = std::shared_ptr<IndexIVFFlatSorted2>(up.release());  
+    //         }
+    //     } else {
+    //         // 若检测到前缀和后缀相同的索引，直接读入
+    //         auto find_index_by_prefix = [&](const std::string& folder,
+    //                                         const std::string& prefix,
+    //                                         const std::string& suffix) -> std::optional<std::string> {
+    //             if (!std::filesystem::exists(folder) ||
+    //                 !std::filesystem::is_directory(folder))
+    //                 return std::nullopt;
 
-                for (const auto& entry : std::filesystem::directory_iterator(folder)) {
-                    if (!entry.is_regular_file()) continue;
-                    const std::string fname = entry.path().filename().string();
-                    // C++20 可用 starts_with；低于 C++20 用 rfind
-            #if __cpp_lib_string_starts_ends_with >= 201711L
-                    if (fname.starts_with(prefix) && fname.ends_with(suffix))
-            #else
-                    if (fname.rfind(prefix, 0) == 0 && fname.size() >= suffix.size() && fname.substr(fname.size() - suffix.size()) == suffix)
-            #endif
-                    {
-                        return entry.path().string();  // 返回完整路径
-                    }
-                }
-                return std::nullopt;
-            };
+    //             for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+    //                 if (!entry.is_regular_file()) continue;
+    //                 const std::string fname = entry.path().filename().string();
+    //                 // C++20 可用 starts_with；低于 C++20 用 rfind
+    //         #if __cpp_lib_string_starts_ends_with >= 201711L
+    //                 if (fname.starts_with(prefix) && fname.ends_with(suffix))
+    //         #else
+    //                 if (fname.rfind(prefix, 0) == 0 && fname.size() >= suffix.size() && fname.substr(fname.size() - suffix.size()) == suffix)
+    //         #endif
+    //                 {
+    //                     return entry.path().string();  // 返回完整路径
+    //                 }
+    //             }
+    //             return std::nullopt;
+    //         };
 
-            std::string suffix = "_" + std::to_string(i) + ".bin";
-            std::optional<std::string> opt_existing = find_index_by_prefix(sub_index_dir, index_prefix, suffix);
+    //         std::string suffix = "_" + std::to_string(i) + ".bin";
+    //         std::optional<std::string> opt_existing = find_index_by_prefix(sub_index_dir, index_prefix, suffix);
 
-            if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
-                const std::string& index_file = *opt_existing;
-                std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
+    //         if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
+    //             const std::string& index_file = *opt_existing;
+    //             std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
             
-                std::unique_ptr<faiss::IndexFlat> quant_u = std::make_unique<faiss::IndexFlatL2>(d);
-                std::unique_ptr<IndexIVFFlatSorted> up = vlsm::IndexIVFFlatSorted::load_index(index_file, xb_chunk, local_size, quant_u);  // 载入结构 + 旧 lambda
-                quantizers.push_back(std::shared_ptr<faiss::IndexFlat>(quant_u.release()));
-                sub_index = std::shared_ptr<IndexIVFFlatSorted>(up.release());  
+    //             std::unique_ptr<faiss::IndexFlat> quant_u = std::make_unique<faiss::IndexFlatL2>(d);
+    //             std::unique_ptr<IndexIVFFlatSorted2> up = vlsm::IndexIVFFlatSorted2::load_index(index_file, xb_chunk, local_size, quant_u);  // 载入结构 + 旧 lambda
+    //             quantizers.push_back(std::shared_ptr<faiss::IndexFlat>(quant_u.release()));
+    //             sub_index = std::shared_ptr<IndexIVFFlatSorted2>(up.release());  
             
-                std::cout << "开始重新计算 lambda ..." << std::endl;
-                auto start = std::chrono::high_resolution_clock::now();
-                sub_index->compute_lambda_by_par(nb, xb.data(), n_q, n_v, N, quantile);
-                auto end = std::chrono::high_resolution_clock::now();
+    //             std::cout << "开始重新计算 lambda ..." << std::endl;
+    //             auto start = std::chrono::high_resolution_clock::now();
+    //             sub_index->compute_lambda_by_par(nb, xb.data(), n_q_2, n_v_2, N_2, quantile_2);
+    //             auto end = std::chrono::high_resolution_clock::now();
             
-                std::cout << "lambda 更新完成，正在写回: " << idx_path << std::endl;
-                sub_index->save_index(idx_path); 
-            }else{
+    //             std::cout << "lambda 更新完成，正在写回: " << idx_path << std::endl;
+    //             sub_index->save_index(idx_path); 
+    //         }else{
 
-                std::cout << "🟡 构建子索引: " << idx_path << std::endl;
-                sub_index = std::make_shared<IndexIVFFlatSorted>(quant.get(), d, nlist);
-                auto t0 = std::chrono::high_resolution_clock::now();
-                sub_index->train(local_size, xb_chunk);
-                sub_index->add(local_size, xb_chunk);
-                sub_index->compute_lambda_by_par(nb, xb.data(), n_q, n_v, N, quantile);
-                auto t1 = std::chrono::high_resolution_clock::now();
-                sub_index->save_index(idx_path);
-                std::chrono::duration<double> time = t1 - t0;
-                dur += time;
-                std::cout << "✅ 第 " << i << " 个索引构建完成 (" << time.count() << "s)\n";
-                // 保存 quantizer 以延长其生命周期
-                quantizers.push_back(quant);
-            }
+    //             std::cout << "🟡 构建子索引: " << idx_path << std::endl;
+    //             sub_index = std::make_shared<IndexIVFFlatSorted2>(quant.get(), d, nlist);
+    //             auto t0 = std::chrono::high_resolution_clock::now();
+    //             sub_index->train(local_size, xb_chunk);
+    //             sub_index->add(local_size, xb_chunk);
+    //             sub_index->compute_lambda_by_par(nb, xb.data(), n_q_2, n_v_2, N_2, quantile_2);
+    //             auto t1 = std::chrono::high_resolution_clock::now();
+    //             sub_index->save_index(idx_path);
+    //             std::chrono::duration<double> time = t1 - t0;
+    //             dur += time;
+    //             std::cout << "✅ 第 " << i << " 个索引构建完成 (" << time.count() << "s)\n";
+    //             // 保存 quantizer 以延长其生命周期
+    //             quantizers.push_back(quant);
+    //         }
 
-        }
+    //     }
 
-        // 最后把子索引加入容器（如果 sub_index 为空要警告并跳过）
-        if (sub_index) {
-            sub_indexes.push_back(sub_index);
-        } else {
-            std::cerr << "[WARN] sub_index is null for slice " << i << ". skipping.\n";
-        }
-    } // end for
+    //     // 最后把子索引加入容器（如果 sub_index 为空要警告并跳过）
+    //     if (sub_index) {
+    //         sub_indexes.push_back(sub_index);
+    //     } else {
+    //         std::cerr << "[WARN] sub_index is null for slice " << i << ". skipping.\n";
+    //     }
+    // } // end for
+
+    // std::vector<vlsm::IndexIVFFlatSorted2*> ivf_ptrs;
+    // ivf_ptrs.reserve(sub_indexes.size());
+    // for (auto& p : sub_indexes) {
+    //     ivf_ptrs.push_back(p.get());
+    // }
+    // IndexHierarchyIVFFlat hierarchy_index(d, faiss::METRIC_L2);
+    // hierarchy_index.buildIndex(ivf_ptrs, nb, xb.data(), n_q, n_v, N, quantile);
 
     // === 3. 构建层次索引 ===
     std::cout << "\n===== 构建层次索引 IndexHierarchyIVFFlat =====\n";
-    IndexHierarchyIVFFlat hierarchy_index(d, faiss::METRIC_L2);
-    std::vector<vlsm::IndexIVFFlatSorted*> ivf_ptrs;
-    ivf_ptrs.reserve(sub_indexes.size());
-    for (auto& p : sub_indexes) {
-        ivf_ptrs.push_back(p.get());
-    }
-    auto t0 = std::chrono::high_resolution_clock::now();
-    std::cout << "开始构建层次索引"  << "\n";
-    hierarchy_index.buildIndex(ivf_ptrs);
-    // nlist = 4096;
-    // std::string ivf_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
-    //                         "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";
-    // hierarchy_index.buildIndex(dir, ivf_path, nb, xb.data(), nlist, n_q, n_v, N, quantile);
-    // std::cout << "开始计算lambda"  << "\n";
-    // hierarchy_index.compute_nonleaf_lambda_by_par(nb, xb.data(), n_q_2, n_v_2, N_2, quantile_2);
-    auto t1 = std::chrono::high_resolution_clock::now();
     
-    std::chrono::duration<double> time = t1 - t0;
-    dur += t1 - t0;
-    std::cout << "层次索引构建时间：" << time.count() << "s\n";
+    auto hierarchy_index = std::make_unique<vlsm::IndexHierarchyIVFFlat>(d, faiss::METRIC_L2);
+    
+    std::string hivf_path = dir + "/index/HIVFFlat_nlist" + std::to_string(nlist) + "_height2" +".bin";
+    std::string ivf_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
+                            "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";  
+    bool load = std::filesystem::exists(hivf_path);
+   
+    if(!load){
+        auto t0 = std::chrono::high_resolution_clock::now();
+        std::cout << "Start building HIVFFlat...."  << "\n";
 
-    std::cout << "\n===== 层次索引结构信息 =====\n";
-    hierarchy_index.printStructure();
+        hierarchy_index->buildIndex(dir + "/index", ivf_path, nlist, 
+                                    nb, xb.data(), 
+                                    n_q, n_v, N, quantile,
+                                    n_q_2, n_v_2, N_2, quantile_2);
+
+        auto t1 = std::chrono::high_resolution_clock::now();
+        
+        std::chrono::duration<double> time = t1 - t0;
+        dur += t1 - t0;
+        std::cout << "HIVFFlat build time: " << time.count() << "s\n";
+        hierarchy_index->save_index(hivf_path, ivf_path);
+        std::cout << "HIVFFlat has been saved to" << hivf_path << "\n";
+    }else{
+        hierarchy_index = vlsm::IndexHierarchyIVFFlat::load_index(hivf_path, ivf_path, xb.data(), nb);
+    }
 
     std::cout << "\n✅ 层次索引构建完成。\n";
+
+
+    // std::cout << "\n===== 层次索引结构信息 =====\n";
+    // hierarchy_index->printStructure();
 
 
     std::cout << "\n===== 查询测试 =====" << std::endl;
@@ -233,19 +250,20 @@ int main(int argc, char* argv[]) {
         result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, Search_ratio, nprobe \n";
     }
 
-    std::string index_path = sub_index_dir + "/HIVFFlat_nlist" + std::to_string(nlist) + 
-                                "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";
+    // std::string index_path = sub_index_dir + "/HIVFFlat_nlist" + std::to_string(nlist) + 
+    //                             "_N" + std::to_string(N_2) + "_quantile" + std::to_string(quantile) + ".bin";
         
-    result_file << index_path << "\n";
+    result_file << hivf_path << "\n";
+    result_file << ivf_path << "\n";
 
     for (size_t i = 0; i < nprobes.size(); i++) {
         
         // float search_ratio = search_ratios[i];
         int nprobe = nprobes[i];
-        hierarchy_index.nprobe = nprobe;
-        hierarchy_index.search_ratio = 1.0;
+        hierarchy_index->nprobe = nprobe;
+        hierarchy_index->search_ratio = 1.0;
         
-        std::cout << "k = " << k_query << " search_ratio = " << hierarchy_index.search_ratio << " nprobe = " << nprobe << std::endl;
+        std::cout << "k = " << k_query << " search_ratio = " << hierarchy_index->search_ratio << " nprobe = " << nprobe << std::endl;
         
         double total_ms = 0.0;
         double total_recall = 0.0;
@@ -267,7 +285,7 @@ int main(int argc, char* argv[]) {
         // std::vector<faiss::idx_t> I_batch(k_query * nq); 
         // std::vector<float> D_batch(k_query * nq); 
         // auto t0 = std::chrono::steady_clock::now();
-        // hierarchy_index.search_batch(nq, xq.data()+, k_query, D_batch.data(), 
+        // hierarchy_index->search_batch(nq, xq.data()+, k_query, D_batch.data(), 
         //                                 I_batch.data(), nullptr, &my_stats.base, kgt, gt.data());
         // auto t1 = std::chrono::steady_clock::now();
         // total_ms += vlsm::utils::ms_elapsed(t0, t1);
@@ -276,11 +294,11 @@ int main(int argc, char* argv[]) {
             MyIVFStats my_stats; 
 
             // 统计
-            hierarchy_index.search_statistics(1, xq.data() + qi * d, k_query,
+            hierarchy_index->search_statistics(1, xq.data() + qi * d, k_query,
                                     D.data(), I.data(), nullptr, &my_stats.base);
             
             auto t0 = std::chrono::steady_clock::now();
-            hierarchy_index.search(1, xq.data() + qi * d, k_query,
+            hierarchy_index->search(1, xq.data() + qi * d, k_query,
                                     D.data(), I.data(), nullptr, &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();
 
@@ -355,7 +373,7 @@ int main(int argc, char* argv[]) {
                     << avg_actual_nonleaf << ","
                     << avg_total_leaf << ","
                     << avg_actual_leaf << ","
-                    << hierarchy_index.search_ratio << ","
+                    << hierarchy_index->search_ratio << ","
                     << nprobe << "\n";
 
         if (result_file.fail()) {
