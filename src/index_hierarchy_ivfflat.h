@@ -121,6 +121,10 @@ namespace vlsm{
                                         int n_q, int n_c, int N, float quantile,
                                         int n_q_2, int n_c_2, int N_2, float quantile_2);
 
+            void buildIndex(std::string index_dir, std::string index_path, size_t nlist, 
+                                        int height, int n_x, const float* x, 
+                                        int n_q, int n_c, int N, float quantile,
+                                        int n_q_2, int n_c_2, int N_2, float quantile_2);
 
             void compute_nonleaf_lambda_by_par(int nq, /*query 的长度*/
                                         const float* q, /*query*/

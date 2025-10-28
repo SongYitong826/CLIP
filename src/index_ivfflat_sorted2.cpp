@@ -412,7 +412,8 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
     }
 
     std::cout << "lambdas (non-monotonic): " << std::endl;
-    for(faiss::idx_t l = 0; l < 20; ++l) {
+    int print_count = std::min(static_cast<size_t>(10), nlist);
+    for(faiss::idx_t l = 0; l < print_count; ++l) {
         std::cout << "list_no: " << l << ", lambdas: ";
         for(int i=0; i<N; i++){
             // std::cout << std::fixed << std::setprecision(3) << non_monotonic[l][i] << ", ";
@@ -1064,8 +1065,8 @@ void IndexIVFFlatSorted2::search_preassigned(
 
             const float lower_lb = coarse_d2 * (1 - lambda * lambda);
             if(lower_lb > cur_maxDist)
-                break;
-                // continue;
+                // break;
+                continue;
             
             actual_scanlist_i++;
             if (UNLIKELY(list_size == 0)) continue;

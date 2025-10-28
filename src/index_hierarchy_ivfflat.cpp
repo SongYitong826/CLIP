@@ -381,7 +381,7 @@ float IndexHierarchyIVFFlat::get_lambda_by_par(IVFNode* node, float coarse_d2) c
 //     } // end parallel for
 
 //     /**************** 6. 收尾 ****************/
-//     this->height = 3; // rootNode 是第 1 层
+//     this->height = 2; // rootNode 是第 0 层
 //     this->ivf_indexes = ivfs;
 //     this->ntotal = 0;
 //     for (const auto ivf : ivfs) 
@@ -390,7 +390,7 @@ float IndexHierarchyIVFFlat::get_lambda_by_par(IVFNode* node, float coarse_d2) c
 // }
 
 
-// 直接重新聚类
+// height = 2
 void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string index_path, size_t nlist,
                                         int n_x, const float* x, 
                                         int n_q, int n_c, int N, float quantile,
@@ -503,8 +503,148 @@ void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string index_
     } // end parallel for
 
     /**************** 6. 收尾 ****************/
-    height = 3; // rootNode 是第 1 层
+    height = 2; // rootNode 是第 0 层
     ntotal = src_ivf->ntotal;
+}
+
+
+static std::vector<size_t> computeLevelList(size_t leafClusters, int height) {
+    std::vector<size_t> lvl(height + 1);   // 0…height
+    lvl[0] = 1;                            // root
+    lvl[height] = leafClusters;            // leaf
+    for (int h = height - 1; h >= 1; --h)
+        lvl[h] = std::max<size_t>(1, static_cast<size_t>(std::sqrt(lvl[h + 1])));
+    return lvl;
+}
+
+// user-defined height
+void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string index_path, size_t nlist, 
+                                        int height, int n_x, const float* x, 
+                                        int n_q, int n_c, int N, float quantile,
+                                        int n_q_2, int n_c_2, int N_2, float quantile_2)
+{
+    size_t dim = this->d;
+
+    // 若检测到前缀相同的索引，直接读入
+    const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
+    bool load = std::filesystem::exists(index_path);
+
+    if (!load) {      
+        std::optional<std::string> opt_existing = utils::find_index_by_prefix(index_dir, index_prefix);
+        if (opt_existing) {         
+            const std::string& index_file = *opt_existing;
+            std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
+        
+            src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_file, x, n_x, src_quantizer);
+        
+            std::cout << "开始重新计算 lambda ..." << std::endl;
+            auto start = std::chrono::high_resolution_clock::now();
+            src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
+            auto end = std::chrono::high_resolution_clock::now();
+        
+            std::cout << "lambda 更新完成，正在写回: " << index_path << std::endl;
+            src_ivf->save_index(index_path); 
+        }else{
+            src_quantizer = std::make_unique<faiss::IndexFlatL2>(d);
+            src_ivf     = std::make_unique<vlsm::IndexIVFFlatSorted>(src_quantizer.get(), d, nlist);
+            std::cout << "开始训练索引 ..." << std::endl;
+            auto start = std::chrono::high_resolution_clock::now();
+            src_ivf->train(n_x, x);
+            std::cout << "开始添加数据 ..." << std::endl;
+            src_ivf->add(n_x, x);
+            std::cout << "开始计算lambda ..." << std::endl;
+            src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
+            auto end = std::chrono::high_resolution_clock::now();
+            std::cout << "索引建立完成, nlist=" << nlist << std::endl;
+            std::chrono::duration<double> training_time = end - start;
+            src_ivf->save_index(index_path);
+        }
+
+    } 
+    else {  // ===== 已有：直接读盘 =====
+        std::cout << "loading index from " << index_path << '\n';
+        src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_path, x, n_x, src_quantizer);
+    }
+
+    /* 2. cluster size in each layer：lvl[0]=1, lvl[1]=…, lvl[height]=nlist */
+    std::vector<size_t> lvlCnt = computeLevelList(nlist, height);
+
+    /* 3. leaf nodes（No. height layer） */
+    std::vector<std::unique_ptr<vlsm::IVFNode>> curNodes;
+    curNodes.reserve(lvlCnt[height]);
+    const float* leafCenters = reinterpret_cast<const float*>(src_quantizer->get_xb());
+    for (size_t i = 0; i < lvlCnt[height]; ++i) {
+        size_t listSize = src_ivf->invlists->list_size(i);
+        auto leaf = std::make_unique<vlsm::IVFLeafNode>(
+            static_cast<int>(i), listSize,
+            leafCenters + i * dim,
+            src_ivf->invlists->get_ids(i),
+            reinterpret_cast<const float*>(src_ivf->invlists->get_codes(i)),
+            src_ivf->dists_[i].data(),
+            &(src_ivf->lambdas));
+        leaf->minDist = src_ivf->minDist;
+        leaf->step    = src_ivf->step;
+        leaf->N       = src_ivf->N;
+        curNodes.emplace_back(std::move(leaf));
+    }
+
+    /* 4. Clustering from height-1 to 1 */
+    for (int h = height - 1; h >= 1; --h) {
+        size_t parentN = lvlCnt[h];
+        size_t childN  = lvlCnt[h + 1];
+
+        // 4.1 对当前层中心做 IVF
+        faiss::IndexFlatL2 quantizer(dim);
+        vlsm::IndexIVFFlatSorted2 index(&quantizer, dim, parentN);
+        std::vector<float> centers(childN * dim);
+        for (size_t i = 0; i < childN; ++i)
+            std::memcpy(centers.data() + i * dim,
+                       curNodes[i]->center_point, dim * sizeof(float));
+        index.train(childN, centers.data());
+        index.add(childN, centers.data());
+        index.compute_lambda_by_par(n_x, x, n_q_2, n_c_2, N_2, quantile_2);
+
+        // 4.2 build parent nodes
+        std::vector<std::unique_ptr<vlsm::IVFNode>> parentNodes;
+        parentNodes.reserve(parentN);
+        const float* parentCenters = reinterpret_cast<const float*>(quantizer.get_xb());
+        for (size_t p = 0; p < parentN; ++p) {
+            size_t sz = index.invlists->list_size(p);
+            std::vector<float> pc(parentCenters + p * dim,
+                                 parentCenters + (p + 1) * dim);
+            auto node = std::make_unique<vlsm::IVFNonLeafNode>(
+                static_cast<int>(p), sz, pc.data(), N_2, dim);
+            const float* dist   = index.dists_[p].data();
+            const float* lambda = index.lambdas[p].data();
+            std::memcpy(node->distToCenter.data(), dist, sz * sizeof(float));
+            std::memcpy(node->lambdas.data(), lambda, N_2 * sizeof(float));
+            node->minDist = index.minDist[p];
+            node->step    = index.step[p];
+            node->N       = N_2;
+            parentNodes.emplace_back(std::move(node));
+        }
+
+        // 4.3 build relation between parents and children
+        for (size_t p = 0; p < parentN; ++p) {
+            const faiss::idx_t* ids = index.invlists->get_ids(p);
+            size_t sz = index.invlists->list_size(p);
+            IVFNonLeafNode* nonleaf = static_cast<IVFNonLeafNode*> (parentNodes[p].get());
+            nonleaf->children.reserve(sz);
+            for (size_t j = 0; j < sz; ++j)
+                nonleaf->children[j] = curNodes[ids[j]].release();
+        }
+        curNodes = std::move(parentNodes);
+    }
+
+    /* 5. h=0：虚拟 root，把第 1 层所有节点挂进去 */
+    auto* rootNode = new vlsm::IVFRootNode(lvlCnt[1], dim);
+    rootNode->children.reserve(lvlCnt[1]);
+    for (size_t i = 0; i < lvlCnt[1]; ++i)
+        rootNode->children[i] = curNodes[i].release();
+
+    root.reset(rootNode);
+    this->height = height;
+    this->ntotal  = src_ivf->ntotal;
 }
 
 

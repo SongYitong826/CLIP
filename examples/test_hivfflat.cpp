@@ -18,16 +18,17 @@
 using namespace vlsm;
 
 // 运行命令：
-// ./release/test_hivfflat /storage/vector_data/sift1m 4096
+// ./release/test_hivfflat /storage/vector_data/sift1m 4096 2
 int main(int argc, char* argv[]) {
-    if (argc != 3) {
-        std::cerr << "usage: ./release/test_hivfflat <data_dir> <nlist>\n"
-                  << "example: ./release/test_hivfflat /storage/vector_data/deep1m 4096\n";
+    if (argc != 4) {
+        std::cerr << "usage: ./release/test_hivfflat <data_dir> <nlist> <height>\n"
+                  << "example: ./release/test_hivfflat /storage/vector_data/deep1m 4096 2\n";
         return 1;
     }
 
     std::string dir = argv[1];
     int nlist = std::stoi(argv[2]);
+    int height = std::stoi(argv[3]);
     std::vector<float> search_ratios;
     std::vector<float> nprobes;
     // search_ratios = {0.1, 0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6};
@@ -36,7 +37,7 @@ int main(int argc, char* argv[]) {
     // search_ratios = {1.0};
 
     const int N = 200;                       // 每个叶子节点分片数量
-    const float quantile = 0.9999f;          // 计算 lambda 的
+    const float quantile = 0.999f;          // 计算 lambda 的
     int n_q = 3000;
     int n_v = 3000;
 
@@ -198,7 +199,8 @@ int main(int argc, char* argv[]) {
     
     auto hierarchy_index = std::make_unique<vlsm::IndexHierarchyIVFFlat>(d, faiss::METRIC_L2);
     
-    std::string hivf_path = dir + "/index/HIVFFlat_nlist" + std::to_string(nlist) + "_height2" +".bin";
+    std::string hivf_path = dir + "/index/HIVFFlat_nlist" + std::to_string(nlist) + 
+                                "_height" + std::to_string(height) +".bin";
     std::string ivf_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
                             "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";  
     bool load = std::filesystem::exists(hivf_path);
@@ -208,7 +210,7 @@ int main(int argc, char* argv[]) {
         std::cout << "Start building HIVFFlat...."  << "\n";
 
         hierarchy_index->buildIndex(dir + "/index", ivf_path, nlist, 
-                                    nb, xb.data(), 
+                                    height, nb, xb.data(), 
                                     n_q, n_v, N, quantile,
                                     n_q_2, n_v_2, N_2, quantile_2);
 
@@ -226,8 +228,8 @@ int main(int argc, char* argv[]) {
     std::cout << "\n✅ 层次索引构建完成。\n";
 
 
-    // std::cout << "\n===== 层次索引结构信息 =====\n";
-    // hierarchy_index->printStructure();
+    std::cout << "\n===== 层次索引结构信息 =====\n";
+    hierarchy_index->printStructure();
 
 
     std::cout << "\n===== 查询测试 =====" << std::endl;
@@ -292,15 +294,16 @@ int main(int argc, char* argv[]) {
 
         for (size_t qi = 0; qi < nq; ++qi) {
             MyIVFStats my_stats; 
-
             // 统计
             hierarchy_index->search_statistics(1, xq.data() + qi * d, k_query,
                                     D.data(), I.data(), nullptr, &my_stats.base);
-            
+            // std::cout << "finish search_statistics" << std::endl;
+
             auto t0 = std::chrono::steady_clock::now();
             hierarchy_index->search(1, xq.data() + qi * d, k_query,
                                     D.data(), I.data(), nullptr, &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();
+            // std::cout << "finish search" << std::endl;
 
             total_ms += vlsm::utils::ms_elapsed(t0, t1);
             double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
