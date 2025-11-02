@@ -115,10 +115,10 @@ int main(int argc, char* argv[]) {
         if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
             const std::string& index_file = *opt_existing;
             std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
-            index = vlsm::IndexIVFFlatSorted::load_index(index_file, xb.data(), nb, quantizer);  // 载入结构 + 旧 lambda
+            index = vlsm::IndexIVFFlatSorted::load_index(index_file, xb.data(), nb);  // 载入结构 + 旧 lambda
         }else{
             quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-            index     = std::make_unique<vlsm::IndexIVFFlatSorted>(quantizer.get(), d, nlist);
+            index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
             std::cout << "开始训练索引 ..." << std::endl;
             auto start = std::chrono::high_resolution_clock::now();
             index->train(nb, xb.data());
@@ -151,7 +151,7 @@ int main(int argc, char* argv[]) {
     } 
     else {  // ===== 已有：直接读盘 =====
         std::cout << "loading index from " << index_path << '\n';
-        index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb, quantizer);
+        index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb);
     }
 
     /* 3. 逐条查询计时 + 累加 recall */
@@ -202,7 +202,7 @@ int main(int argc, char* argv[]) {
             std::vector<float> coarse_dis(nprobe);
 
             auto t0 = std::chrono::steady_clock::now();
-            index->quantizer->search(1, xq.data() + qi * d, nprobe,
+            index->quantizer_holder->search(1, xq.data() + qi * d, nprobe,
                                     coarse_dis.data(), keys.data());
 
             index->search_preassigned_origin(1, xq.data() + qi * d, k_query,

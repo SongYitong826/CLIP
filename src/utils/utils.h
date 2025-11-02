@@ -193,5 +193,15 @@ find_index_by_prefix(const std::string& folder, const std::string& prefix){
     return std::nullopt;
 }
 
+inline std::string extract_index_prefix(const std::string& s) {
+    auto start = s.find("IVFFlatSorted_");
+    if (start == std::string::npos) return "";               // 找不到前缀
+
+    auto end = s.find("_nlist", start);                          // 从 start 开始找 "_N"
+    if (end == std::string::npos) return "";                 // 找不到 "_N"
+
+    return s.substr(start, end - start + 6);                     // 包含 "IVFFlatSorted_" 到 "_nlist"
+}
+
 } // namespace utils
 } // namespace vlsm

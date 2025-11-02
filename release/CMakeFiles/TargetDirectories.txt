@@ -5,6 +5,7 @@
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/test_ivfflat.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/test_ivfflat2.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/test_hivfflat.dir
+/home/songyitong/LSMForVectorDB/release/CMakeFiles/test_vlsm.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/edit_cache.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/rebuild_cache.dir
 /home/songyitong/LSMForVectorDB/release/CMakeFiles/list_install_components.dir

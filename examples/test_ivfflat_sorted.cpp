@@ -120,7 +120,7 @@ int main(int argc, char* argv[]) {
             const std::string& index_file = *opt_existing;
             std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
         
-            index = vlsm::IndexIVFFlatSorted::load_index(index_file, xb.data(), nb, quantizer);  // 载入结构 + 旧 lambda
+            index = vlsm::IndexIVFFlatSorted::load_index(index_file, xb.data(), nb);  // 载入结构 + 旧 lambda
         
             std::cout << "开始重新计算 lambda ..." << std::endl;
             auto start = std::chrono::high_resolution_clock::now();
@@ -131,7 +131,7 @@ int main(int argc, char* argv[]) {
             index->save_index(index_path); 
         }else{
             quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-            index     = std::make_unique<vlsm::IndexIVFFlatSorted>(quantizer.get(), d, nlist);
+            index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
             // index->cp.niter = 20;
             // index->cp.seed = 6666;
             // index->cp.max_points_per_centroid = 256;
@@ -154,7 +154,7 @@ int main(int argc, char* argv[]) {
             std::uintmax_t ivf_size_bytes = std::filesystem::file_size(index_path);
             double ivf_size_mb = static_cast<double>(ivf_size_bytes) / (1024 * 1024);
             double data_size_mb = static_cast<double>(data_size_bytes) / (1024 * 1024);
-            double index_size_mb = static_cast<double>(ivf_size_bytes + data_size_bytes) / (1024 * 1024);
+            double index_size_mb = ivf_size_mb + data_size_mb;
 
             // 写入 CSV 文件
             std::ofstream buildtime_file(buildtime_path, std::ios::app);
@@ -172,7 +172,7 @@ int main(int argc, char* argv[]) {
     } 
     else {  // ===== 已有：直接读盘 =====
         std::cout << "loading index from " << index_path << '\n';
-        index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb, quantizer);
+        index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb);
     }
 
     // printf("lambdas: ");
@@ -282,7 +282,7 @@ int main(int argc, char* argv[]) {
             std::vector<float> coarse_dis(nprobe);
 
             auto t0 = std::chrono::steady_clock::now();
-            index->quantizer->search(1, xq.data() + qi * d, nprobe,
+            index->quantizer_holder->search(1, xq.data() + qi * d, nprobe,
                                     coarse_dis.data(), keys.data());
 
             index->search_preassigned(1, xq.data() + qi * d, k_query,

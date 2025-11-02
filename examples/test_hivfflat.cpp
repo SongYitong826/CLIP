@@ -59,6 +59,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "read base failed: " << data_path << "\n";
         return 1;
     }
+    std::uintmax_t data_size_bytes = std::filesystem::file_size(data_path);
 
     std::vector<float> xq;
     size_t nq;
@@ -87,9 +88,9 @@ int main(int argc, char* argv[]) {
     // std::vector<std::shared_ptr<vlsm::IndexIVFFlatSorted2>> sub_indexes;
     // sub_indexes.reserve(nsplit);
 
-    std::chrono::duration<double> dur(0.0);
-    const std::string sub_index_dir = dir + "/index/HierarchyIVFFlat";
-    std::filesystem::create_directories(sub_index_dir);
+    // std::chrono::duration<double> dur(0.0);
+    // const std::string sub_index_dir = dir + "/index/HierarchyIVFFlat";
+    // std::filesystem::create_directories(sub_index_dir);
 
     // for (int i = 0; i < nsplit; ++i) {
     //     size_t start = i * chunk_size;
@@ -202,25 +203,46 @@ int main(int argc, char* argv[]) {
     std::string hivf_path = dir + "/index/HIVFFlat_nlist" + std::to_string(nlist) + 
                                 "_height" + std::to_string(height) +".bin";
     std::string ivf_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
-                            "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin";  
-    bool load = std::filesystem::exists(hivf_path);
+                            "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin"; 
+    
+    const std::string buildtime_path = dir + "/index/buildTime.csv"; 
+    std::filesystem::create_directories(std::filesystem::path(hivf_path).parent_path());
    
+    bool load = std::filesystem::exists(hivf_path);
     if(!load){
-        auto t0 = std::chrono::high_resolution_clock::now();
         std::cout << "Start building HIVFFlat...."  << "\n";
-
+        auto t0 = std::chrono::high_resolution_clock::now();
         hierarchy_index->buildIndex(dir + "/index", ivf_path, nlist, 
                                     height, nb, xb.data(), 
                                     n_q, n_v, N, quantile,
                                     n_q_2, n_v_2, N_2, quantile_2);
-
         auto t1 = std::chrono::high_resolution_clock::now();
         
         std::chrono::duration<double> time = t1 - t0;
-        dur += t1 - t0;
         std::cout << "HIVFFlat build time: " << time.count() << "s\n";
         hierarchy_index->save_index(hivf_path, ivf_path);
         std::cout << "HIVFFlat has been saved to" << hivf_path << "\n";
+        
+        // 获取索引文件大小并转换为 MB
+        std::uintmax_t hivf_size_bytes = std::filesystem::file_size(hivf_path);
+        std::uintmax_t ivf_size_bytes = std::filesystem::file_size(ivf_path);
+        double hivf_size_mb = static_cast<double>(hivf_size_bytes) / (1024 * 1024);
+        double ivf_size_mb = static_cast<double>(ivf_size_bytes) / (1024 * 1024);
+        double data_size_mb = static_cast<double>(data_size_bytes) / (1024 * 1024);
+        double index_size_mb = hivf_size_mb + ivf_size_mb + data_size_mb;
+
+        // 写入 CSV 文件
+        std::ofstream buildtime_file(buildtime_path, std::ios::app);
+        if (buildtime_file.is_open()) {
+            buildtime_file << hivf_path << std::endl;
+            buildtime_file << "Training time: " << time.count() << " seconds" << std::endl;
+            buildtime_file << "IVF structure size: " << (hivf_size_mb + ivf_size_mb) << " MB" << std::endl;
+            buildtime_file << "Data size: " << data_size_mb << " MB" << std::endl;
+            buildtime_file << "Index size: " << index_size_mb << " MB" << std::endl;
+        } else {
+            std::cerr << "Failed to open buildtime file: " << buildtime_path << std::endl;
+        }
+
     }else{
         hierarchy_index = vlsm::IndexHierarchyIVFFlat::load_index(hivf_path, ivf_path, xb.data(), nb);
     }
@@ -249,7 +271,7 @@ int main(int argc, char* argv[]) {
 
     // 写入表头（如果文件为空）
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, Search_ratio, nprobe \n";
+        result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, nprobe \n";
     }
 
     // std::string index_path = sub_index_dir + "/HIVFFlat_nlist" + std::to_string(nlist) + 
@@ -263,9 +285,8 @@ int main(int argc, char* argv[]) {
         // float search_ratio = search_ratios[i];
         int nprobe = nprobes[i];
         hierarchy_index->nprobe = nprobe;
-        hierarchy_index->search_ratio = 1.0;
         
-        std::cout << "k = " << k_query << " search_ratio = " << hierarchy_index->search_ratio << " nprobe = " << nprobe << std::endl;
+        std::cout << "k = " << k_query << " nprobe = " << nprobe << std::endl;
         
         double total_ms = 0.0;
         double total_recall = 0.0;
@@ -376,7 +397,6 @@ int main(int argc, char* argv[]) {
                     << avg_actual_nonleaf << ","
                     << avg_total_leaf << ","
                     << avg_actual_leaf << ","
-                    << hierarchy_index->search_ratio << ","
                     << nprobe << "\n";
 
         if (result_file.fail()) {

@@ -99,31 +99,33 @@ namespace vlsm{
         public:
             size_t d;
             size_t height;
-            float search_ratio; // only used for statistics
             size_t nprobe;
+            size_t nlist;
             std::unique_ptr<IVFRootNode> root;
             faiss::MetricType faiss_metric_; 
             // std::vector<vlsm::IndexIVFFlatSorted*> ivf_indexes;
             std::unique_ptr<vlsm::IndexIVFFlatSorted> src_ivf; // 底层数据聚类
-            std::unique_ptr<faiss::IndexFlat> src_quantizer;
+            // std::unique_ptr<faiss::IndexFlat> src_quantizer;
             std::vector<faiss::idx_t> sqid; // 随机采样的 query id
 
             IndexHierarchyIVFFlat(size_t d, faiss::MetricType faiss_metric);
 
             void reset() override;
 
-            // void buildIndex(std::vector<IndexIVFFlatSorted*> ivfs, 
-            //                             int n_x, const float* x, int n_q, 
-            //                             int n_c, int N, float quantile);
-
-            void buildIndex(std::string index_dir, std::string index_path, size_t nlist,
+            // find simialr index in index_dir and re-compute lambda (height = 2)
+            void buildIndex(std::string index_dir, std::string ivf_path, size_t nlist,
                                         int n_x, const float* x, 
                                         int n_q, int n_c, int N, float quantile,
                                         int n_q_2, int n_c_2, int N_2, float quantile_2);
 
-            void buildIndex(std::string index_dir, std::string index_path, size_t nlist, 
+            // find simialr index in index_dir and re-compute lambda with user-defined height
+            void buildIndex(std::string index_dir, std::string ivf_path, size_t nlist, 
                                         int height, int n_x, const float* x, 
                                         int n_q, int n_c, int N, float quantile,
+                                        int n_q_2, int n_c_2, int N_2, float quantile_2);
+
+            // build upper layers when src_ivf exists
+            void buildIndex(size_t nlist, int height, int n_x, const float* x, 
                                         int n_q_2, int n_c_2, int N_2, float quantile_2);
 
             void compute_nonleaf_lambda_by_par(int nq, /*query 的长度*/

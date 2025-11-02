@@ -36,16 +36,20 @@ constexpr size_t BATCH_SIZE = 8;
 namespace vlsm{
 
 /* ---------- 构造 ---------- */
-IndexIVFFlatSorted::IndexIVFFlatSorted(faiss::Index* quantizer,
+IndexIVFFlatSorted::IndexIVFFlatSorted(std::unique_ptr<faiss::Index> q,
                                        size_t d,
                                        size_t nlist,
                                        faiss::MetricType metric)
-    : faiss::IndexIVFFlat(quantizer, d, nlist, metric),
+    : faiss::IndexIVFFlat(q.get(), d, nlist, metric),
+      quantizer_holder(std::move(q)),
       dists_(nlist),
       minDist(-1.f),
       N(100),
       step(-1.f),
-      lambdas(N, -2.f){}
+      lambdas(N, -2.f)
+      {
+        this->own_fields = false;
+      }
 
 /* 重写 add 即可（把向量插进倒排表），train 直接调用算聚类中心 */
 /* 先量化→只存索引→排序索引→整块 memcpy 写, 比排序的时候直接写要快 */
@@ -98,8 +102,7 @@ void IndexIVFFlatSorted::add(faiss::idx_t n, const float* x) {
         std::vector<faiss::idx_t> list_no(1);
         std::vector<float>        dis(1);
         for (faiss::idx_t i = i0; i < i1; ++i) {
-            const faiss::IndexFlat *q = dynamic_cast<const faiss::IndexFlat*>(quantizer);
-            quantizer->search(1, x + i * d, 1, dis.data(), list_no.data());
+            quantizer_holder->search(1, x + i * d, 1, dis.data(), list_no.data());
             // if (metric_type == faiss::METRIC_INNER_PRODUCT)
             //     dis[0] = -dis[0];
             if (metric_type == faiss::METRIC_INNER_PRODUCT)
@@ -168,7 +171,7 @@ void IndexIVFFlatSorted::add(faiss::idx_t n, const float* x) {
 void IndexIVFFlatSorted::compute_lambda(faiss::idx_t nq, const float* q)
 {
     lambdas.assign(nlist, -1.f);
-    const faiss::IndexFlat* quant = dynamic_cast<const faiss::IndexFlat*>(quantizer);
+    const faiss::IndexFlat* quant = dynamic_cast<const faiss::IndexFlat*>(quantizer_holder.get());
     const float* centroids = quant->get_xb();
 
     const int nthread = std::min(omp_get_max_threads(), int(nlist / 20 + 1));
@@ -203,7 +206,7 @@ void IndexIVFFlatSorted::compute_lambda(faiss::idx_t nq, const float* q)
 void IndexIVFFlatSorted::compute_lambda_quantile(faiss::idx_t nq, const float* q, float ratio)
 {
     lambdas.assign(nlist, -1.f);
-    const faiss::IndexFlat* quant = dynamic_cast<const faiss::IndexFlat*>(quantizer);
+    const faiss::IndexFlat* quant = dynamic_cast<const faiss::IndexFlat*>(quantizer_holder.get());
     const float* centroids = quant->get_xb();
 
     const int nthread = std::min(omp_get_max_threads(), int(nlist / 20 + 1));
@@ -300,7 +303,7 @@ void IndexIVFFlatSorted::compute_lambda_by_par( int nq, /*query 的长度*/
     using DistancePair = std::pair<float, float>; // (a^2, cos)
     std::vector<DistancePair> collect_pairs(nlist * n_q);
 
-    const faiss::IndexFlat* quant = dynamic_cast<const faiss::IndexFlat*>(quantizer);
+    const faiss::IndexFlat* quant = dynamic_cast<const faiss::IndexFlat*>(quantizer_holder.get());
     const float* centroids = quant->get_xb();
 
     const int nthread = std::min(omp_get_max_threads(), int(nlist / 20 + 1));
@@ -788,7 +791,7 @@ static inline void simd_lower_lb_batch(const float* __restrict coarse,
     std::vector<float> all_coarse(n * nlist);
 
     /* ========== 1. 批量 coarse quantization ========== */
-    quantizer->search(n, x, nlist, all_coarse.data(), all_keys.data());
+    quantizer_holder->search(n, x, nlist, all_coarse.data(), all_keys.data());
 
     /* ========== 2. 逐查询并行 ========== */
 #pragma omp parallel for reduction(+:actual_scanlist, total_scanobj, actual_scanobj) if(n>1)
@@ -1358,7 +1361,7 @@ void IndexIVFFlatSorted::save_index(const std::string& bin_path) const {
     if (!f) throw std::runtime_error("save_index(): can not open " + bin_path);
 
     /* 1. 元信息 */
-    faiss::idx_t ncent = quantizer->ntotal;
+    faiss::idx_t ncent = quantizer_holder->ntotal;
 
     // 自动选择版本
     uint32_t version;
@@ -1408,7 +1411,7 @@ void IndexIVFFlatSorted::save_index(const std::string& bin_path) const {
 
     /* 2. quantizer 中心（仅 nlist×d 个 float） */
     const float* centroids = nullptr;
-    if (auto* flat = dynamic_cast<const faiss::IndexFlat*>(quantizer))
+    if (auto* flat = dynamic_cast<const faiss::IndexFlat*>(quantizer_holder.get()))
         centroids = reinterpret_cast<const float*>(flat->get_xb());
     if (!centroids) throw std::runtime_error("quantizer is not IndexFlat");
     vlsm::utils::_write(f, centroids, ncent * d);
@@ -1433,8 +1436,7 @@ void IndexIVFFlatSorted::save_index(const std::string& bin_path) const {
 std::unique_ptr<IndexIVFFlatSorted>
 IndexIVFFlatSorted::load_index(const std::string& bin_path,
                                const float* xb,
-                               faiss::idx_t nb_,
-                               std::unique_ptr<faiss::IndexFlat>& quantizer_out) {
+                               faiss::idx_t nb_) {
     FILE* f = std::fopen(bin_path.c_str(), "rb");
     if (!f) throw std::runtime_error("load_index(): can not open " + bin_path);
 
@@ -1499,11 +1501,11 @@ IndexIVFFlatSorted::load_index(const std::string& bin_path,
     std::vector<float> centroids(ncent * d_);
     vlsm::utils::_read(f, centroids.data(), ncent * d_);
 
-    auto quantizer = new faiss::IndexFlat(d_, mt);
+    auto quantizer = std::make_unique<faiss::IndexFlat>(d_, mt);
     quantizer->add(ncent, centroids.data());
 
     /* 4. 新建空索引 ----------------------------------------------*/
-    auto* idx = new IndexIVFFlatSorted(quantizer, d_, nlist_, mt);
+    auto* idx = new IndexIVFFlatSorted(std::move(quantizer), d_, nlist_, mt);
     idx->lambdas = std::move(lambdas);
     idx->resize_dists(nlist_);
     idx->code_size = d_ * sizeof(float);
@@ -1548,7 +1550,6 @@ IndexIVFFlatSorted::load_index(const std::string& bin_path,
     printf("load_index()  -> %s  done   ntotal=%zd\n",
             bin_path.c_str(), idx->ntotal);
 
-    quantizer_out.reset(quantizer);
     return std::unique_ptr<IndexIVFFlatSorted>(idx);
 }
 

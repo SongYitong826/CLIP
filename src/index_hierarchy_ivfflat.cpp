@@ -44,6 +44,7 @@ IndexHierarchyIVFFlat::IndexHierarchyIVFFlat(size_t d, faiss::MetricType metric)
     : d(d),
       height(0),
       faiss_metric_(metric),
+      nlist(0),
       sqid(){}
 
 
@@ -53,6 +54,7 @@ void IndexHierarchyIVFFlat::reset() {
     root.reset();
     ntotal = 0;
     height = 0;
+    nlist = 0;
     d = 0;
 }
 
@@ -391,57 +393,56 @@ float IndexHierarchyIVFFlat::get_lambda_by_par(IVFNode* node, float coarse_d2) c
 
 
 // height = 2
-void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string index_path, size_t nlist,
+void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_path, size_t nlist,
                                         int n_x, const float* x, 
                                         int n_q, int n_c, int N, float quantile,
                                         int n_q_2, int n_c_2, int N_2, float quantile_2)
 {
     size_t dim = this->d;
+    this->nlist = nlist;
     
     /**************** 1. 对数据重新聚类 ****************/
 
     // 若检测到前缀相同的索引，直接读入
-    const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
-    bool load = std::filesystem::exists(index_path);
+    const std::string ivf_prefix = utils::extract_index_prefix(ivf_path) + std::to_string(nlist);
+    bool load = std::filesystem::exists(ivf_path);
 
     if (!load) {      
-        std::optional<std::string> opt_existing = utils::find_index_by_prefix(index_dir, index_prefix);
+        std::optional<std::string> opt_existing = utils::find_index_by_prefix(index_dir, ivf_prefix);
         if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
             const std::string& index_file = *opt_existing;
             std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
         
-            src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_file, x, n_x, src_quantizer);
+            src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_file, x, n_x);
         
             std::cout << "开始重新计算 lambda ..." << std::endl;
             auto start = std::chrono::high_resolution_clock::now();
             src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
             auto end = std::chrono::high_resolution_clock::now();
         
-            std::cout << "lambda 更新完成，正在写回: " << index_path << std::endl;
-            src_ivf->save_index(index_path); 
+            std::cout << "lambda 更新完成，正在写回: " << ivf_path << std::endl;
+            src_ivf->save_index(ivf_path); 
         }else{
-            src_quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-            src_ivf     = std::make_unique<vlsm::IndexIVFFlatSorted>(src_quantizer.get(), d, nlist);
+            auto src_quantizer = std::make_unique<faiss::IndexFlatL2>(d);
+            src_ivf     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(src_quantizer), d, nlist);
             std::cout << "开始训练索引 ..." << std::endl;
-            auto start = std::chrono::high_resolution_clock::now();
             src_ivf->train(n_x, x);
             std::cout << "开始添加数据 ..." << std::endl;
             src_ivf->add(n_x, x);
             std::cout << "开始计算lambda ..." << std::endl;
             src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
-            auto end = std::chrono::high_resolution_clock::now();
             std::cout << "索引建立完成, nlist=" << nlist << std::endl;
-            std::chrono::duration<double> training_time = end - start;
-            src_ivf->save_index(index_path);
+            src_ivf->save_index(ivf_path);
         }
 
     } 
     else {  // ===== 已有：直接读盘 =====
-        std::cout << "loading index from " << index_path << '\n';
-        src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_path, x, n_x, src_quantizer);
+        std::cout << "loading index from " << ivf_path << '\n';
+        src_ivf = vlsm::IndexIVFFlatSorted::load_index(ivf_path, x, n_x);
     }
 
-    /**************** 2. 对聚类中心再聚类 ****************/    
+    /**************** 2. 对聚类中心再聚类 ****************/
+    const faiss::IndexFlat* src_quantizer = dynamic_cast<const faiss::IndexFlat*>(src_ivf->quantizer_holder.get());
     const void* raw_centers = src_quantizer->get_xb();
     const float* centers = reinterpret_cast<const float*>(raw_centers);
 
@@ -518,60 +519,62 @@ static std::vector<size_t> computeLevelList(size_t leafClusters, int height) {
 }
 
 // user-defined height
-void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string index_path, size_t nlist, 
+void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_path, size_t nlist, 
                                         int height, int n_x, const float* x, 
                                         int n_q, int n_c, int N, float quantile,
                                         int n_q_2, int n_c_2, int N_2, float quantile_2)
 {
     size_t dim = this->d;
+    this->nlist = nlist;
 
-    // 若检测到前缀相同的索引，直接读入
-    const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
-    bool load = std::filesystem::exists(index_path);
-
-    if (!load) {      
-        std::optional<std::string> opt_existing = utils::find_index_by_prefix(index_dir, index_prefix);
+    bool load = std::filesystem::exists(ivf_path);
+    if (!load) {   
+        const std::string ivf_prefix = utils::extract_index_prefix(ivf_path) + std::to_string(nlist);   
+        std::optional<std::string> opt_existing = utils::find_index_by_prefix(index_dir, ivf_prefix);
         if (opt_existing) {         
             const std::string& index_file = *opt_existing;
-            std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
-        
-            src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_file, x, n_x, src_quantizer);
-        
+            std::cout << "检测到旧IVF索引, 正在读入: " << index_file << std::endl;
+            src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_file, x, n_x);
             std::cout << "开始重新计算 lambda ..." << std::endl;
-            auto start = std::chrono::high_resolution_clock::now();
             src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
-            auto end = std::chrono::high_resolution_clock::now();
-        
-            std::cout << "lambda 更新完成，正在写回: " << index_path << std::endl;
-            src_ivf->save_index(index_path); 
+            // std::cout << "lambda 更新完成，正在写回: " << ivf_path << std::endl;
+            // src_ivf->save_index(ivf_path); 
         }else{
-            src_quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-            src_ivf     = std::make_unique<vlsm::IndexIVFFlatSorted>(src_quantizer.get(), d, nlist);
-            std::cout << "开始训练索引 ..." << std::endl;
-            auto start = std::chrono::high_resolution_clock::now();
+            auto src_quantizer = std::make_unique<faiss::IndexFlatL2>(d);
+            src_ivf     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(src_quantizer), d, nlist);
+            std::cout << "开始训练IVF索引 ..." << std::endl;
             src_ivf->train(n_x, x);
             std::cout << "开始添加数据 ..." << std::endl;
             src_ivf->add(n_x, x);
             std::cout << "开始计算lambda ..." << std::endl;
             src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
-            auto end = std::chrono::high_resolution_clock::now();
             std::cout << "索引建立完成, nlist=" << nlist << std::endl;
-            std::chrono::duration<double> training_time = end - start;
-            src_ivf->save_index(index_path);
+            // src_ivf->save_index(ivf_path);
         }
 
     } 
     else {  // ===== 已有：直接读盘 =====
-        std::cout << "loading index from " << index_path << '\n';
-        src_ivf = vlsm::IndexIVFFlatSorted::load_index(index_path, x, n_x, src_quantizer);
+        std::cout << "loading index from " << ivf_path << '\n';
+        src_ivf = vlsm::IndexIVFFlatSorted::load_index(ivf_path, x, n_x);
     }
+    
+    buildIndex(nlist, height, n_x, x, n_q_2, n_c_2, N_2, quantile_2);
+    
+}
 
+
+void IndexHierarchyIVFFlat::buildIndex(size_t nlist, int height, int n_x, const float* x, 
+                                        int n_q_2, int n_c_2, int N_2, float quantile_2)
+{
+    size_t dim = this->d;
+       
     /* 2. cluster size in each layer：lvl[0]=1, lvl[1]=…, lvl[height]=nlist */
     std::vector<size_t> lvlCnt = computeLevelList(nlist, height);
 
     /* 3. leaf nodes（No. height layer） */
     std::vector<std::unique_ptr<vlsm::IVFNode>> curNodes;
     curNodes.reserve(lvlCnt[height]);
+    const faiss::IndexFlat* src_quantizer = dynamic_cast<const faiss::IndexFlat*>(src_ivf->quantizer_holder.get());
     const float* leafCenters = reinterpret_cast<const float*>(src_quantizer->get_xb());
     for (size_t i = 0; i < lvlCnt[height]; ++i) {
         size_t listSize = src_ivf->invlists->list_size(i);
@@ -1063,8 +1066,7 @@ static void save_node(std::ofstream& ofs, const IVFNode* node, size_t d)
 
 static vlsm::IVFNode* load_node(std::ifstream &ifs,
                                 size_t d,
-                                IndexIVFFlatSorted* src_ivf,
-                                faiss::IndexFlat* src_quantizer) 
+                                IndexIVFFlatSorted* src_ivf) 
 {
     bool isLeaf = false;
     ifs.read((char*)&isLeaf, sizeof(bool));
@@ -1109,7 +1111,7 @@ static vlsm::IVFNode* load_node(std::ifstream &ifs,
             bool has_child = true;
             ifs.read((char*)&has_child, sizeof(bool));
             if (has_child) {
-                node->children[i] = load_node(ifs, d, src_ivf, src_quantizer);
+                node->children[i] = load_node(ifs, d, src_ivf);
             } else {
                 node->children[i] = nullptr;
             }
@@ -1120,6 +1122,7 @@ static vlsm::IVFNode* load_node(std::ifstream &ifs,
         if (src_ivf) {
             const int cluster_id = node_id;
             size_t sub_list_size = src_ivf->invlists->list_size(cluster_id);
+            const faiss::IndexFlat* src_quantizer = dynamic_cast<const faiss::IndexFlat*>(src_ivf->quantizer_holder.get());
             const float* sublist_center = reinterpret_cast<const float*>(src_quantizer->get_xb()) + cluster_id * d;
             const faiss::idx_t* src_ids = src_ivf->invlists->get_ids(cluster_id);
             const float* src_codes = reinterpret_cast<const float*>(src_ivf->invlists->get_codes(cluster_id));
@@ -1203,8 +1206,8 @@ IndexHierarchyIVFFlat::load_index(const std::string& bin_path,
 
     // 2) 加载ivf
     if (std::filesystem::exists(ivf_path)) {
-        index->src_quantizer = std::make_unique<faiss::IndexFlatL2>(d_local);
-        index->src_ivf = vlsm::IndexIVFFlatSorted::load_index(ivf_path, xb, nb_, index->src_quantizer);
+        // index->src_quantizer = std::make_unique<faiss::IndexFlatL2>(d_local);
+        index->src_ivf = vlsm::IndexIVFFlatSorted::load_index(ivf_path, xb, nb_);
     } else {
         throw std::runtime_error("Failed to find IVF index file: " + ivf_path);
     }
@@ -1213,7 +1216,7 @@ IndexHierarchyIVFFlat::load_index(const std::string& bin_path,
     bool has_root = false;
     ifs.read((char*)&has_root, sizeof(bool));
     if (has_root) {
-        vlsm::IVFNode *root_ptr = load_node(ifs, d_local, index->src_ivf.get(), index->src_quantizer.get());
+        vlsm::IVFNode *root_ptr = load_node(ifs, d_local, index->src_ivf.get());
         index->root.reset(static_cast<vlsm::IVFRootNode*>(root_ptr));
     } else {
         index->root.reset(nullptr);

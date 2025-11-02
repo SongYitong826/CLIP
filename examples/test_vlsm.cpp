@@ -1,0 +1,196 @@
+#include <faiss/IndexFlat.h>
+#include <faiss/IndexIVFFlat.h>
+#include <iostream>
+#include <vector>
+#include <limits>
+#include <iomanip>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <chrono>
+#include <optional>
+#include <numeric>
+
+#include "index_hierarchy_ivfflat.h"
+#include "index_ivfflat_sorted.h"
+#include "utils/io.h"
+#include "utils/utils.h"
+#include "index_vlsm.h"
+
+using namespace vlsm;
+
+// 运行命令：
+// ./release/test_vlsm /storage/vector_data/sift1m
+int main(int argc, char* argv[]) {
+    if (argc != 2) {
+        std::cerr << "usage: ./release/test_vlsm <data_dir> \n"
+                  << "example: ./release/test_vlsm /storage/vector_data/deep1m \n";
+        return 1;
+    }
+
+    std::string dir = argv[1];
+    // int nlist = std::stoi(argv[2]);
+    // int height = std::stoi(argv[3]);
+    std::vector<float> nprobes;
+    nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
+    // nprobes = {100};
+    int buffer_capacity = 10000;
+    int n_levels = 3;
+    int level_capacity = 5;
+
+    if (!dir.empty() && dir.back() == '/') dir.pop_back();
+
+    std::string dataset_name = std::filesystem::path(dir).filename().string();
+    const std::string prefix = dir + "/" + dataset_name + "_";
+
+    // === 1. 读数据 ===
+    std::vector<float> xb;
+    size_t nb; int d;
+    std::string data_path = prefix + "base.fvecs";
+    if (!utils::read_fvecs_flat(data_path, xb, nb, d)) {
+        std::cerr << "read base failed: " << data_path << "\n";
+        return 1;
+    }
+
+    std::vector<float> xq;
+    size_t nq;
+    if (!utils::read_fvecs_flat(prefix + "query.fvecs", xq, nq, d)) {
+        std::cerr << "read query failed: " << prefix << "query.fvecs\n";
+        return 1;
+    }
+
+    std::vector<int32_t> gt;
+    size_t ngt; int kgt;
+    if (!utils::read_ivecs_flat(prefix + "groundtruth.ivecs", gt, ngt, kgt) || ngt != nq) {
+        std::cerr << "read groundtruth failed: " << prefix << "groundtruth.ivecs\n";
+        return 1;
+    }
+
+    std::cout << "===== 数据集: " << dataset_name << " =====\n";
+    std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << "\n";
+
+
+    std::cout << "\n===== 构建测试 =====" << std::endl;
+    std::string index_dir = dir + "/index/VLSMIndex";
+    const std::string index_path = index_dir + "/VLSM_BC" + std::to_string(buffer_capacity) + 
+                                    "_NL" + std::to_string(n_levels) + 
+                                    "_LC" + std::to_string(level_capacity) + ".bin";
+    const std::string buildtime_path = dir + "/index/VLSMIndex/buildTime.csv"; 
+    std::filesystem::create_directories(std::filesystem::path(buildtime_path).parent_path());
+    
+    auto vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, level_capacity);
+    
+    // 构建索引、统计信息、导出
+    std::chrono::duration<double> total_add_time(0.0);
+    std::vector<std::chrono::duration<double>> merge_times;
+    merge_times.reserve(100);
+
+    auto start = std::chrono::high_resolution_clock::now();
+    for(int i=0; i<60000; i++){
+        auto t0 = std::chrono::high_resolution_clock::now();
+        bool flag = vlsm->buffer.add(xb.data() + i * d, i);
+        auto t1 = std::chrono::high_resolution_clock::now();
+        total_add_time += (t1 - t0);
+
+        // std::cout << "add point" << i << std::endl;
+
+        if(!flag){
+            auto t2 = std::chrono::high_resolution_clock::now();
+            vlsm->merge();
+            auto t3 = std::chrono::high_resolution_clock::now();
+            merge_times.push_back(t3 - t2);
+            vlsm->buffer.add(xb.data() + i * d, i);
+        }
+    }
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> total_build_time = end - start;
+
+    vlsm->save_index();
+
+    /* ---------- 计算 merge 统计值 ---------- */
+    double merge_max = 0.0, merge_min = 0.0, merge_avg = 0.0;
+    if (!merge_times.empty()) {
+        auto minmax = std::minmax_element(merge_times.begin(), merge_times.end());
+        merge_max = minmax.second->count();
+        merge_min = minmax.first->count();
+        merge_avg = std::accumulate(merge_times.begin(), merge_times.end(),
+                                    std::chrono::duration<double>(0.0)).count() / merge_times.size();
+    }
+
+    /* ---------- 写入 CSV ---------- */
+    std::ofstream buildtime_file(buildtime_path, std::ios::app);
+    if (buildtime_file.is_open()) {
+        buildtime_file << index_dir << '\n';
+        buildtime_file << "Total build time: " << total_build_time.count() << " seconds\n";
+        buildtime_file << "Average add time: " << (total_add_time.count() * 1000.0 / nb) << " ms\n";
+        buildtime_file << "Max merge time: " << merge_max << " seconds\n";
+        buildtime_file << "Min merge time: " << merge_min << " seconds\n";
+        buildtime_file << "Average merge time: " << merge_avg << " seconds\n";
+        buildtime_file.flush();
+    } else {
+        std::cerr << "Failed to open buildtime file: " << buildtime_path << '\n';
+    }
+
+    // // 直接写入索引
+    // std::unique_ptr<VLSMIndex> vlsm = vlsm::VLSMIndex::load_index(index_path, xb.data(), nb);
+
+
+    std::cout << "\n===== 查询测试 =====" << std::endl;
+    const int k_query = std::min(kgt, 10);
+
+    std::vector<faiss::idx_t> I(k_query);
+    std::vector<float> D(k_query);
+
+    // 打开结果文件，以追加模式
+    const std::string result_path = "results/QPSRecall_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
+    std::ofstream result_file(result_path, std::ios::out | std::ios::app);
+    if (!result_file.is_open()) {
+        std::cerr << "Failed to open result file: " << result_path << std::endl;
+        return 1;
+    }
+
+    // 写入表头（如果文件为空）
+    if (result_file.tellp() == 0) {
+        result_file << "QPS, Recall, nprobe \n";
+    }
+
+    for (size_t i = 0; i < nprobes.size(); i++) {
+        
+        int nprobe = nprobes[i];
+        vlsm->set_nprobe(nprobe, nprobe);
+        
+        std::cout << "k = " << k_query << " nprobe = " << nprobe << std::endl;
+        
+        double total_ms = 0.0;
+        double total_recall = 0.0;
+
+        nq = std::min(size_t(500), nq);
+
+        for (size_t qi = 0; qi < nq; ++qi) {
+
+            auto t0 = std::chrono::steady_clock::now();
+            vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data());
+            auto t1 = std::chrono::steady_clock::now();
+
+            total_ms += vlsm::utils::ms_elapsed(t0, t1);
+            double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+            total_recall += recall;
+        }
+
+        double avg_ms = total_ms / nq;
+        double qps    = 1000.0 / avg_ms;
+        double avg_recall = total_recall / nq;
+
+        std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
+        std::cout << "QPS: " << qps << std::endl;
+        std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
+        
+        // 写入结果
+        result_file << qps << ","
+                    << avg_recall << ","
+                    << nprobe << "\n";
+    }
+
+    return 0;
+}
