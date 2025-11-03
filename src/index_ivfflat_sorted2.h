@@ -22,9 +22,11 @@ class IndexIVFFlatSorted2 : public faiss::IndexIVFFlat {
     // std::vector<float> lambdas;
     std::vector<std::vector<float>> lambdas;
     std::vector<std::vector<float>> dists_; // dists_[list][i] 对应排好序的第 i 条距离
+
+    std::unique_ptr<faiss::Index> quantizer_holder;
     
     // 构造：直接转发给父类
-    IndexIVFFlatSorted2(faiss::Index* quantizer,
+    IndexIVFFlatSorted2(std::unique_ptr<faiss::Index> q,
                        size_t d,
                        size_t nlist,
                        faiss::MetricType metric = faiss::METRIC_L2);
@@ -101,8 +103,7 @@ class IndexIVFFlatSorted2 : public faiss::IndexIVFFlat {
     /* 轻量导入：调用者提供原始向量，按 id 恢复 codes */
     static std::unique_ptr<IndexIVFFlatSorted2> load_index(const std::string& bin_path,
                                                           const float* xb,
-                                                          faiss::idx_t nb_,
-                                                          std::unique_ptr<faiss::IndexFlat>& quantizer_out);
+                                                          faiss::idx_t nb_);
     
 };
 

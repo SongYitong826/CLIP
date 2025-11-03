@@ -95,35 +95,13 @@ int main(int argc, char* argv[]) {
         const std::string index_dir  = dir + "/index";
         const std::string index_prefix = "IVFFlatSorted2_nlist" + std::to_string(nlist);
 
-        auto find_index_by_prefix = [&](const std::string& folder,
-                                        const std::string& prefix) -> std::optional<std::string> {
-            if (!std::filesystem::exists(folder) ||
-                !std::filesystem::is_directory(folder))
-                return std::nullopt;
-
-            for (const auto& entry : std::filesystem::directory_iterator(folder)) {
-                if (!entry.is_regular_file()) continue;
-                const std::string fname = entry.path().filename().string();
-                // C++20 可用 starts_with；低于 C++20 用 rfind
-        #if __cpp_lib_string_starts_ends_with >= 201711L
-                if (fname.starts_with(prefix))
-        #else
-                if (fname.rfind(prefix, 0) == 0)   // 0 表示从位置 0 开始匹配
-        #endif
-                {
-                    return entry.path().string();  // 返回完整路径
-                }
-            }
-            return std::nullopt;
-        };
-
-        std::optional<std::string> opt_existing = find_index_by_prefix(index_dir, index_prefix);
+        std::optional<std::string> opt_existing = vlsm::utils::find_index_by_prefix(index_dir, index_prefix);
 
         if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
             const std::string& index_file = *opt_existing;
             std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
         
-            index = vlsm::IndexIVFFlatSorted2::load_index(index_file, xb.data(), nb, quantizer);  // 载入结构 + 旧 lambda
+            index = vlsm::IndexIVFFlatSorted2::load_index(index_file, xb.data(), nb);  // 载入结构 + 旧 lambda
         
             std::cout << "开始重新计算 lambda ..." << std::endl;
             auto start = std::chrono::high_resolution_clock::now();
@@ -134,7 +112,7 @@ int main(int argc, char* argv[]) {
             index->save_index(index_path); 
         }else{
             quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-            index     = std::make_unique<vlsm::IndexIVFFlatSorted2>(quantizer.get(), d, nlist);
+            index     = std::make_unique<vlsm::IndexIVFFlatSorted2>(std::move(quantizer), d, nlist);
             // index->cp.niter = 20;
             // index->cp.seed = 6666;
             // index->cp.max_points_per_centroid = 256;
@@ -173,7 +151,7 @@ int main(int argc, char* argv[]) {
     } 
     else {  // ===== 已有：直接读盘 =====
         std::cout << "loading index from " << index_path << '\n';
-        index = vlsm::IndexIVFFlatSorted2::load_index(index_path, xb.data(), nb, quantizer);
+        index = vlsm::IndexIVFFlatSorted2::load_index(index_path, xb.data(), nb);
     }
 
     // printf("lambdas: ");
@@ -283,7 +261,7 @@ int main(int argc, char* argv[]) {
             std::vector<float> coarse_dis(nprobe);
 
             auto t0 = std::chrono::steady_clock::now();
-            index->quantizer->search(1, xq.data() + qi * d, nprobe,
+            index->quantizer_holder->search(1, xq.data() + qi * d, nprobe,
                                     coarse_dis.data(), keys.data());
 
             index->search_preassigned(1, xq.data() + qi * d, k_query,

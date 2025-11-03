@@ -88,29 +88,7 @@ int main(int argc, char* argv[]) {
         const std::string index_dir  = dir + "/index";
         const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
 
-        auto find_index_by_prefix = [&](const std::string& folder,
-                                        const std::string& prefix) -> std::optional<std::string> {
-            if (!std::filesystem::exists(folder) ||
-                !std::filesystem::is_directory(folder))
-                return std::nullopt;
-
-            for (const auto& entry : std::filesystem::directory_iterator(folder)) {
-                if (!entry.is_regular_file()) continue;
-                const std::string fname = entry.path().filename().string();
-                // C++20 可用 starts_with；低于 C++20 用 rfind
-        #if __cpp_lib_string_starts_ends_with >= 201711L
-                if (fname.starts_with(prefix))
-        #else
-                if (fname.rfind(prefix, 0) == 0)   // 0 表示从位置 0 开始匹配
-        #endif
-                {
-                    return entry.path().string();  // 返回完整路径
-                }
-            }
-            return std::nullopt;
-        };
-
-        std::optional<std::string> opt_existing = find_index_by_prefix(index_dir, index_prefix);
+        std::optional<std::string> opt_existing = vlsm::utils::find_index_by_prefix(index_dir, index_prefix);
 
         if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
             const std::string& index_file = *opt_existing;

@@ -44,10 +44,10 @@ cmake_force:
 SHELL = /bin/sh
 
 # The CMake executable.
-CMAKE_COMMAND = /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake
+CMAKE_COMMAND = /opt/cmake-3.26.4-linux-x86_64/bin/cmake
 
 # The command to remove a file.
-RM = /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E rm -f
+RM = /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E rm -f
 
 # Escaping for special characters.
 EQUALS = =

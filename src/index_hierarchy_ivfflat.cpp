@@ -447,8 +447,8 @@ void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_pa
     const float* centers = reinterpret_cast<const float*>(raw_centers);
 
     size_t nlist2 = static_cast<size_t>(std::sqrt(nlist));
-    faiss::IndexFlatL2 quantizer2(dim);
-    IndexIVFFlatSorted2 index2(&quantizer2, dim, nlist2);
+    auto quantizer2 = std::make_unique<faiss::IndexFlatL2>(dim);
+    IndexIVFFlatSorted2 index2(std::move(quantizer2), dim, nlist2);
     index2.train(nlist, centers);
     index2.add(nlist, centers);
     index2.compute_lambda_by_par(n_x, x, n_q_2, n_c_2, N_2, quantile_2);
@@ -458,7 +458,7 @@ void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_pa
     this->root.reset(rootNode);
 
     /**************** 4. 构造第二层大簇节点 ****************/
-    const float* big_centers = reinterpret_cast<const float*>(quantizer2.get_xb());
+    const float* big_centers = reinterpret_cast<const float*>(quantizer2->get_xb());
 #pragma omp parallel for schedule(dynamic)
     for (int64_t list_no = 0; list_no < static_cast<int64_t>(nlist2); ++list_no) {
         const size_t list_size = index2.invlists->list_size(static_cast<size_t>(list_no));
@@ -597,8 +597,8 @@ void IndexHierarchyIVFFlat::buildIndex(size_t nlist, int height, int n_x, const 
         size_t childN  = lvlCnt[h + 1];
 
         // 4.1 对当前层中心做 IVF
-        faiss::IndexFlatL2 quantizer(dim);
-        vlsm::IndexIVFFlatSorted2 index(&quantizer, dim, parentN);
+        auto quantizer = std::make_unique<faiss::IndexFlatL2>(dim);
+        vlsm::IndexIVFFlatSorted2 index(std::move(quantizer), dim, parentN);
         std::vector<float> centers(childN * dim);
         for (size_t i = 0; i < childN; ++i)
             std::memcpy(centers.data() + i * dim,
@@ -610,7 +610,7 @@ void IndexHierarchyIVFFlat::buildIndex(size_t nlist, int height, int n_x, const 
         // 4.2 build parent nodes
         std::vector<std::unique_ptr<vlsm::IVFNode>> parentNodes;
         parentNodes.reserve(parentN);
-        const float* parentCenters = reinterpret_cast<const float*>(quantizer.get_xb());
+        const float* parentCenters = reinterpret_cast<const float*>(quantizer->get_xb());
         for (size_t p = 0; p < parentN; ++p) {
             size_t sz = index.invlists->list_size(p);
             std::vector<float> pc(parentCenters + p * dim,

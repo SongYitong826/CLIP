@@ -4,16 +4,16 @@ events:
   -
     kind: "message-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineSystem.cmake:204 (message)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineSystem.cmake:204 (message)"
       - "CMakeLists.txt:2 (project)"
     message: |
       The system is: Linux - 6.8.0-83-generic - x86_64
   -
     kind: "message-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCXXCompiler.cmake:126 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCXXCompiler.cmake:126 (CMAKE_DETERMINE_COMPILER_ID)"
       - "CMakeLists.txt:2 (project)"
     message: |
       Compiling the CXX compiler identification source file "CMakeCXXCompilerId.cpp" succeeded.
@@ -33,14 +33,14 @@ events:
   -
     kind: "try_compile-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "CMakeLists.txt:2 (project)"
     checks:
       - "Detecting CXX compiler ABI info"
     directories:
-      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-wmb4lM"
-      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-wmb4lM"
+      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-NVvUgJ"
+      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-NVvUgJ"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -49,12 +49,12 @@ events:
       variable: "CMAKE_CXX_ABI_COMPILED"
       cached: true
       stdout: |
-        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-wmb4lM
+        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-NVvUgJ
         
-        Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_05e6a/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_05e6a.dir/build.make CMakeFiles/cmTC_05e6a.dir/build
-        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-wmb4lM'
-        Building CXX object CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o
-        /usr/bin/c++   -v -o CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o -c /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp
+        Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_06d38/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_06d38.dir/build.make CMakeFiles/cmTC_06d38.dir/build
+        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-NVvUgJ'
+        Building CXX object CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o
+        /usr/bin/c++   -v -o CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o -c /opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp
         Using built-in specs.
         COLLECT_GCC=/usr/bin/c++
         OFFLOAD_TARGET_NAMES=nvptx-none:amdgcn-amdhsa
@@ -64,8 +64,8 @@ events:
         Thread model: posix
         Supported LTO compression algorithms: zlib zstd
         gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.2) 
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_05e6a.dir/'
-         /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_05e6a.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/cchstyb4.s
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_06d38.dir/'
+         /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE /opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_06d38.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/ccdJXy7G.s
         GNU C++17 (Ubuntu 12.3.0-1ubuntu1~22.04.2) version 12.3.0 (x86_64-linux-gnu)
         	compiled by GNU C version 12.3.0, GMP version 6.2.1, MPFR version 4.1.0, MPC version 1.2.1, isl version isl-0.24-GMP
         
@@ -89,15 +89,15 @@ events:
         
         GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
         Compiler executable checksum: 0d370165627a7e26039599c56dc32a7a
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_05e6a.dir/'
-         as -v --64 -o CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o /tmp/cchstyb4.s
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_06d38.dir/'
+         as -v --64 -o CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o /tmp/ccdJXy7G.s
         GNU assembler version 2.38 (x86_64-linux-gnu) using BFD version (GNU Binutils for Ubuntu) 2.38
         COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/
         LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.'
-        Linking CXX executable cmTC_05e6a
-        /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_05e6a.dir/link.txt --verbose=1
-        /usr/bin/c++  -v CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o -o cmTC_05e6a 
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.'
+        Linking CXX executable cmTC_06d38
+        /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_06d38.dir/link.txt --verbose=1
+        /usr/bin/c++  -v CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o -o cmTC_06d38 
         Using built-in specs.
         COLLECT_GCC=/usr/bin/c++
         COLLECT_LTO_WRAPPER=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper
@@ -110,17 +110,17 @@ events:
         gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.2) 
         COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/
         LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/
-        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_05e6a' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_05e6a.'
-         /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/cc6sygSL.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_05e6a /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o -lstdc++ -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o
-        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_05e6a' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_05e6a.'
-        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-wmb4lM'
+        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_06d38' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_06d38.'
+         /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/cciONzXk.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_06d38 /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o -lstdc++ -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o
+        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_06d38' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_06d38.'
+        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-NVvUgJ'
         
       exitCode: 0
   -
     kind: "message-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerABI.cmake:127 (message)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerABI.cmake:127 (message)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "CMakeLists.txt:2 (project)"
     message: |
       Parsed CXX implicit include dir info: rv=done
@@ -147,18 +147,18 @@ events:
   -
     kind: "message-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerABI.cmake:152 (message)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeDetermineCompilerABI.cmake:152 (message)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
       - "CMakeLists.txt:2 (project)"
     message: |
       Parsed CXX implicit link information:
         link line regex: [^( *|.*[/\\])(ld|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
-        ignore line: [Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-wmb4lM]
+        ignore line: [Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-NVvUgJ]
         ignore line: []
-        ignore line: [Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_05e6a/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_05e6a.dir/build.make CMakeFiles/cmTC_05e6a.dir/build]
-        ignore line: [gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-wmb4lM']
-        ignore line: [Building CXX object CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o]
-        ignore line: [/usr/bin/c++   -v -o CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o -c /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp]
+        ignore line: [Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_06d38/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_06d38.dir/build.make CMakeFiles/cmTC_06d38.dir/build]
+        ignore line: [gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-NVvUgJ']
+        ignore line: [Building CXX object CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o]
+        ignore line: [/usr/bin/c++   -v -o CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o -c /opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=/usr/bin/c++]
         ignore line: [OFFLOAD_TARGET_NAMES=nvptx-none:amdgcn-amdhsa]
@@ -168,8 +168,8 @@ events:
         ignore line: [Thread model: posix]
         ignore line: [Supported LTO compression algorithms: zlib zstd]
         ignore line: [gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.2) ]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_05e6a.dir/']
-        ignore line: [ /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_05e6a.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/cchstyb4.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_06d38.dir/']
+        ignore line: [ /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE /opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_06d38.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/ccdJXy7G.s]
         ignore line: [GNU C++17 (Ubuntu 12.3.0-1ubuntu1~22.04.2) version 12.3.0 (x86_64-linux-gnu)]
         ignore line: [	compiled by GNU C version 12.3.0  GMP version 6.2.1  MPFR version 4.1.0  MPC version 1.2.1  isl version isl-0.24-GMP]
         ignore line: []
@@ -193,15 +193,15 @@ events:
         ignore line: []
         ignore line: [GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072]
         ignore line: [Compiler executable checksum: 0d370165627a7e26039599c56dc32a7a]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_05e6a.dir/']
-        ignore line: [ as -v --64 -o CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o /tmp/cchstyb4.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_06d38.dir/']
+        ignore line: [ as -v --64 -o CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o /tmp/ccdJXy7G.s]
         ignore line: [GNU assembler version 2.38 (x86_64-linux-gnu) using BFD version (GNU Binutils for Ubuntu) 2.38]
         ignore line: [COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/]
         ignore line: [LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.']
-        ignore line: [Linking CXX executable cmTC_05e6a]
-        ignore line: [/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_05e6a.dir/link.txt --verbose=1]
-        ignore line: [/usr/bin/c++  -v CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o -o cmTC_05e6a ]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o' '-c' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.']
+        ignore line: [Linking CXX executable cmTC_06d38]
+        ignore line: [/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_06d38.dir/link.txt --verbose=1]
+        ignore line: [/usr/bin/c++  -v CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o -o cmTC_06d38 ]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=/usr/bin/c++]
         ignore line: [COLLECT_LTO_WRAPPER=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper]
@@ -214,13 +214,13 @@ events:
         ignore line: [gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.2) ]
         ignore line: [COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/]
         ignore line: [LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_05e6a' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_05e6a.']
-        link line: [ /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/cc6sygSL.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_05e6a /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o -lstdc++ -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_06d38' '-shared-libgcc' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_06d38.']
+        link line: [ /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/cciONzXk.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_06d38 /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o -lstdc++ -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o]
           arg [/usr/lib/gcc/x86_64-linux-gnu/12/collect2] ==> ignore
           arg [-plugin] ==> ignore
           arg [/usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so] ==> ignore
           arg [-plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper] ==> ignore
-          arg [-plugin-opt=-fresolution=/tmp/cc6sygSL.res] ==> ignore
+          arg [-plugin-opt=-fresolution=/tmp/cciONzXk.res] ==> ignore
           arg [-plugin-opt=-pass-through=-lgcc_s] ==> ignore
           arg [-plugin-opt=-pass-through=-lgcc] ==> ignore
           arg [-plugin-opt=-pass-through=-lc] ==> ignore
@@ -238,7 +238,7 @@ events:
           arg [-znow] ==> ignore
           arg [-zrelro] ==> ignore
           arg [-o] ==> ignore
-          arg [cmTC_05e6a] ==> ignore
+          arg [cmTC_06d38] ==> ignore
           arg [/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o] ==> obj [/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o]
           arg [/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o] ==> obj [/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o]
           arg [/usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o] ==> obj [/usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o]
@@ -250,7 +250,7 @@ events:
           arg [-L/usr/lib/x86_64-linux-gnu] ==> dir [/usr/lib/x86_64-linux-gnu]
           arg [-L/usr/lib/../lib] ==> dir [/usr/lib/../lib]
           arg [-L/usr/lib/gcc/x86_64-linux-gnu/12/../../..] ==> dir [/usr/lib/gcc/x86_64-linux-gnu/12/../../..]
-          arg [CMakeFiles/cmTC_05e6a.dir/CMakeCXXCompilerABI.cpp.o] ==> ignore
+          arg [CMakeFiles/cmTC_06d38.dir/CMakeCXXCompilerABI.cpp.o] ==> ignore
           arg [-lstdc++] ==> lib [stdc++]
           arg [-lm] ==> lib [m]
           arg [-lgcc_s] ==> lib [gcc_s]
@@ -280,13 +280,13 @@ events:
   -
     kind: "try_compile-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:219 (try_compile)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:483 (_OPENMP_GET_FLAGS)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:219 (try_compile)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:483 (_OPENMP_GET_FLAGS)"
       - "CMakeLists.txt:25 (find_package)"
     description: "Detecting CXX OpenMP compiler info"
     directories:
-      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4"
-      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4"
+      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc"
+      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc"
     cmakeVariables:
       CMAKE_CXX_FLAGS: " -Ofast -march=native -mtune=native -DNDEBUG "
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -295,12 +295,12 @@ events:
       variable: "OpenMP_COMPILE_RESULT_CXX_fopenmp"
       cached: true
       stdout: |
-        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4
+        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc
         
-        Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_96dc3/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_96dc3.dir/build.make CMakeFiles/cmTC_96dc3.dir/build
-        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4'
-        Building CXX object CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o
-        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v -std=gnu++17 -o CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4/OpenMPTryFlag.cpp
+        Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_46cfb/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_46cfb.dir/build.make CMakeFiles/cmTC_46cfb.dir/build
+        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc'
+        Building CXX object CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o
+        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v -std=gnu++17 -o CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc/OpenMPTryFlag.cpp
         Using built-in specs.
         COLLECT_GCC=/usr/bin/c++
         OFFLOAD_TARGET_NAMES=nvptx-none:amdgcn-amdhsa
@@ -310,8 +310,8 @@ events:
         Thread model: posix
         Supported LTO compression algorithms: zlib zstd
         gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.2) 
-        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_96dc3.dir/'
-         /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE -D_REENTRANT -D NDEBUG /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4/OpenMPTryFlag.cpp -march=sapphirerapids -mmmx -mpopcnt -msse -msse2 -msse3 -mssse3 -msse4.1 -msse4.2 -mavx -mavx2 -mno-sse4a -mno-fma4 -mno-xop -mfma -mavx512f -mbmi -mbmi2 -maes -mpclmul -mavx512vl -mavx512bw -mavx512dq -mavx512cd -mno-avx512er -mno-avx512pf -mavx512vbmi -mavx512ifma -mno-avx5124vnniw -mno-avx5124fmaps -mavx512vpopcntdq -mavx512vbmi2 -mgfni -mvpclmulqdq -mavx512vnni -mavx512bitalg -mavx512bf16 -mno-avx512vp2intersect -mno-3dnow -madx -mabm -mcldemote -mclflushopt -mclwb -mno-clzero -mcx16 -menqcmd -mf16c -mfsgsbase -mfxsr -mno-hle -msahf -mno-lwp -mlzcnt -mmovbe -mmovdir64b -mmovdiri -mno-mwaitx -mpconfig -mpku -mno-prefetchwt1 -mprfchw -mptwrite -mrdpid -mrdrnd -mrdseed -mno-rtm -mserialize -msgx -msha -mshstk -mno-tbm -mtsxldtrk -mvaes -mwaitpkg -mwbnoinvd -mxsave -mxsavec -mxsaveopt -mxsaves -mamx-tile -mamx-int8 -mamx-bf16 -muintr -mno-hreset -mno-kl -mno-widekl -mavxvnni -mavx512fp16 --param l1-cache-size=48 --param l1-cache-line-size=64 --param l2-cache-size=99840 -mtune=sapphirerapids -quiet -dumpdir CMakeFiles/cmTC_96dc3.dir/ -dumpbase OpenMPTryFlag.cpp.cpp -dumpbase-ext .cpp -Ofast -std=gnu++17 -version -fopenmp -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/cc0VgBZo.s
+        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_46cfb.dir/'
+         /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE -D_REENTRANT -D NDEBUG /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc/OpenMPTryFlag.cpp -march=sapphirerapids -mmmx -mpopcnt -msse -msse2 -msse3 -mssse3 -msse4.1 -msse4.2 -mavx -mavx2 -mno-sse4a -mno-fma4 -mno-xop -mfma -mavx512f -mbmi -mbmi2 -maes -mpclmul -mavx512vl -mavx512bw -mavx512dq -mavx512cd -mno-avx512er -mno-avx512pf -mavx512vbmi -mavx512ifma -mno-avx5124vnniw -mno-avx5124fmaps -mavx512vpopcntdq -mavx512vbmi2 -mgfni -mvpclmulqdq -mavx512vnni -mavx512bitalg -mavx512bf16 -mno-avx512vp2intersect -mno-3dnow -madx -mabm -mcldemote -mclflushopt -mclwb -mno-clzero -mcx16 -menqcmd -mf16c -mfsgsbase -mfxsr -mno-hle -msahf -mno-lwp -mlzcnt -mmovbe -mmovdir64b -mmovdiri -mno-mwaitx -mpconfig -mpku -mno-prefetchwt1 -mprfchw -mptwrite -mrdpid -mrdrnd -mrdseed -mno-rtm -mserialize -msgx -msha -mshstk -mno-tbm -mtsxldtrk -mvaes -mwaitpkg -mwbnoinvd -mxsave -mxsavec -mxsaveopt -mxsaves -mamx-tile -mamx-int8 -mamx-bf16 -muintr -mno-hreset -mno-kl -mno-widekl -mavxvnni -mavx512fp16 --param l1-cache-size=48 --param l1-cache-line-size=64 --param l2-cache-size=99840 -mtune=sapphirerapids -quiet -dumpdir CMakeFiles/cmTC_46cfb.dir/ -dumpbase OpenMPTryFlag.cpp.cpp -dumpbase-ext .cpp -Ofast -std=gnu++17 -version -fopenmp -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/cct10QPB.s
         GNU C++17 (Ubuntu 12.3.0-1ubuntu1~22.04.2) version 12.3.0 (x86_64-linux-gnu)
         	compiled by GNU C version 12.3.0, GMP version 6.2.1, MPFR version 4.1.0, MPC version 1.2.1, isl version isl-0.24-GMP
         
@@ -335,15 +335,15 @@ events:
         
         GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
         Compiler executable checksum: 0d370165627a7e26039599c56dc32a7a
-        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_96dc3.dir/'
-         as -v --64 -o CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o /tmp/cc0VgBZo.s
+        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_46cfb.dir/'
+         as -v --64 -o CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o /tmp/cct10QPB.s
         GNU assembler version 2.38 (x86_64-linux-gnu) using BFD version (GNU Binutils for Ubuntu) 2.38
         COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/
         LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/
-        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.'
-        Linking CXX executable cmTC_96dc3
-        /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_96dc3.dir/link.txt --verbose=1
-        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o -o cmTC_96dc3  -v 
+        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.'
+        Linking CXX executable cmTC_46cfb
+        /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_46cfb.dir/link.txt --verbose=1
+        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o -o cmTC_46cfb  -v 
         Using built-in specs.
         COLLECT_GCC=/usr/bin/c++
         COLLECT_LTO_WRAPPER=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper
@@ -357,27 +357,27 @@ events:
         COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/
         LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/
         Reading specs from /usr/lib/gcc/x86_64-linux-gnu/12/libgomp.spec
-        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-o' 'cmTC_96dc3' '-v' '-shared-libgcc' '-pthread' '-dumpdir' 'cmTC_96dc3.'
-         /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/ccJ8BOq7.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_96dc3 /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o -lstdc++ -lm -lgomp -lgcc_s -lgcc -lpthread -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtfastmath.o /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadend.o
-        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-o' 'cmTC_96dc3' '-v' '-shared-libgcc' '-pthread' '-dumpdir' 'cmTC_96dc3.'
-        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4'
+        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-o' 'cmTC_46cfb' '-v' '-shared-libgcc' '-pthread' '-dumpdir' 'cmTC_46cfb.'
+         /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/ccdfHYtM.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_46cfb /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o -lstdc++ -lm -lgomp -lgcc_s -lgcc -lpthread -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtfastmath.o /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadend.o
+        COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-o' 'cmTC_46cfb' '-v' '-shared-libgcc' '-pthread' '-dumpdir' 'cmTC_46cfb.'
+        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc'
         
       exitCode: 0
   -
     kind: "message-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:262 (message)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:483 (_OPENMP_GET_FLAGS)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:262 (message)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:483 (_OPENMP_GET_FLAGS)"
       - "CMakeLists.txt:25 (find_package)"
     message: |
       Parsed CXX OpenMP implicit link information from above output:
         link line regex: [^( *|.*[/\\])(ld|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
-        ignore line: [Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4]
+        ignore line: [Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc]
         ignore line: []
-        ignore line: [Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_96dc3/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_96dc3.dir/build.make CMakeFiles/cmTC_96dc3.dir/build]
-        ignore line: [gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4']
-        ignore line: [Building CXX object CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o]
-        ignore line: [/usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v -std=gnu++17 -o CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4/OpenMPTryFlag.cpp]
+        ignore line: [Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_46cfb/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_46cfb.dir/build.make CMakeFiles/cmTC_46cfb.dir/build]
+        ignore line: [gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc']
+        ignore line: [Building CXX object CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o]
+        ignore line: [/usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v -std=gnu++17 -o CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc/OpenMPTryFlag.cpp]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=/usr/bin/c++]
         ignore line: [OFFLOAD_TARGET_NAMES=nvptx-none:amdgcn-amdhsa]
@@ -387,8 +387,8 @@ events:
         ignore line: [Thread model: posix]
         ignore line: [Supported LTO compression algorithms: zlib zstd]
         ignore line: [gcc version 12.3.0 (Ubuntu 12.3.0-1ubuntu1~22.04.2) ]
-        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_96dc3.dir/']
-        ignore line: [ /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE -D_REENTRANT -D NDEBUG /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1AEti4/OpenMPTryFlag.cpp -march=sapphirerapids -mmmx -mpopcnt -msse -msse2 -msse3 -mssse3 -msse4.1 -msse4.2 -mavx -mavx2 -mno-sse4a -mno-fma4 -mno-xop -mfma -mavx512f -mbmi -mbmi2 -maes -mpclmul -mavx512vl -mavx512bw -mavx512dq -mavx512cd -mno-avx512er -mno-avx512pf -mavx512vbmi -mavx512ifma -mno-avx5124vnniw -mno-avx5124fmaps -mavx512vpopcntdq -mavx512vbmi2 -mgfni -mvpclmulqdq -mavx512vnni -mavx512bitalg -mavx512bf16 -mno-avx512vp2intersect -mno-3dnow -madx -mabm -mcldemote -mclflushopt -mclwb -mno-clzero -mcx16 -menqcmd -mf16c -mfsgsbase -mfxsr -mno-hle -msahf -mno-lwp -mlzcnt -mmovbe -mmovdir64b -mmovdiri -mno-mwaitx -mpconfig -mpku -mno-prefetchwt1 -mprfchw -mptwrite -mrdpid -mrdrnd -mrdseed -mno-rtm -mserialize -msgx -msha -mshstk -mno-tbm -mtsxldtrk -mvaes -mwaitpkg -mwbnoinvd -mxsave -mxsavec -mxsaveopt -mxsaves -mamx-tile -mamx-int8 -mamx-bf16 -muintr -mno-hreset -mno-kl -mno-widekl -mavxvnni -mavx512fp16 --param l1-cache-size=48 --param l1-cache-line-size=64 --param l2-cache-size=99840 -mtune=sapphirerapids -quiet -dumpdir CMakeFiles/cmTC_96dc3.dir/ -dumpbase OpenMPTryFlag.cpp.cpp -dumpbase-ext .cpp -Ofast -std=gnu++17 -version -fopenmp -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/cc0VgBZo.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_46cfb.dir/']
+        ignore line: [ /usr/lib/gcc/x86_64-linux-gnu/12/cc1plus -quiet -v -imultiarch x86_64-linux-gnu -D_GNU_SOURCE -D_REENTRANT -D NDEBUG /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-JYHaFc/OpenMPTryFlag.cpp -march=sapphirerapids -mmmx -mpopcnt -msse -msse2 -msse3 -mssse3 -msse4.1 -msse4.2 -mavx -mavx2 -mno-sse4a -mno-fma4 -mno-xop -mfma -mavx512f -mbmi -mbmi2 -maes -mpclmul -mavx512vl -mavx512bw -mavx512dq -mavx512cd -mno-avx512er -mno-avx512pf -mavx512vbmi -mavx512ifma -mno-avx5124vnniw -mno-avx5124fmaps -mavx512vpopcntdq -mavx512vbmi2 -mgfni -mvpclmulqdq -mavx512vnni -mavx512bitalg -mavx512bf16 -mno-avx512vp2intersect -mno-3dnow -madx -mabm -mcldemote -mclflushopt -mclwb -mno-clzero -mcx16 -menqcmd -mf16c -mfsgsbase -mfxsr -mno-hle -msahf -mno-lwp -mlzcnt -mmovbe -mmovdir64b -mmovdiri -mno-mwaitx -mpconfig -mpku -mno-prefetchwt1 -mprfchw -mptwrite -mrdpid -mrdrnd -mrdseed -mno-rtm -mserialize -msgx -msha -mshstk -mno-tbm -mtsxldtrk -mvaes -mwaitpkg -mwbnoinvd -mxsave -mxsavec -mxsaveopt -mxsaves -mamx-tile -mamx-int8 -mamx-bf16 -muintr -mno-hreset -mno-kl -mno-widekl -mavxvnni -mavx512fp16 --param l1-cache-size=48 --param l1-cache-line-size=64 --param l2-cache-size=99840 -mtune=sapphirerapids -quiet -dumpdir CMakeFiles/cmTC_46cfb.dir/ -dumpbase OpenMPTryFlag.cpp.cpp -dumpbase-ext .cpp -Ofast -std=gnu++17 -version -fopenmp -fasynchronous-unwind-tables -fstack-protector-strong -Wformat -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/cct10QPB.s]
         ignore line: [GNU C++17 (Ubuntu 12.3.0-1ubuntu1~22.04.2) version 12.3.0 (x86_64-linux-gnu)]
         ignore line: [	compiled by GNU C version 12.3.0  GMP version 6.2.1  MPFR version 4.1.0  MPC version 1.2.1  isl version isl-0.24-GMP]
         ignore line: []
@@ -412,15 +412,15 @@ events:
         ignore line: []
         ignore line: [GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072]
         ignore line: [Compiler executable checksum: 0d370165627a7e26039599c56dc32a7a]
-        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_96dc3.dir/']
-        ignore line: [ as -v --64 -o CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o /tmp/cc0VgBZo.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_46cfb.dir/']
+        ignore line: [ as -v --64 -o CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o /tmp/cct10QPB.s]
         ignore line: [GNU assembler version 2.38 (x86_64-linux-gnu) using BFD version (GNU Binutils for Ubuntu) 2.38]
         ignore line: [COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/]
         ignore line: [LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/]
-        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.']
-        ignore line: [Linking CXX executable cmTC_96dc3]
-        ignore line: [/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_96dc3.dir/link.txt --verbose=1]
-        ignore line: [/usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o -o cmTC_96dc3  -v ]
+        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-std=gnu++17' '-o' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o' '-c' '-shared-libgcc' '-pthread' '-dumpdir' 'CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.']
+        ignore line: [Linking CXX executable cmTC_46cfb]
+        ignore line: [/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_46cfb.dir/link.txt --verbose=1]
+        ignore line: [/usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -v CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o -o cmTC_46cfb  -v ]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=/usr/bin/c++]
         ignore line: [COLLECT_LTO_WRAPPER=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper]
@@ -434,13 +434,13 @@ events:
         ignore line: [COMPILER_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/]
         ignore line: [LIBRARY_PATH=/usr/lib/gcc/x86_64-linux-gnu/12/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib/:/lib/x86_64-linux-gnu/:/lib/../lib/:/usr/lib/x86_64-linux-gnu/:/usr/lib/../lib/:/usr/lib/gcc/x86_64-linux-gnu/12/../../../:/lib/:/usr/lib/]
         ignore line: [Reading specs from /usr/lib/gcc/x86_64-linux-gnu/12/libgomp.spec]
-        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-o' 'cmTC_96dc3' '-v' '-shared-libgcc' '-pthread' '-dumpdir' 'cmTC_96dc3.']
-        link line: [ /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/ccJ8BOq7.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_96dc3 /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o -lstdc++ -lm -lgomp -lgcc_s -lgcc -lpthread -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtfastmath.o /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadend.o]
+        ignore line: [COLLECT_GCC_OPTIONS='-Ofast' '-march=native' '-mtune=native' '-D' 'NDEBUG' '-fopenmp' '-v' '-o' 'cmTC_46cfb' '-v' '-shared-libgcc' '-pthread' '-dumpdir' 'cmTC_46cfb.']
+        link line: [ /usr/lib/gcc/x86_64-linux-gnu/12/collect2 -plugin /usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so -plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper -plugin-opt=-fresolution=/tmp/ccdfHYtM.res -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-lc -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc --build-id --eh-frame-hdr -m elf_x86_64 --hash-style=gnu --as-needed -dynamic-linker /lib64/ld-linux-x86-64.so.2 -pie -z now -z relro -o cmTC_46cfb /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/12/crtbeginS.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/12 -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/usr/lib/gcc/x86_64-linux-gnu/12/../../.. CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o -lstdc++ -lm -lgomp -lgcc_s -lgcc -lpthread -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/12/crtfastmath.o /usr/lib/gcc/x86_64-linux-gnu/12/crtendS.o /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/crtn.o /usr/lib/gcc/x86_64-linux-gnu/12/crtoffloadend.o]
           arg [/usr/lib/gcc/x86_64-linux-gnu/12/collect2] ==> ignore
           arg [-plugin] ==> ignore
           arg [/usr/lib/gcc/x86_64-linux-gnu/12/liblto_plugin.so] ==> ignore
           arg [-plugin-opt=/usr/lib/gcc/x86_64-linux-gnu/12/lto-wrapper] ==> ignore
-          arg [-plugin-opt=-fresolution=/tmp/ccJ8BOq7.res] ==> ignore
+          arg [-plugin-opt=-fresolution=/tmp/ccdfHYtM.res] ==> ignore
           arg [-plugin-opt=-pass-through=-lgcc_s] ==> ignore
           arg [-plugin-opt=-pass-through=-lgcc] ==> ignore
           arg [-plugin-opt=-pass-through=-lpthread] ==> ignore
@@ -459,7 +459,7 @@ events:
           arg [-znow] ==> ignore
           arg [-zrelro] ==> ignore
           arg [-o] ==> ignore
-          arg [cmTC_96dc3] ==> ignore
+          arg [cmTC_46cfb] ==> ignore
           arg [-L/usr/lib/gcc/x86_64-linux-gnu/12] ==> dir [/usr/lib/gcc/x86_64-linux-gnu/12]
           arg [-L/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu] ==> dir [/usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu]
           arg [-L/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib] ==> dir [/usr/lib/gcc/x86_64-linux-gnu/12/../../../../lib]
@@ -468,7 +468,7 @@ events:
           arg [-L/usr/lib/x86_64-linux-gnu] ==> dir [/usr/lib/x86_64-linux-gnu]
           arg [-L/usr/lib/../lib] ==> dir [/usr/lib/../lib]
           arg [-L/usr/lib/gcc/x86_64-linux-gnu/12/../../..] ==> dir [/usr/lib/gcc/x86_64-linux-gnu/12/../../..]
-          arg [CMakeFiles/cmTC_96dc3.dir/OpenMPTryFlag.cpp.o] ==> ignore
+          arg [CMakeFiles/cmTC_46cfb.dir/OpenMPTryFlag.cpp.o] ==> ignore
           arg [-lstdc++] ==> lib [stdc++]
           arg [-lm] ==> lib [m]
           arg [-lgomp] ==> lib [gomp]
@@ -495,13 +495,13 @@ events:
   -
     kind: "try_compile-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:419 (try_compile)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:557 (_OPENMP_GET_SPEC_DATE)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:419 (try_compile)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindOpenMP.cmake:557 (_OPENMP_GET_SPEC_DATE)"
       - "CMakeLists.txt:25 (find_package)"
     description: "Detecting CXX OpenMP version"
     directories:
-      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-6g3fva"
-      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-6g3fva"
+      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-qzzw8O"
+      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-qzzw8O"
     cmakeVariables:
       CMAKE_CXX_FLAGS: " -Ofast -march=native -mtune=native -DNDEBUG "
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -510,30 +510,30 @@ events:
       variable: "OpenMP_SPECTEST_CXX_"
       cached: true
       stdout: |
-        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-6g3fva
+        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-qzzw8O
         
-        Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_b5822/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_b5822.dir/build.make CMakeFiles/cmTC_b5822.dir/build
-        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-6g3fva'
-        Building CXX object CMakeFiles/cmTC_b5822.dir/OpenMPCheckVersion.cpp.o
-        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -std=gnu++17 -o CMakeFiles/cmTC_b5822.dir/OpenMPCheckVersion.cpp.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-6g3fva/OpenMPCheckVersion.cpp
-        Linking CXX executable cmTC_b5822
-        /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_b5822.dir/link.txt --verbose=1
-        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp CMakeFiles/cmTC_b5822.dir/OpenMPCheckVersion.cpp.o -o cmTC_b5822 
-        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-6g3fva'
+        Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_a40a2/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_a40a2.dir/build.make CMakeFiles/cmTC_a40a2.dir/build
+        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-qzzw8O'
+        Building CXX object CMakeFiles/cmTC_a40a2.dir/OpenMPCheckVersion.cpp.o
+        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp -std=gnu++17 -o CMakeFiles/cmTC_a40a2.dir/OpenMPCheckVersion.cpp.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-qzzw8O/OpenMPCheckVersion.cpp
+        Linking CXX executable cmTC_a40a2
+        /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_a40a2.dir/link.txt --verbose=1
+        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -fopenmp CMakeFiles/cmTC_a40a2.dir/OpenMPCheckVersion.cpp.o -o cmTC_a40a2 
+        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-qzzw8O'
         
       exitCode: 0
   -
     kind: "try_compile-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckFunctionExists.cmake:91 (try_compile)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:367 (check_function_exists)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:411 (check_blas_libraries)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckFunctionExists.cmake:91 (try_compile)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:367 (check_function_exists)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:411 (check_blas_libraries)"
       - "vendor/faiss/faiss/CMakeLists.txt:396 (find_package)"
     checks:
       - "Looking for sgemm_"
     directories:
-      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eRyPZR"
-      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eRyPZR"
+      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-OAXRr9"
+      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-OAXRr9"
     cmakeVariables:
       CMAKE_CXX_FLAGS: " -Ofast -march=native -mtune=native -DNDEBUG "
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -543,37 +543,37 @@ events:
       variable: "BLAS_WORKS"
       cached: true
       stdout: |
-        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eRyPZR
+        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-OAXRr9
         
-        Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_052e0/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_052e0.dir/build.make CMakeFiles/cmTC_052e0.dir/build
-        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eRyPZR'
-        Building CXX object CMakeFiles/cmTC_052e0.dir/CheckFunctionExists.cxx.o
-        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ -std=gnu++17 -o CMakeFiles/cmTC_052e0.dir/CheckFunctionExists.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eRyPZR/CheckFunctionExists.cxx
-        Linking CXX executable cmTC_052e0
-        /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_052e0.dir/link.txt --verbose=1
-        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ CMakeFiles/cmTC_052e0.dir/CheckFunctionExists.cxx.o -o cmTC_052e0 
-        /usr/bin/ld: CMakeFiles/cmTC_052e0.dir/CheckFunctionExists.cxx.o: in function `main':
+        Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_cd7f0/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_cd7f0.dir/build.make CMakeFiles/cmTC_cd7f0.dir/build
+        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-OAXRr9'
+        Building CXX object CMakeFiles/cmTC_cd7f0.dir/CheckFunctionExists.cxx.o
+        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ -std=gnu++17 -o CMakeFiles/cmTC_cd7f0.dir/CheckFunctionExists.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-OAXRr9/CheckFunctionExists.cxx
+        Linking CXX executable cmTC_cd7f0
+        /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_cd7f0.dir/link.txt --verbose=1
+        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ CMakeFiles/cmTC_cd7f0.dir/CheckFunctionExists.cxx.o -o cmTC_cd7f0 
+        /usr/bin/ld: CMakeFiles/cmTC_cd7f0.dir/CheckFunctionExists.cxx.o: in function `main':
         CheckFunctionExists.cxx:(.text.startup+0x10): undefined reference to `sgemm_'
         collect2: error: ld returned 1 exit status
-        gmake[1]: *** [CMakeFiles/cmTC_052e0.dir/build.make:99: cmTC_052e0] Error 1
-        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eRyPZR'
-        gmake: *** [Makefile:127: cmTC_052e0/fast] Error 2
+        gmake[1]: *** [CMakeFiles/cmTC_cd7f0.dir/build.make:99: cmTC_cd7f0] Error 1
+        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-OAXRr9'
+        gmake: *** [Makefile:127: cmTC_cd7f0/fast] Error 2
         
       exitCode: 2
   -
     kind: "try_compile-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckCXXSourceCompiles.cmake:76 (cmake_check_source_compiles)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindThreads.cmake:99 (CHECK_CXX_SOURCE_COMPILES)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindThreads.cmake:163 (_threads_check_libc)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:465 (find_package)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckCXXSourceCompiles.cmake:76 (cmake_check_source_compiles)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindThreads.cmake:99 (CHECK_CXX_SOURCE_COMPILES)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindThreads.cmake:163 (_threads_check_libc)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:465 (find_package)"
       - "vendor/faiss/faiss/CMakeLists.txt:396 (find_package)"
     checks:
       - "Performing Test CMAKE_HAVE_LIBC_PTHREAD"
     directories:
-      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1VDHGv"
-      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1VDHGv"
+      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-DQFfh7"
+      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-DQFfh7"
     cmakeVariables:
       CMAKE_CXX_FLAGS: " -Ofast -march=native -mtune=native -DNDEBUG "
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -583,30 +583,30 @@ events:
       variable: "CMAKE_HAVE_LIBC_PTHREAD"
       cached: true
       stdout: |
-        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1VDHGv
+        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-DQFfh7
         
-        Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_fbe63/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_fbe63.dir/build.make CMakeFiles/cmTC_fbe63.dir/build
-        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1VDHGv'
-        Building CXX object CMakeFiles/cmTC_fbe63.dir/src.cxx.o
-        /usr/bin/c++ -DCMAKE_HAVE_LIBC_PTHREAD  -Ofast -march=native -mtune=native -DNDEBUG   -std=gnu++17 -o CMakeFiles/cmTC_fbe63.dir/src.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1VDHGv/src.cxx
-        Linking CXX executable cmTC_fbe63
-        /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_fbe63.dir/link.txt --verbose=1
-        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG   CMakeFiles/cmTC_fbe63.dir/src.cxx.o -o cmTC_fbe63 
-        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-1VDHGv'
+        Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_296ed/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_296ed.dir/build.make CMakeFiles/cmTC_296ed.dir/build
+        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-DQFfh7'
+        Building CXX object CMakeFiles/cmTC_296ed.dir/src.cxx.o
+        /usr/bin/c++ -DCMAKE_HAVE_LIBC_PTHREAD  -Ofast -march=native -mtune=native -DNDEBUG   -std=gnu++17 -o CMakeFiles/cmTC_296ed.dir/src.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-DQFfh7/src.cxx
+        Linking CXX executable cmTC_296ed
+        /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_296ed.dir/link.txt --verbose=1
+        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG   CMakeFiles/cmTC_296ed.dir/src.cxx.o -o cmTC_296ed 
+        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-DQFfh7'
         
       exitCode: 0
   -
     kind: "try_compile-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckFunctionExists.cmake:91 (try_compile)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:367 (check_function_exists)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:661 (check_blas_libraries)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckFunctionExists.cmake:91 (try_compile)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:367 (check_function_exists)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindBLAS.cmake:661 (check_blas_libraries)"
       - "vendor/faiss/faiss/CMakeLists.txt:396 (find_package)"
     checks:
       - "Looking for sgemm_"
     directories:
-      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-uoLaBV"
-      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-uoLaBV"
+      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-FxM4yK"
+      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-FxM4yK"
     cmakeVariables:
       CMAKE_CXX_FLAGS: " -Ofast -march=native -mtune=native -DNDEBUG "
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -616,30 +616,30 @@ events:
       variable: "BLAS_mkl_intel_lp64_deps_mkl_intel_thread_deps_mkl_core_deps_iomp5_deps_WORKS"
       cached: true
       stdout: |
-        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-uoLaBV
+        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-FxM4yK
         
-        Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_2cd3a/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_2cd3a.dir/build.make CMakeFiles/cmTC_2cd3a.dir/build
-        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-uoLaBV'
-        Building CXX object CMakeFiles/cmTC_2cd3a.dir/CheckFunctionExists.cxx.o
-        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ -std=gnu++17 -o CMakeFiles/cmTC_2cd3a.dir/CheckFunctionExists.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-uoLaBV/CheckFunctionExists.cxx
-        Linking CXX executable cmTC_2cd3a
-        /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_2cd3a.dir/link.txt --verbose=1
-        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ CMakeFiles/cmTC_2cd3a.dir/CheckFunctionExists.cxx.o -o cmTC_2cd3a  /usr/lib/x86_64-linux-gnu/libmkl_intel_lp64.so /usr/lib/x86_64-linux-gnu/libmkl_intel_thread.so /usr/lib/x86_64-linux-gnu/libmkl_core.so /usr/lib/x86_64-linux-gnu/libiomp5.so -lm -ldl 
-        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-uoLaBV'
+        Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_2fe67/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_2fe67.dir/build.make CMakeFiles/cmTC_2fe67.dir/build
+        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-FxM4yK'
+        Building CXX object CMakeFiles/cmTC_2fe67.dir/CheckFunctionExists.cxx.o
+        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ -std=gnu++17 -o CMakeFiles/cmTC_2fe67.dir/CheckFunctionExists.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-FxM4yK/CheckFunctionExists.cxx
+        Linking CXX executable cmTC_2fe67
+        /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_2fe67.dir/link.txt --verbose=1
+        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=sgemm_ CMakeFiles/cmTC_2fe67.dir/CheckFunctionExists.cxx.o -o cmTC_2fe67  /usr/lib/x86_64-linux-gnu/libmkl_intel_lp64.so /usr/lib/x86_64-linux-gnu/libmkl_intel_thread.so /usr/lib/x86_64-linux-gnu/libmkl_core.so /usr/lib/x86_64-linux-gnu/libiomp5.so -lm -ldl 
+        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-FxM4yK'
         
       exitCode: 0
   -
     kind: "try_compile-v1"
     backtrace:
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckFunctionExists.cmake:91 (try_compile)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindLAPACK.cmake:220 (check_function_exists)"
-      - "cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindLAPACK.cmake:395 (check_lapack_libraries)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/CheckFunctionExists.cmake:91 (try_compile)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindLAPACK.cmake:220 (check_function_exists)"
+      - "/opt/cmake-3.26.4-linux-x86_64/share/cmake-3.26/Modules/FindLAPACK.cmake:395 (check_lapack_libraries)"
       - "vendor/faiss/faiss/CMakeLists.txt:403 (find_package)"
     checks:
       - "Looking for cheev_"
     directories:
-      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eEzWU1"
-      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eEzWU1"
+      source: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-4kdtMO"
+      binary: "/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-4kdtMO"
     cmakeVariables:
       CMAKE_CXX_FLAGS: " -Ofast -march=native -mtune=native -DNDEBUG "
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -649,16 +649,16 @@ events:
       variable: "LAPACK_WORKS"
       cached: true
       stdout: |
-        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eEzWU1
+        Change Dir: /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-4kdtMO
         
-        Run Build Command(s):/home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_31865/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_31865.dir/build.make CMakeFiles/cmTC_31865.dir/build
-        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eEzWU1'
-        Building CXX object CMakeFiles/cmTC_31865.dir/CheckFunctionExists.cxx.o
-        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=cheev_ -std=gnu++17 -o CMakeFiles/cmTC_31865.dir/CheckFunctionExists.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eEzWU1/CheckFunctionExists.cxx
-        Linking CXX executable cmTC_31865
-        /home/songyitong/LSMForVectorDB/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_31865.dir/link.txt --verbose=1
-        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=cheev_ CMakeFiles/cmTC_31865.dir/CheckFunctionExists.cxx.o -o cmTC_31865  /usr/lib/x86_64-linux-gnu/libmkl_intel_lp64.so /usr/lib/x86_64-linux-gnu/libmkl_intel_thread.so /usr/lib/x86_64-linux-gnu/libmkl_core.so /usr/lib/x86_64-linux-gnu/libiomp5.so -lm -ldl -lm -ldl 
-        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-eEzWU1'
+        Run Build Command(s):/opt/cmake-3.26.4-linux-x86_64/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_baab9/fast && /usr/bin/gmake  -f CMakeFiles/cmTC_baab9.dir/build.make CMakeFiles/cmTC_baab9.dir/build
+        gmake[1]: Entering directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-4kdtMO'
+        Building CXX object CMakeFiles/cmTC_baab9.dir/CheckFunctionExists.cxx.o
+        /usr/bin/c++   -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=cheev_ -std=gnu++17 -o CMakeFiles/cmTC_baab9.dir/CheckFunctionExists.cxx.o -c /home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-4kdtMO/CheckFunctionExists.cxx
+        Linking CXX executable cmTC_baab9
+        /opt/cmake-3.26.4-linux-x86_64/bin/cmake -E cmake_link_script CMakeFiles/cmTC_baab9.dir/link.txt --verbose=1
+        /usr/bin/c++  -Ofast -march=native -mtune=native -DNDEBUG  -DCHECK_FUNCTION_EXISTS=cheev_ CMakeFiles/cmTC_baab9.dir/CheckFunctionExists.cxx.o -o cmTC_baab9  /usr/lib/x86_64-linux-gnu/libmkl_intel_lp64.so /usr/lib/x86_64-linux-gnu/libmkl_intel_thread.so /usr/lib/x86_64-linux-gnu/libmkl_core.so /usr/lib/x86_64-linux-gnu/libiomp5.so -lm -ldl -lm -ldl 
+        gmake[1]: Leaving directory '/home/songyitong/LSMForVectorDB/release/CMakeFiles/CMakeScratch/TryCompile-4kdtMO'
         
       exitCode: 0
 ...

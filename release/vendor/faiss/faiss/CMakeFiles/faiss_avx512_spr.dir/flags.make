@@ -6,5 +6,5 @@ CXX_DEFINES = -DFINTEGER=int
 
 CXX_INCLUDES = -I/home/songyitong/LSMForVectorDB/vendor/faiss
 
-CXX_FLAGS =  -Ofast -march=native -mtune=native -DNDEBUG  -O3 -DNDEBUG -std=gnu++17 -fPIC -march=sapphirerapids -mtune=sapphirerapids -fopenmp
+CXX_FLAGS =  -Ofast -march=native -mtune=native -DNDEBUG -fopenmp -O3 -DNDEBUG -std=gnu++17 -fPIC -march=sapphirerapids -mtune=sapphirerapids -fopenmp
 
