@@ -46,7 +46,10 @@ IndexIVFFlatSorted2::IndexIVFFlatSorted2(std::unique_ptr<faiss::Index> q,
       N(5),
       lambdas(nlist),
       minDist(nlist, -1.f),
-      step(nlist, -1.f){}
+      step(nlist, -1.f)
+      {
+        this->own_fields = false;
+      }
 
 /* 重写 add 即可（把向量插进倒排表），train 直接调用算聚类中心 */
 /* 先量化→只存索引→排序索引→整块 memcpy 写, 比排序的时候直接写要快 */
@@ -412,16 +415,16 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
         // }
     }
 
-    std::cout << "lambdas (non-monotonic): " << std::endl;
-    int print_count = std::min(static_cast<size_t>(10), nlist);
-    for(faiss::idx_t l = 0; l < print_count; ++l) {
-        std::cout << "list_no: " << l << ", lambdas: ";
-        for(int i=0; i<N; i++){
-            // std::cout << std::fixed << std::setprecision(3) << non_monotonic[l][i] << ", ";
-            std::cout << std::fixed << std::setprecision(3) << lambdas[l][i] << ", ";
-        }
-        std::cout << std::endl;
-    }
+    // std::cout << "lambdas (non-monotonic): " << std::endl;
+    // int print_count = std::min(static_cast<size_t>(10), nlist);
+    // for(faiss::idx_t l = 0; l < print_count; ++l) {
+    //     std::cout << "list_no: " << l << ", lambdas: ";
+    //     for(int i=0; i<N; i++){
+    //         // std::cout << std::fixed << std::setprecision(3) << non_monotonic[l][i] << ", ";
+    //         std::cout << std::fixed << std::setprecision(3) << lambdas[l][i] << ", ";
+    //     }
+    //     std::cout << std::endl;
+    // }
 
     // std::cout << "lambdas (monotonic): " << std::endl;
     // for(faiss::idx_t l = 0; l < 20; ++l) {

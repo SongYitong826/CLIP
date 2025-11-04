@@ -7,7 +7,7 @@ dist
 cmake-build-*
 .idea
 build
-release/
+release
 .vscode
 
 # Byte-compiled / optimized / DLL files

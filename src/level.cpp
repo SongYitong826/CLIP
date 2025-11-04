@@ -120,10 +120,7 @@ void Level::get_segment_data(float* data, faiss::idx_t* data_ids) const
             throw std::runtime_error("Unknown IVF sub-class");
 
         /* 全局 id */
-        for(int i=0; i<n; i++){
-            data_ids[count] = seg->map_ids[i];
-            count++;
-        }
+        std::memcpy(data_ids + offset, seg->map_ids.data(), n * sizeof(faiss::idx_t));
         offset += n;
     }
 
@@ -140,16 +137,18 @@ void Level::search(const float* q, int k,float* distances, faiss::idx_t* labels)
 
     /* 1. 逐段搜索 */
     for (int s = 0; s < count; ++s) {    
-        std::vector<float>  dis(k, HUGE_VALF);
-        std::vector<faiss::idx_t>  idx(k, -1);
+        std::vector<float>  dis(k);
+        std::vector<faiss::idx_t>  idx(k);
 
         const auto& seg = segments[s];
 
         const auto* ivf = seg->index.get();
         if (auto* h = dynamic_cast<HIVF*>(seg->index.get())){
+            if(h->ntotal == 0) break;
             h->search(1, q, k, dis.data(), idx.data());
         }
         else if (auto* s = dynamic_cast<IVFS*>(seg->index.get())){
+            if(s->ntotal == 0) break;
             s->search(1, q, k, dis.data(), idx.data());
         }
                 

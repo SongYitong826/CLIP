@@ -1,6 +1,8 @@
 #include "index_vlsm.h"
 #include "level.h"
 #include <iostream>
+#include <algorithm>
+#include <limits>
 
 namespace vlsm {
 
@@ -8,10 +10,9 @@ using HIVF = vlsm::IndexHierarchyIVFFlat;
 using IVFS = vlsm::IndexIVFFlatSorted;
 
 void VLSMIndex::insert(const float* vec, faiss::idx_t vec_id) {
-    bool flag = buffer.add(vec, vec_id);
-    if(!flag){
+    buffer.add(vec, vec_id);
+    if(buffer.full()){
         merge();
-        buffer.add(vec, vec_id);
     }
 }
 
@@ -35,18 +36,22 @@ void VLSMIndex::merge(){
     int offset = 0;
     for(size_t l=0; l<merge_level; l++){
         vlsm::Level* cur_level = levels[l].get();
+        if(cur_level->ntotal == 0)
+            continue;
         cur_level->get_segment_data(collect_data.data() + offset * d, collect_idx.data() + offset);
         offset += cur_level->ntotal;
     }
-    std::cout << "Get Merge data!" << std::endl;
 
     /*把buffer里的数据加载到最后*/
     std::memcpy(collect_data.data() + offset * d, buffer.data.data(), buffer.count * d * sizeof(float));
     std::memcpy(collect_idx.data() + offset, buffer.map_ids.data(), buffer.count * sizeof(faiss::idx_t));
 
-    std::cout << "Get Merge dataID:" << collect_idx[0] << " to " << collect_idx[ntotal -1] << std::endl;
+    auto minmax = std::minmax_element(collect_idx.begin(), collect_idx.end());
+    std::cout << "Get Merge dataID:" << *minmax.first << " to " << *minmax.second << std::endl;
 
-    int nlist = std::sqrt(ntotal);
+    size_t nlist = std::sqrt(ntotal);
+
+    std::cout << "nlist = " << nlist << std::endl;
 
     vlsm::Level* cur_level = levels[merge_level].get();
     int seg_id = cur_level->count;
@@ -54,14 +59,14 @@ void VLSMIndex::merge(){
     std::cout << "Merge to (Level" << merge_level << ", seg" << seg_id << ")" << std::endl;
 
     std::unique_ptr<Segment> new_segment;
-    std::string ivf_path = index_dir + "/IVFFlatSorted_FromID" + std::to_string(collect_idx[0]) 
-                                            + "To" + std::to_string(collect_idx[ntotal-1])  
+    std::string ivf_path = index_dir + "/IVFFlatSorted_FromID" + std::to_string(*minmax.first) 
+                                            + "To" + std::to_string(*minmax.second)  
                                             + "_nlist" + std::to_string(nlist)
                                             + "_N" + std::to_string(N)
                                             + "_quantile" + std::to_string(quantile) + ".bin";
     if(ntotal >= 100000){
-        std::string hivf_path = index_dir + "/HIVFFlat_FromID" + std::to_string(collect_idx[0])
-                                            + "To" + std::to_string(collect_idx[ntotal-1])  
+        std::string hivf_path = index_dir + "/HIVFFlat_FromID" + std::to_string(*minmax.first)
+                                            + "To" + std::to_string(*minmax.second)  
                                             + "_nlist" + std::to_string(nlist)
                                             + "_height" + std::to_string(height) + ".bin";
         new_segment = cur_level->create_segment(seg_id, collect_idx, 
@@ -82,7 +87,6 @@ void VLSMIndex::merge(){
     if (!new_segment || !new_segment->index)
         throw std::runtime_error("add_segment: null segment");
     cur_level->add_segment(std::move(new_segment));
-    std::cout << "Add Segment to Level" << merge_level << std::endl;
     
     buffer.reset();
     for(size_t l = 0; l < merge_level; l++){
@@ -90,7 +94,13 @@ void VLSMIndex::merge(){
         cur_level->clear_segment();
     }
 
-    std::cout << "Clear buffer and Levels (if have)" << std::endl;
+    std::cout << "-------------Current VLSM-----------------" << std::endl;
+    std::cout << "Buffer has " << buffer.count << " data" << std::endl;
+    std::cout << "Level 0 has " << levels[0]->count << "(" << levels[0]->segments.size() << ")" << "segment(s)" << std::endl;
+    std::cout << "Level 1 has " << levels[1]->count << "(" << levels[1]->segments.size() << ")" << "segment(s)" << std::endl;
+    std::cout << "Level 2 has " << levels[2]->count << "(" << levels[2]->segments.size() << ")" << "segment(s)" << std::endl;
+    std::cout << "------------------------------------------" << std::endl;
+
 }
 
 size_t VLSMIndex::get_merge_level()
@@ -109,9 +119,9 @@ void VLSMIndex::set_nprobe(int nprobe1, int nprobe2){
         vlsm::Level* cur_level = levels[l].get();
         for (const auto& seg : cur_level->segments) {
             if (auto* h = dynamic_cast<HIVF*>(seg->index.get()))
-                seg->index->nprobe = nprobe2;
+                h->nprobe = nprobe2;
             else if (auto* s = dynamic_cast<IVFS*>(seg->index.get()))
-                seg->index->nprobe = nprobe1;
+                s->nprobe = nprobe1;
             else
                 throw std::runtime_error("Unknown IVF sub-class");
         }
@@ -129,8 +139,9 @@ void VLSMIndex::search(const float* q, int k, float* distances, faiss::idx_t* la
     buffer.search(q, k, simi.data(), idxi.data());
 
     for (int l = 0; l < n_levels; l++) {
-        std::vector<float>  dis(k, HUGE_VALF);
-        std::vector<faiss::idx_t>  idx(k, -1);
+        
+        std::vector<float> dis(k);
+        std::vector<faiss::idx_t> idx(k);
 
         vlsm::Level* cur_level = levels[l].get();
         if(cur_level->count == 0)
@@ -204,24 +215,36 @@ void VLSMIndex::save_index() const
             ofs.write(reinterpret_cast<const char*>(seg.map_ids.data()),
                       n_id * sizeof(faiss::idx_t));
             // save ivf index
-            std::string ivf_path = index_dir + "/IVFFlatSorted_FromID" + std::to_string(seg.map_ids[0]) 
-                                            + "To" + std::to_string(seg.map_ids[n_id - 1])  
-                                            + "_nlist" + std::to_string(seg.index->nlist)
-                                            + "_N" + std::to_string(N)
-                                            + "_quantile" + std::to_string(quantile) + ".bin";
+            auto minmax = std::minmax_element(seg.map_ids.begin(), seg.map_ids.end());
 
             if (auto* h = dynamic_cast<HIVF*>(seg.index.get())){
                 std::string index_type = "HIVF";
                 ofs.write(index_type.c_str(), index_type.size());
-                std::string hivf_path = index_dir + "/HIVFFlat_FromID" + std::to_string(seg.map_ids[0])
-                                            + "To" + std::to_string(seg.map_ids[n_id - 1])  
-                                            + "_nlist" + std::to_string(seg.index->nlist)
+                size_t nlist = h->nlist;
+                ofs.write(reinterpret_cast<const char*>(&nlist), sizeof(size_t));
+
+                std::string ivf_path = index_dir + "/IVFFlatSorted_FromID" + std::to_string(*minmax.first) 
+                                            + "To" + std::to_string(*minmax.second)  
+                                            + "_nlist" + std::to_string(nlist)
+                                            + "_N" + std::to_string(N)
+                                            + "_quantile" + std::to_string(quantile) + ".bin";
+                std::string hivf_path = index_dir + "/HIVFFlat_FromID" + std::to_string(*minmax.first)
+                                            + "To" + std::to_string(*minmax.second)  
+                                            + "_nlist" + std::to_string(nlist)
                                             + "_height" + std::to_string(height) + ".bin";
                 h->save_index(hivf_path, ivf_path);
             }
             else if (auto* s = dynamic_cast<IVFS*>(seg.index.get())){
                 std::string index_type = "IVFS";
                 ofs.write(index_type.c_str(), index_type.size());
+                size_t nlist = s->nlist;
+                ofs.write(reinterpret_cast<const char*>(&nlist), sizeof(size_t));
+
+                std::string ivf_path = index_dir + "/IVFFlatSorted_FromID" + std::to_string(*minmax.first) 
+                                            + "To" + std::to_string(*minmax.second)  
+                                            + "_nlist" + std::to_string(nlist)
+                                            + "_N" + std::to_string(N)
+                                            + "_quantile" + std::to_string(quantile) + ".bin";
                 s->save_index(ivf_path);
             }
         }
@@ -310,10 +333,14 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
             ifs.read(type_buf, 4);
             std::string idx_type(type_buf);
 
-            int nlist = std::sqrt(n_id);
+            size_t nlist = 0;
+            ifs.read(reinterpret_cast<char*>(&nlist), sizeof(size_t));
+
+            auto minmax = std::minmax_element(ids.begin(), ids.end());
+
             std::string ivf_path = dir_buf + "/IVFFlatSorted_FromID" +
-                                   std::to_string(ids[0]) + "To" +
-                                   std::to_string(ids.back()) +
+                                   std::to_string(*minmax.first) + "To" +
+                                   std::to_string(*minmax.second) +
                                    "_nlist" + std::to_string(nlist) +
                                    "_N" + std::to_string(vlsm->N) +
                                    "_quantile" + std::to_string(vlsm->quantile) + ".bin";
@@ -321,8 +348,8 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
             std::unique_ptr<faiss::IndexIVFFlat> idx;
             if (idx_type == "HIVF") {
                 std::string hivf_path = dir_buf + "/HIVFFlat_FromID" +
-                                        std::to_string(ids[0]) + "To" +
-                                        std::to_string(ids.back()) +
+                                        std::to_string(*minmax.first) + "To" +
+                                        std::to_string(*minmax.second) +
                                         "_nlist" + std::to_string(nlist) +
                                         "_height" + std::to_string(vlsm->height) + ".bin";
                 idx = vlsm::IndexHierarchyIVFFlat::load_index(hivf_path, ivf_path, vecs.data(), n_id);

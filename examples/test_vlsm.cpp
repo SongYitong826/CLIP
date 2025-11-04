@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
     // int nlist = std::stoi(argv[2]);
     // int height = std::stoi(argv[3]);
     std::vector<float> nprobes;
-    nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
+    nprobes = {5, 8, 10, 12, 17, 20, 23, 26, 30, 33, 37, 40};
     // nprobes = {100};
     int buffer_capacity = 10000;
     int n_levels = 3;
@@ -79,61 +79,61 @@ int main(int argc, char* argv[]) {
     const std::string buildtime_path = dir + "/index/VLSMIndex/buildTime.csv"; 
     std::filesystem::create_directories(std::filesystem::path(buildtime_path).parent_path());
     
-    auto vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, level_capacity);
-    
     // 构建索引、统计信息、导出
-    std::chrono::duration<double> total_add_time(0.0);
-    std::vector<std::chrono::duration<double>> merge_times;
-    merge_times.reserve(100);
+    std::unique_ptr<VLSMIndex> vlsm;
+    bool load = std::filesystem::exists(index_path);
+    if (!load) {   
+        vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, level_capacity);
+        std::chrono::duration<double> total_add_time(0.0);
+        std::vector<std::chrono::duration<double>> merge_times;
+        merge_times.reserve(100);
 
-    auto start = std::chrono::high_resolution_clock::now();
-    for(int i=0; i<60000; i++){
-        auto t0 = std::chrono::high_resolution_clock::now();
-        bool flag = vlsm->buffer.add(xb.data() + i * d, i);
-        auto t1 = std::chrono::high_resolution_clock::now();
-        total_add_time += (t1 - t0);
-
-        // std::cout << "add point" << i << std::endl;
-
-        if(!flag){
-            auto t2 = std::chrono::high_resolution_clock::now();
-            vlsm->merge();
-            auto t3 = std::chrono::high_resolution_clock::now();
-            merge_times.push_back(t3 - t2);
+        auto start = std::chrono::high_resolution_clock::now();
+        for(int i=0; i<nb; i++){
+            auto t0 = std::chrono::high_resolution_clock::now();
             vlsm->buffer.add(xb.data() + i * d, i);
+            auto t1 = std::chrono::high_resolution_clock::now();
+            total_add_time += (t1 - t0);
+
+            if(vlsm->buffer.full()){
+                auto t2 = std::chrono::high_resolution_clock::now();
+                vlsm->merge();
+                auto t3 = std::chrono::high_resolution_clock::now();
+                merge_times.push_back(t3 - t2);
+            }
         }
+        auto end = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double> total_build_time = end - start;
+
+        vlsm->save_index();
+
+        /* ---------- 计算 merge 统计值 ---------- */
+        double merge_max = 0.0, merge_min = 0.0, merge_avg = 0.0;
+        if (!merge_times.empty()) {
+            auto minmax = std::minmax_element(merge_times.begin(), merge_times.end());
+            merge_max = minmax.second->count();
+            merge_min = minmax.first->count();
+            merge_avg = std::accumulate(merge_times.begin(), merge_times.end(),
+                                        std::chrono::duration<double>(0.0)).count() / merge_times.size();
+        }
+
+        /* ---------- 写入 CSV ---------- */
+        std::ofstream buildtime_file(buildtime_path, std::ios::app);
+        if (buildtime_file.is_open()) {
+            buildtime_file << index_dir << '\n';
+            buildtime_file << "Total build time: " << total_build_time.count() << " seconds\n";
+            buildtime_file << "Average add time: " << (total_add_time.count() * 1000.0 / nb) << " ms\n";
+            buildtime_file << "Max merge time: " << merge_max << " seconds\n";
+            buildtime_file << "Min merge time: " << merge_min << " seconds\n";
+            buildtime_file << "Average merge time: " << merge_avg << " seconds\n";
+            buildtime_file.flush();
+        } else {
+            std::cerr << "Failed to open buildtime file: " << buildtime_path << '\n';
+        }
+    }else{
+        // 直接写入索引
+        vlsm = vlsm::VLSMIndex::load_index(index_path, xb.data(), nb);
     }
-    auto end = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> total_build_time = end - start;
-
-    vlsm->save_index();
-
-    /* ---------- 计算 merge 统计值 ---------- */
-    double merge_max = 0.0, merge_min = 0.0, merge_avg = 0.0;
-    if (!merge_times.empty()) {
-        auto minmax = std::minmax_element(merge_times.begin(), merge_times.end());
-        merge_max = minmax.second->count();
-        merge_min = minmax.first->count();
-        merge_avg = std::accumulate(merge_times.begin(), merge_times.end(),
-                                    std::chrono::duration<double>(0.0)).count() / merge_times.size();
-    }
-
-    /* ---------- 写入 CSV ---------- */
-    std::ofstream buildtime_file(buildtime_path, std::ios::app);
-    if (buildtime_file.is_open()) {
-        buildtime_file << index_dir << '\n';
-        buildtime_file << "Total build time: " << total_build_time.count() << " seconds\n";
-        buildtime_file << "Average add time: " << (total_add_time.count() * 1000.0 / nb) << " ms\n";
-        buildtime_file << "Max merge time: " << merge_max << " seconds\n";
-        buildtime_file << "Min merge time: " << merge_min << " seconds\n";
-        buildtime_file << "Average merge time: " << merge_avg << " seconds\n";
-        buildtime_file.flush();
-    } else {
-        std::cerr << "Failed to open buildtime file: " << buildtime_path << '\n';
-    }
-
-    // // 直接写入索引
-    // std::unique_ptr<VLSMIndex> vlsm = vlsm::VLSMIndex::load_index(index_path, xb.data(), nb);
 
 
     std::cout << "\n===== 查询测试 =====" << std::endl;

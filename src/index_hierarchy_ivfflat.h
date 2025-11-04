@@ -101,6 +101,7 @@ namespace vlsm{
             size_t height;
             size_t nprobe;
             size_t nlist;
+            faiss::idx_t ntotal;
             std::unique_ptr<IVFRootNode> root;
             faiss::MetricType faiss_metric_; 
             // std::vector<vlsm::IndexIVFFlatSorted*> ivf_indexes;

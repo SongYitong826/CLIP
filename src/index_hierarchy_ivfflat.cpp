@@ -43,18 +43,18 @@ constexpr size_t BATCH_SIZE = 8;
 IndexHierarchyIVFFlat::IndexHierarchyIVFFlat(size_t d, faiss::MetricType metric)
     : d(d),
       height(0),
+      ntotal(0),
       faiss_metric_(metric),
       nlist(0),
       sqid(){}
 
 
 void IndexHierarchyIVFFlat::reset() {
-    // ivf_indexes.clear();
     sqid.clear();
     root.reset();
+    nlist = 0;
     ntotal = 0;
     height = 0;
-    nlist = 0;
     d = 0;
 }
 
@@ -420,8 +420,8 @@ void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_pa
             src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
             auto end = std::chrono::high_resolution_clock::now();
         
-            std::cout << "lambda 更新完成，正在写回: " << ivf_path << std::endl;
-            src_ivf->save_index(ivf_path); 
+            std::cout << "lambda 更新完成!" << std::endl;
+            // src_ivf->save_index(ivf_path); 
         }else{
             auto src_quantizer = std::make_unique<faiss::IndexFlatL2>(d);
             src_ivf     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(src_quantizer), d, nlist);
@@ -432,7 +432,7 @@ void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_pa
             std::cout << "开始计算lambda ..." << std::endl;
             src_ivf->compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
             std::cout << "索引建立完成, nlist=" << nlist << std::endl;
-            src_ivf->save_index(ivf_path);
+            // src_ivf->save_index(ivf_path);
         }
 
     } 
@@ -610,7 +610,8 @@ void IndexHierarchyIVFFlat::buildIndex(size_t nlist, int height, int n_x, const 
         // 4.2 build parent nodes
         std::vector<std::unique_ptr<vlsm::IVFNode>> parentNodes;
         parentNodes.reserve(parentN);
-        const float* parentCenters = reinterpret_cast<const float*>(quantizer->get_xb());
+        const faiss::IndexFlat* quan = dynamic_cast<const faiss::IndexFlat*>(index.quantizer_holder.get());
+        const float* parentCenters = reinterpret_cast<const float*>(quan->get_xb());
         for (size_t p = 0; p < parentN; ++p) {
             size_t sz = index.invlists->list_size(p);
             std::vector<float> pc(parentCenters + p * dim,
@@ -631,7 +632,7 @@ void IndexHierarchyIVFFlat::buildIndex(size_t nlist, int height, int n_x, const 
         for (size_t p = 0; p < parentN; ++p) {
             const faiss::idx_t* ids = index.invlists->get_ids(p);
             size_t sz = index.invlists->list_size(p);
-            IVFNonLeafNode* nonleaf = static_cast<IVFNonLeafNode*> (parentNodes[p].get());
+            IVFNonLeafNode* nonleaf = static_cast<IVFNonLeafNode*>(parentNodes[p].get());
             nonleaf->children.reserve(sz);
             for (size_t j = 0; j < sz; ++j)
                 nonleaf->children[j] = curNodes[ids[j]].release();
@@ -690,7 +691,7 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
                                    faiss::idx_t* labels,
                                    const faiss::IVFSearchParameters *params,
                                    faiss::IndexIVFStats *stats) const 
-{
+{      
     if (!root) {
         std::cerr << "[IndexHierarchyIVFFlat::search] Error: root is null.\n";
         return;
@@ -1158,6 +1159,8 @@ void IndexHierarchyIVFFlat::save_index(const std::string& bin_path,
     // 保存基本元信息
     ofs.write((char*)&d, sizeof(size_t));
     ofs.write((char*)&height, sizeof(size_t));
+    ofs.write((char*)&nlist, sizeof(size_t));
+    ofs.write((char*)&ntotal, sizeof(faiss::idx_t));
     ofs.write((char*)&faiss_metric_, sizeof(faiss::MetricType));
 
      // 当 ivf_path 文件不存在时才保存 src_ivf
@@ -1195,14 +1198,20 @@ IndexHierarchyIVFFlat::load_index(const std::string& bin_path,
     // 1) 读取基本元信息：d, height, faiss_metric_
     size_t d_local = 0;
     size_t height_local = 0;
+    size_t nlist_local = 0;
+    faiss::idx_t ntotal_local = 0;
     faiss::MetricType metric_local = faiss::METRIC_INNER_PRODUCT;
     ifs.read((char*)&d_local, sizeof(size_t));
     ifs.read((char*)&height_local, sizeof(size_t));
+    ifs.read((char*)&nlist_local, sizeof(size_t));
+    ifs.read((char*)&ntotal_local, sizeof(faiss::idx_t));
     ifs.read((char*)&metric_local, sizeof(faiss::MetricType));
 
     // 创建空索引对象
     auto index = std::unique_ptr<IndexHierarchyIVFFlat>(new IndexHierarchyIVFFlat(d_local, metric_local));
     index->height = height_local;
+    index->nlist = nlist_local;
+    index->ntotal = ntotal_local;
 
     // 2) 加载ivf
     if (std::filesystem::exists(ivf_path)) {
