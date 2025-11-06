@@ -22,7 +22,8 @@ bool Buffer::add(const float* vec, faiss::idx_t vec_id) {
     return true;
 }
 
-void Buffer::search(const float* q, int k,float* distances, faiss::idx_t* labels) const 
+void Buffer::search(const float* q, int k, float* distances, 
+                    faiss::idx_t* labels, faiss::IndexIVFStats* stats) const 
 {
     if (count == 0 || k <= 0) return;
     k = std::min(k, int(count));
@@ -56,6 +57,10 @@ void Buffer::search(const float* q, int k,float* distances, faiss::idx_t* labels
     faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
     std::memcpy(distances, simi.data(), k * sizeof(float));
     std::memcpy(labels, idxi.data(), k * sizeof(faiss::idx_t));
+
+    if(stats){
+        stats->ndis += count;
+    }
 }
 
 

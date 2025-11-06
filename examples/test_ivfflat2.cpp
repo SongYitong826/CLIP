@@ -176,20 +176,10 @@ int main(int argc, char* argv[]) {
         nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
             MyIVFStats my_stats; 
-            std::vector<faiss::idx_t> keys(nprobe);
-            std::vector<float> coarse_dis(nprobe);
 
             auto t0 = std::chrono::steady_clock::now();
-            index->quantizer_holder->search(1, xq.data() + qi * d, nprobe,
-                                    coarse_dis.data(), keys.data());
-
-            index->search_preassigned_origin(1, xq.data() + qi * d, k_query,
-                                    keys.data(), coarse_dis.data(),
-                                    D.data(), I.data(),
-                                    false,        // store_pairs
-                                    nullptr,      // 用成员 nprobe/max_codes
-                                    &my_stats.base);   // 统计
-
+            index->search_origin(1, xq.data() + qi * d, k_query,
+                         D.data(), I.data(), nullptr, &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();
             
             total_ms += vlsm::utils::ms_elapsed(t0, t1);
@@ -201,22 +191,6 @@ int main(int argc, char* argv[]) {
             actual_scanlist += my_stats.base.nlist;
             total_scanobj += my_stats.total_scanobj;
             actual_scanobj += my_stats.base.ndis;
-            // total_wrongLB += my_stats.total_wrongLB;
-            // std::cout << "actual_nlist: " << my_stats.base.nlist << ", recall: " << recall <<std::endl;
-            
-            // std::cout << "GT dist: ";
-            // for (size_t ik=0; ik < k_query; ik++){
-            //     faiss::idx_t id = gt[qi * kgt + ik];
-            //     float exact_dis = faiss::fvec_L2sqr(xq.data() + qi * d, xb.data() + id * d, d);
-            //     std::cout << "(" << exact_dis << ", " << id << ")" << std::endl;
-            // }
-            // std::cout << std::endl;
-            
-            // std::cout << "My dist: ";
-            // for (size_t ik=0; ik < k_query; ik++){
-            //     std::cout << D[ik] << ", ";
-            // }
-            // std::cout << std::endl;
         }
 
         double avg_ms = total_ms / nq;

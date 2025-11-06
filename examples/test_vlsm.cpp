@@ -21,19 +21,19 @@
 using namespace vlsm;
 
 // 运行命令：
-// ./release/test_vlsm /storage/vector_data/sift1m
+// ./release/test_vlsm /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
-    if (argc != 2) {
-        std::cerr << "usage: ./release/test_vlsm <data_dir> \n"
-                  << "example: ./release/test_vlsm /storage/vector_data/deep1m \n";
+    if (argc != 3) {
+        std::cerr << "usage: ./release/test_vlsm <data_dir> <nlist> \n"
+                  << "example: ./release/test_vlsm /storage/vector_data/sift1m 4096 \n";
         return 1;
     }
 
     std::string dir = argv[1];
-    // int nlist = std::stoi(argv[2]);
+    int nlist = std::stoi(argv[2]);
     // int height = std::stoi(argv[3]);
     std::vector<float> nprobes;
-    nprobes = {5, 8, 10, 12, 17, 20, 23, 26, 30, 33, 37, 40};
+    nprobes = {20, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200, 300};
     // nprobes = {100};
     int buffer_capacity = 10000;
     int n_levels = 3;
@@ -83,7 +83,7 @@ int main(int argc, char* argv[]) {
     std::unique_ptr<VLSMIndex> vlsm;
     bool load = std::filesystem::exists(index_path);
     if (!load) {   
-        vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, level_capacity);
+        vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, level_capacity, nlist);
         std::chrono::duration<double> total_add_time(0.0);
         std::vector<std::chrono::duration<double>> merge_times;
         merge_times.reserve(100);
@@ -152,7 +152,7 @@ int main(int argc, char* argv[]) {
 
     // 写入表头（如果文件为空）
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, nprobe \n";
+        result_file << "QPS, Recall, DC, nprobe \n";
     }
 
     for (size_t i = 0; i < nprobes.size(); i++) {
@@ -167,10 +167,10 @@ int main(int argc, char* argv[]) {
 
         nq = std::min(size_t(500), nq);
 
+        MyIVFStats my_stats; 
         for (size_t qi = 0; qi < nq; ++qi) {
-
             auto t0 = std::chrono::steady_clock::now();
-            vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data());
+            vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();
 
             total_ms += vlsm::utils::ms_elapsed(t0, t1);
@@ -181,15 +181,18 @@ int main(int argc, char* argv[]) {
         double avg_ms = total_ms / nq;
         double qps    = 1000.0 / avg_ms;
         double avg_recall = total_recall / nq;
+        double avg_dc = my_stats.base.ndis / nq;
 
         std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
         std::cout << "QPS: " << qps << std::endl;
         std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
+        std::cout << "DC:" << std::fixed << std::setprecision(6) << avg_dc << std::endl;
         
         // 写入结果
         result_file << qps << ","
                     << avg_recall << ","
-                    << nprobe << "\n";
+                    << avg_dc << ","
+                    << nprobe << "\n";                 
     }
 
     return 0;

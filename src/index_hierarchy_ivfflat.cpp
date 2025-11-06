@@ -698,6 +698,8 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
     }
 
     const size_t dim = this->d;
+    
+    // if (stats) stats->reset();
 
     faiss::idx_t actual_scan_nonleaf = 0;
     faiss::idx_t actual_scan_leaf = 0;

@@ -257,20 +257,10 @@ int main(int argc, char* argv[]) {
         nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
             MyIVFStats my_stats; 
-            std::vector<faiss::idx_t> keys(nprobe);
-            std::vector<float> coarse_dis(nprobe);
-
+            
             auto t0 = std::chrono::steady_clock::now();
-            index->quantizer_holder->search(1, xq.data() + qi * d, nprobe,
-                                    coarse_dis.data(), keys.data());
-
-            index->search_preassigned(1, xq.data() + qi * d, k_query,
-                                    keys.data(), coarse_dis.data(),
-                                    D.data(), I.data(),
-                                    false,        // store_pairs
-                                    nullptr,      // 用成员 nprobe/max_codes
-                                    &my_stats.base);   // 统计
-
+            index->search(1, xq.data() + qi * d, k_query,
+                            D.data(), I.data(), nullptr, &my_stats.base);
             // index->search_adaptive(1, xq.data() + qi * d, k_query,
             //                         D.data(), I.data(), nullptr, &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();

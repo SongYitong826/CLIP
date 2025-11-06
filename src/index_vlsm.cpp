@@ -49,7 +49,7 @@ void VLSMIndex::merge(){
     auto minmax = std::minmax_element(collect_idx.begin(), collect_idx.end());
     std::cout << "Get Merge dataID:" << *minmax.first << " to " << *minmax.second << std::endl;
 
-    size_t nlist = std::sqrt(ntotal);
+    size_t nlist = merge_level == n_levels - 1? this->src_nlist : std::sqrt(ntotal);
 
     std::cout << "nlist = " << nlist << std::endl;
 
@@ -128,7 +128,10 @@ void VLSMIndex::set_nprobe(int nprobe1, int nprobe2){
     } 
 }
 
-void VLSMIndex::search(const float* q, int k, float* distances, faiss::idx_t* labels) const{
+void VLSMIndex::search(const float* q, int k, 
+                        float* distances, faiss::idx_t* labels, 
+                        faiss::IndexIVFStats* stats) const
+{
     if (k <= 0) return;
 
     using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
@@ -136,7 +139,7 @@ void VLSMIndex::search(const float* q, int k, float* distances, faiss::idx_t* la
     std::vector<faiss::idx_t> idxi(k, -1);
     faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
 
-    buffer.search(q, k, simi.data(), idxi.data());
+    buffer.search(q, k, simi.data(), idxi.data(), stats);
 
     for (int l = 0; l < n_levels; l++) {
         
@@ -147,7 +150,7 @@ void VLSMIndex::search(const float* q, int k, float* distances, faiss::idx_t* la
         if(cur_level->count == 0)
             continue;
 
-        cur_level->search(q, k, dis.data(), idx.data());
+        cur_level->search(q, k, dis.data(), idx.data(), stats);
              
         faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
                                         dis.data(), idx.data(), k);

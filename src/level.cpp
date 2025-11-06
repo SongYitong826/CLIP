@@ -126,7 +126,8 @@ void Level::get_segment_data(float* data, faiss::idx_t* data_ids) const
 
 }
 
-void Level::search(const float* q, int k,float* distances, faiss::idx_t* labels) const 
+void Level::search(const float* q, int k, float* distances, 
+                    faiss::idx_t* labels, faiss::IndexIVFStats* stats) const 
 {
     if (count == 0 || k <= 0) return;
 
@@ -145,11 +146,11 @@ void Level::search(const float* q, int k,float* distances, faiss::idx_t* labels)
         const auto* ivf = seg->index.get();
         if (auto* h = dynamic_cast<HIVF*>(seg->index.get())){
             if(h->ntotal == 0) break;
-            h->search(1, q, k, dis.data(), idx.data());
+            h->search(1, q, k, dis.data(), idx.data(), nullptr, stats);
         }
         else if (auto* s = dynamic_cast<IVFS*>(seg->index.get())){
             if(s->ntotal == 0) break;
-            s->search(1, q, k, dis.data(), idx.data());
+            s->search(1, q, k, dis.data(), idx.data(), nullptr, stats);
         }
                 
         // 整理数据id

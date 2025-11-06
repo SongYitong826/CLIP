@@ -37,7 +37,8 @@ public:
     
     bool full() const { return count == capacity;}
 
-    void search(const float* q, int k, float* distances, faiss::idx_t* labels) const;
+    void search(const float* q, int k, float* distances, 
+                faiss::idx_t* labels, faiss::IndexIVFStats* stats = nullptr) const;
 
     std::unique_ptr<Segment> create_segment(int seg_id, std::vector<faiss::idx_t> global_ids, 
                                     std::string index_dir, std::string hivf_path, std::string ivf_path,
