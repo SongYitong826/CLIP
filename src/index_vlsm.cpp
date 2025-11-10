@@ -64,7 +64,7 @@ void VLSMIndex::merge(){
                                             + "_nlist" + std::to_string(nlist)
                                             + "_N" + std::to_string(N)
                                             + "_quantile" + std::to_string(quantile) + ".bin";
-    if(ntotal >= 100000){
+    if(ntotal > 100000){
         std::string hivf_path = index_dir + "/HIVFFlat_FromID" + std::to_string(*minmax.first)
                                             + "To" + std::to_string(*minmax.second)  
                                             + "_nlist" + std::to_string(nlist)
@@ -141,19 +141,20 @@ void VLSMIndex::search(const float* q, int k,
 
     buffer.search(q, k, simi.data(), idxi.data(), stats);
 
-    for (int l = 0; l < n_levels; l++) {
-        
-        std::vector<float> dis(k);
-        std::vector<faiss::idx_t> idx(k);
-
+     // 反过来搜索可以优先获得一个大的cur_maxDist
+    for (int l = n_levels - 1; l >= 0; l--) {
+    // for (int l = 0; l < n_levels; l++) {
         vlsm::Level* cur_level = levels[l].get();
         if(cur_level->count == 0)
             continue;
 
-        cur_level->search(q, k, dis.data(), idx.data(), stats);
-             
-        faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
-                                        dis.data(), idx.data(), k);
+        cur_level->search(q, k, simi.data(), idxi.data(), stats);
+
+        // std::cout << "Level " << l << std::endl;                
+        // std::cout << "Current Candidates: " << std::endl;
+        // for (int i = 0; i < k; i++) {
+        //     std::cout << "simi[" << i << "] = " << simi[i] << ", idxi[" << "i" << "] = " << idxi[i] << std::endl;
+        // }
     }
 
     faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());

@@ -18,31 +18,33 @@
 using namespace vlsm;
 
 // 运行命令：
-// ./release/test_hivfflat /storage/vector_data/sift1m 4096 2
+// ./release/test_hivfflat /storage/vector_data/sift1m 4096 2 0.999 0.99999
 int main(int argc, char* argv[]) {
-    if (argc != 4) {
-        std::cerr << "usage: ./release/test_hivfflat <data_dir> <nlist> <height>\n"
-                  << "example: ./release/test_hivfflat /storage/vector_data/deep1m 4096 2\n";
+    if (argc != 6) {
+        std::cerr << "usage: ./release/test_hivfflat <data_dir> <nlist> <height> <quantile1> <quantile2>\n"
+                  << "example: ./release/test_hivfflat /storage/vector_data/deep1m 4096 2 0.999 0.99999\n";
         return 1;
     }
 
     std::string dir = argv[1];
     int nlist = std::stoi(argv[2]);
     int height = std::stoi(argv[3]);
+    float quantile = std::stof(argv[4]);
+    float quantile_2 = std::stof(argv[5]);
     std::vector<float> search_ratios;
     std::vector<float> nprobes;
     // search_ratios = {0.1, 0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6};
-    nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
-    // nprobes = {100};
+    // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
+    nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450};
     // search_ratios = {1.0};
 
     const int N = 200;                       // 每个叶子节点分片数量
-    const float quantile = 0.999f;          // 计算 lambda 的
+    // const float quantile = 0.999f;          // 计算 lambda 的
     int n_q = 3000;
     int n_v = 3000;
 
     int N_2 = 5;
-    float quantile_2 = 0.999999f;
+    // float quantile_2 = 0.99999f;
     int n_q_2 = 30000;
     int n_v_2 = 500;
 

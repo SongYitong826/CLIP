@@ -131,41 +131,21 @@ void Level::search(const float* q, int k, float* distances,
 {
     if (count == 0 || k <= 0) return;
 
-    using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
-    std::vector<float>       simi(k, HUGE_VALF);
-    std::vector<faiss::idx_t> idxi(k, -1);
-    faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
+    // using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
 
-    /* 1. 逐段搜索 */
     for (int s = 0; s < count; ++s) {    
-        std::vector<float>  dis(k);
-        std::vector<faiss::idx_t>  idx(k);
-
         const auto& seg = segments[s];
 
         const auto* ivf = seg->index.get();
         if (auto* h = dynamic_cast<HIVF*>(seg->index.get())){
             if(h->ntotal == 0) break;
-            h->search(1, q, k, dis.data(), idx.data(), nullptr, stats);
+            h->search_global(1, q, k, distances, labels, seg->map_ids.data(), nullptr, stats);
         }
         else if (auto* s = dynamic_cast<IVFS*>(seg->index.get())){
             if(s->ntotal == 0) break;
-            s->search(1, q, k, dis.data(), idx.data(), nullptr, stats);
+            s->search_global(1, q, k, distances, labels, seg->map_ids.data(), nullptr, stats);
         }
-                
-        // 整理数据id
-        for (int i = 0; i < k; ++i) {
-            idx[i] = seg->map_ids[idx[i]];
-        }
-
-        faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
-                                        dis.data(), idx.data(), k);
     }
-
-    /* 3. 堆逆序 -> 升序输出 */
-    faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
-    std::memcpy(distances, simi.data(), k * sizeof(float));
-    std::memcpy(labels, idxi.data(), k * sizeof(faiss::idx_t));
 }
     
 

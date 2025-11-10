@@ -274,21 +274,31 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
     
         // 处理空桶
         if(buf[0].empty()){
-            lambdas[l][0] = std::abs(lambdas[l][1] - 2.0f) < 1e-6 ? 1.0f : lambdas[l][1]; 
+            lambdas[l][0] = std::abs(lambdas[l][1] + 2.0f) < 1e-6 ? 1.0f : lambdas[l][1]; 
         }
         if(buf[N-1].empty()){
-            lambdas[l][N-1] = std::abs(lambdas[l][N-2] - 2.0f) < 1e-6 ? 1.0f : lambdas[l][N-2]; 
+            lambdas[l][N-1] = std::abs(lambdas[l][N-2] + 2.0f) < 1e-6 ? 1.0f : lambdas[l][N-2]; 
         }
         for (int b = 1; b < N-1; ++b) {
             auto &v = buf[b];
             if (v.empty()) {  
                 int non_empty_idx = b-1;
-                while(std::abs(lambdas[l][non_empty_idx] - 2.0f) < 1e-6){
+                while(std::abs(lambdas[l][non_empty_idx] + 2.0f) < 1e-6){
                     non_empty_idx--;
                 }
                 lambdas[l][b] = lambdas[l][non_empty_idx];    
             }
         }
+
+        // 解决一下lambda=0        
+        float current_threshold = std::abs(lambdas[l][0]) < 1e-6 ? 1.0f : lambdas[l][0];
+        for (int i = 0; i < N; i++) {
+            if(std::abs(lambdas[l][i]) < 1e-6)
+                lambdas[l][i] = current_threshold;
+            else
+                current_threshold = lambdas[l][i];
+        }
+        
 
         // for(int i=0; i<N; i++)
         //     non_monotonic[l][i] = lambdas[l][i];
@@ -304,16 +314,16 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
         // }
     }
 
-    // std::cout << "lambdas (non-monotonic): " << std::endl;
-    // int print_count = std::min(static_cast<size_t>(10), nlist);
-    // for(faiss::idx_t l = 0; l < print_count; ++l) {
-    //     std::cout << "list_no: " << l << ", lambdas: ";
-    //     for(int i=0; i<N; i++){
-    //         // std::cout << std::fixed << std::setprecision(3) << non_monotonic[l][i] << ", ";
-    //         std::cout << std::fixed << std::setprecision(3) << lambdas[l][i] << ", ";
-    //     }
-    //     std::cout << std::endl;
-    // }
+    std::cout << "lambdas (non-monotonic): " << std::endl;
+    int print_count = std::min(static_cast<size_t>(10), nlist);
+    for(faiss::idx_t l = 0; l < print_count; ++l) {
+        std::cout << "list_no: " << l << ", lambdas: ";
+        for(int i=0; i<N; i++){
+            // std::cout << std::fixed << std::setprecision(3) << non_monotonic[l][i] << ", ";
+            std::cout << std::fixed << std::setprecision(3) << lambdas[l][i] << ", ";
+        }
+        std::cout << std::endl;
+    }
 
     // std::cout << "lambdas (monotonic): " << std::endl;
     // for(faiss::idx_t l = 0; l < 20; ++l) {

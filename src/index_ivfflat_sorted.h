@@ -74,6 +74,15 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
                         const faiss::IVFSearchParameters *params = nullptr,
                         faiss::IndexIVFStats *stats = nullptr) const;
 
+    void search_global(faiss::idx_t n,                    
+                        const float *x,                   
+                        faiss::idx_t k,                   
+                        float *distances,
+                        faiss::idx_t *labels,
+                        faiss::idx_t* map_ids,
+                        const faiss::IVFSearchParameters *params = nullptr,
+                        faiss::IndexIVFStats *stats = nullptr) const;   
+
     /* 真正的搜索函数：利用 dists_ 提前终止 */
     void search_preassigned(faiss::idx_t n,
                             const float* x,
@@ -96,6 +105,18 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
                                    bool store_pairs,
                                    const faiss::IVFSearchParameters* params = nullptr,
                                    faiss::IndexIVFStats* stats = nullptr) const;
+
+    void search_preassigned_global(faiss::idx_t n,
+                                    const float* x,
+                                    faiss::idx_t k,
+                                    const faiss::idx_t* keys,
+                                    const float* coarse_dis,
+                                    float* distances,
+                                    faiss::idx_t* labels,
+                                    faiss::idx_t* map_ids,
+                                    bool store_pairs,
+                                    const faiss::IVFSearchParameters* params = nullptr,
+                                    faiss::IndexIVFStats* stats = nullptr) const;
 
     /* 轻量导出：只写 ids + dists，不写 codes */
     void save_index(const std::string& bin_path) const;

@@ -23,21 +23,28 @@ using namespace vlsm;
 // 运行命令：
 // ./release/test_vlsm /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
-    if (argc != 3) {
-        std::cerr << "usage: ./release/test_vlsm <data_dir> <nlist> \n"
-                  << "example: ./release/test_vlsm /storage/vector_data/sift1m 4096 \n";
+    if (argc != 5) {
+        std::cerr << "usage: ./release/test_vlsm <data_dir> <nlist> <quantile1> <quantile2>\n"
+                  << "example: ./release/test_vlsm /storage/vector_data/sift1m 4096 0.999 0.99999\n";
         return 1;
     }
 
     std::string dir = argv[1];
     int nlist = std::stoi(argv[2]);
+    float quantile = std::stof(argv[3]);
+    float quantile_2 = std::stof(argv[4]);
     // int height = std::stoi(argv[3]);
     std::vector<float> nprobes;
-    nprobes = {20, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200, 300};
-    // nprobes = {100};
-    int buffer_capacity = 10000;
+    nprobes = {20, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200, 300, 400};
+    // nprobes = {40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700};
+    // nprobes = {400};
+    // int buffer_capacity = 20000;
+    // int n_levels = 3;
+    // int level_capacity = 5;
+    int buffer_capacity = 50000;
     int n_levels = 3;
     int level_capacity = 5;
+
 
     if (!dir.empty() && dir.back() == '/') dir.pop_back();
 
@@ -84,6 +91,8 @@ int main(int argc, char* argv[]) {
     bool load = std::filesystem::exists(index_path);
     if (!load) {   
         vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, level_capacity, nlist);
+        vlsm->quantile = quantile;
+        vlsm->quantile2 = quantile_2;
         std::chrono::duration<double> total_add_time(0.0);
         std::vector<std::chrono::duration<double>> merge_times;
         merge_times.reserve(100);
@@ -133,6 +142,12 @@ int main(int argc, char* argv[]) {
     }else{
         // 直接写入索引
         vlsm = vlsm::VLSMIndex::load_index(index_path, xb.data(), nb);
+        std::cout << "-------------Current VLSM-----------------" << std::endl;
+        std::cout << "Buffer has " << vlsm->buffer.count << " data" << std::endl;
+        std::cout << "Level 0 has " << vlsm->levels[0]->count << "(" << vlsm->levels[0]->segments.size() << ")" << "segment(s)" << std::endl;
+        std::cout << "Level 1 has " << vlsm->levels[1]->count << "(" << vlsm->levels[1]->segments.size() << ")" << "segment(s)" << std::endl;
+        std::cout << "Level 2 has " << vlsm->levels[2]->count << "(" << vlsm->levels[2]->segments.size() << ")" << "segment(s)" << std::endl;
+        std::cout << "------------------------------------------" << std::endl;
     }
 
 
@@ -168,6 +183,7 @@ int main(int argc, char* argv[]) {
         nq = std::min(size_t(500), nq);
 
         MyIVFStats my_stats; 
+        // 106 159
         for (size_t qi = 0; qi < nq; ++qi) {
             auto t0 = std::chrono::steady_clock::now();
             vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
@@ -175,6 +191,7 @@ int main(int argc, char* argv[]) {
 
             total_ms += vlsm::utils::ms_elapsed(t0, t1);
             double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+            // std::cout << "Query " << qi << " recall: " << recall << std::endl;  
             total_recall += recall;
         }
 

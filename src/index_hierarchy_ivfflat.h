@@ -148,6 +148,15 @@ namespace vlsm{
                         const faiss::IVFSearchParameters *params = nullptr,
                         faiss::IndexIVFStats *stats = nullptr) const;
             
+            void search_global(faiss::idx_t n,
+                        const float* x,
+                        faiss::idx_t k,
+                        float* distances,
+                        faiss::idx_t* labels,
+                        faiss::idx_t* map_ids,
+                        const faiss::IVFSearchParameters *params,
+                        faiss::IndexIVFStats *stats) const;             
+            
             void search_batch(faiss::idx_t n,
                                 const float* x,
                                 faiss::idx_t k,

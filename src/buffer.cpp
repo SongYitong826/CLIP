@@ -6,6 +6,9 @@
 #include <faiss/utils/distances.h>
 #include <algorithm>
 #include <limits>
+#include <iostream>
+
+constexpr size_t BATCH_SIZE = 8; 
 
 namespace vlsm {
 
@@ -29,34 +32,34 @@ void Buffer::search(const float* q, int k, float* distances,
     k = std::min(k, int(count));
 
     using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
-    std::vector<float>       simi(k, HUGE_VALF);
-    std::vector<faiss::idx_t> idxi(k, -1);
-    faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
     
-    float cur_maxDist = simi[0];
+    float tmp_dists[BATCH_SIZE];
+    faiss::idx_t tmp_ids[BATCH_SIZE];
+    int n_tmp = 0;
+    float cur_maxDist = distances[0];
+
     for (int64_t i = 0; i < count; ++i) {
         const float* xi = data.data() + i * d;
-        float exact = 0.f;
-        switch (faiss_metric) {
-        case faiss::METRIC_L2:
-            exact = faiss::fvec_L2sqr(q, xi, d);
-            break;
-        case faiss::METRIC_INNER_PRODUCT:
-            exact = -faiss::fvec_inner_product(q, xi, d); // 内积越大越近，取负
-            break;
-        default:
-            throw std::runtime_error("unsupported metric");
-        }
+        float exact = faiss::fvec_L2sqr(q, xi, d);
 
-        if (exact < cur_maxDist){ 
-            faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, map_ids[i]); 
-            cur_maxDist = simi[0]; 
-        } 
+        if (exact < cur_maxDist) {
+            tmp_dists[n_tmp] = exact;
+            tmp_ids[n_tmp] = map_ids[i];
+            n_tmp++;
+    
+            if (n_tmp == BATCH_SIZE) {
+                faiss::heap_addn<HeapForL2>(k, distances, labels,
+                                            tmp_dists, tmp_ids, n_tmp);
+                n_tmp = 0;
+                cur_maxDist = distances[0]; 
+            }
+        }
     }
 
-    faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
-    std::memcpy(distances, simi.data(), k * sizeof(float));
-    std::memcpy(labels, idxi.data(), k * sizeof(faiss::idx_t));
+    if (n_tmp > 0) {
+        faiss::heap_addn<HeapForL2>(k, distances, labels,
+                                    tmp_dists, tmp_ids, n_tmp);
+    }
 
     if(stats){
         stats->ndis += count;
