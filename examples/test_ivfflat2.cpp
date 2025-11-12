@@ -19,6 +19,9 @@ using namespace vlsm;
 
 // 运行命令：./release/test_ivfflat <data_dir> <nlist>, e.g. ./release/test_ivfflat /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
+    std::cout << FAISS_VERSION_MAJOR << "." 
+          << FAISS_VERSION_MINOR << "." 
+          << FAISS_VERSION_PATCH << std::endl;
     // mkl_set_num_threads(1);
     if (argc != 3) {
         std::cerr << "usage: ./test_ivfflat <data_dir> <nlist>\n"
@@ -79,14 +82,20 @@ int main(int argc, char* argv[]) {
         omp_set_num_threads(192);   // OpenMP 线程
         auto quantizer = new faiss::IndexFlatL2(d);
         index = new faiss::IndexIVFFlat(quantizer, d, nlist);
-        // index->cp.niter = 20;
-        // index->cp.nredo = 1;
-        // index->cp.seed = 6666;
-        // index->cp.max_points_per_centroid = 256;
-        // index->cp.check_input_data_for_NaNs = false;
         std::cout << "training IVFFlat, nlist=" << nlist << " ...\n";
         auto start = std::chrono::high_resolution_clock::now();
+        index->cp.niter = 30;
+        index->cp.seed = 6666;
+
         index->train(nb, xb.data());
+        // faiss::ClusteringParameters cp;
+        // cp.niter = 50;5
+        // cp.nredo = 10;
+        // faiss::Clustering clus(d, nlist, cp);
+        // clus.train(nb, xb.data(), *quantizer);
+        // std::memcpy(quantizer->xb.data(),
+        //     clus.centroids.data(),
+        //     sizeof(float) * (size_t)nlist * d);
         std::cout << "adding vectors ...\n";
         index->add(nb, xb.data());
         auto end = std::chrono::high_resolution_clock::now();

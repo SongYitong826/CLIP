@@ -684,6 +684,12 @@ void IndexIVFFlatSorted::search_preassigned(
     faiss::idx_t total_scanobj = 0;
     faiss::idx_t actual_scanobj = 0;
 
+    // // 只构造一次，放头文件或类成员里
+    // const std::unordered_set<int64_t> g_dbg_ids = {
+    //     172470, 288560, 789517, 413982, 141908, 54107, 283703, 895166, 534489, 62819
+    // };
+    // int find_num = 0;
+
     /* ---------- 查询级并行 ---------- */
     #pragma omp parallel for reduction(+ : total_scanlist, actual_scanlist, total_scanobj, actual_scanobj) if (n > 1)
     for (faiss::idx_t i = 0; i < n; ++i) {
@@ -735,6 +741,14 @@ void IndexIVFFlatSorted::search_preassigned(
            _mm_prefetch((const char*)dist_tab, _MM_HINT_T0);
            _mm_prefetch((const char*)ids, _MM_HINT_T0);
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
+
+        //    for(int u=0; u < list_size; u++){
+        //         if(g_dbg_ids.count(ids[u])){
+        //             find_num++;
+        //             std::cout << "Find: " << ids[u] << ", num = " << find_num << std::endl;
+        //         }
+        //    }
+            
 
             /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
             int lb_b_idx = 0;

@@ -1,6 +1,9 @@
 // 用IVFFlat_sorted索引测试IVFFlat
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexIVFFlat.h>
+#include <faiss/IndexIVF.h> 
+#include <faiss/index_io.h>
+#include <faiss/Clustering.h>
 #include <iostream>
 #include <vector>
 #include <iomanip>
@@ -84,7 +87,7 @@ int main(int argc, char* argv[]) {
     std::unique_ptr<vlsm::IndexIVFFlatSorted> index;
 
     if (!load) {      
-        omp_set_num_threads(192);
+        omp_set_num_threads(64);
         // 若检测到前缀相同的索引，直接读入
         const std::string index_dir  = dir + "/index";
         const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
@@ -96,17 +99,52 @@ int main(int argc, char* argv[]) {
             std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
             index = vlsm::IndexIVFFlatSorted::load_index(index_file, xb.data(), nb);  // 载入结构 + 旧 lambda
         }else{
-            quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-            index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
-            std::cout << "开始训练索引 ..." << std::endl;
-            auto start = std::chrono::high_resolution_clock::now();
-            index->train(nb, xb.data());
-            std::cout << "开始添加数据 ..." << std::endl;
-            index->add(nb, xb.data());
-            auto end = std::chrono::high_resolution_clock::now();
-            std::cout << "索引建立完成, nlist=" << nlist << std::endl;
-            std::chrono::duration<double> training_time = end - start;
-            index->save_index(index_path);
+            std::chrono::duration<double> training_time;
+
+            std::string faiss_ivf_path  = "ivfflat_nlist" + std::to_string(nlist) + ".faissindex";
+            std::optional<std::string> faiss_existing = vlsm::utils::find_index_by_prefix(index_dir, faiss_ivf_path);
+            if (faiss_existing){
+                std::cout << "检测Faiss IVF, 正在读入: " << faiss_ivf_path << std::endl;
+                faiss_ivf_path = index_dir + "/" + faiss_ivf_path;
+                faiss::Index* trained_index = faiss::read_index(faiss_ivf_path.c_str());
+                auto* ivf_flat = dynamic_cast<faiss::IndexIVFFlat*>(trained_index);
+                if (!ivf_flat) {
+                    throw std::runtime_error("读取的索引不是 IndexIVFFlat 类型");
+                }
+                faiss::IndexFlatL2* trained_quantizer = dynamic_cast<faiss::IndexFlatL2*>(ivf_flat->quantizer);
+                if (!trained_quantizer) {
+                    throw std::runtime_error("已有索引的 quantizer 不是 IndexFlatL2（可能是IP或其他类型）");
+                }
+                quantizer = std::make_unique<faiss::IndexFlatL2>(trained_quantizer->d);
+                size_t num_centroids = trained_quantizer->ntotal;      // 通常应等于 nlist
+                quantizer->add(num_centroids, trained_quantizer->get_xb());
+                index = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), ivf_flat->d, ivf_flat->nlist);
+                index->is_trained = true;
+                std::cout << "开始添加数据 ..." << std::endl;
+                auto start = std::chrono::high_resolution_clock::now();
+                index->add(nb, xb.data());
+                auto end = std::chrono::high_resolution_clock::now();
+                std::cout << "索引建立完成, nlist=" << nlist << std::endl;
+                training_time = end - start;
+                index->save_index(index_path);
+            }else{
+                quantizer = std::make_unique<faiss::IndexFlatL2>(d);
+                index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
+                // index->cp.max_points_per_centroid = 1e9;
+                // index->cp.min_points_per_centroid = 39;
+                // index->cp.niter = 20;
+                // index->cp.seed = 6666;
+                // index->cp.nredo = 3;
+                std::cout << "开始训练索引 ..." << std::endl;
+                auto start = std::chrono::high_resolution_clock::now();
+                index->train(nb, xb.data());
+                std::cout << "开始添加数据 ..." << std::endl;
+                index->add(nb, xb.data());
+                auto end = std::chrono::high_resolution_clock::now();
+                std::cout << "索引建立完成, nlist=" << nlist << std::endl;
+                training_time = end - start;
+                index->save_index(index_path);
+            }
 
             // 获取索引文件大小并转换为 MB
             std::filesystem::path index_file_path(index_path);

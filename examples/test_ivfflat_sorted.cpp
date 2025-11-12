@@ -40,6 +40,7 @@ int main(int argc, char* argv[]) {
     else{
         // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
         nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700};
+        // nprobes = {600};
         n_v = 200;
     }
     // std::vector<int> nprobes = {150};
@@ -111,9 +112,10 @@ int main(int argc, char* argv[]) {
         }else{
             quantizer = std::make_unique<faiss::IndexFlatL2>(d);
             index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
-            // index->cp.niter = 20;
-            // index->cp.seed = 6666;
-            // index->cp.max_points_per_centroid = 256;
+            index->cp.max_points_per_centroid = 1e9;
+            index->cp.min_points_per_centroid = 39;
+            index->cp.niter = 20;
+            index->cp.seed = 6666;
             std::cout << "开始训练索引 ..." << std::endl;
             auto start = std::chrono::high_resolution_clock::now();
             index->train(nb, xb.data());
