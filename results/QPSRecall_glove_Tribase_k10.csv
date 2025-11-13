@@ -1,0 +1,12 @@
+QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, opt_level 
+-nan,-nan,-nan,-nan,-nan,40,7
+-nan,-nan,-nan,-nan,-nan,60,7
+-nan,-nan,-nan,-nan,-nan,80,7
+-nan,-nan,-nan,-nan,-nan,100,7
+-nan,-nan,-nan,-nan,-nan,200,7
+-nan,-nan,-nan,-nan,-nan,300,7
+-nan,-nan,-nan,-nan,-nan,400,7
+-nan,-nan,-nan,-nan,-nan,500,7
+-nan,-nan,-nan,-nan,-nan,600,7
+-nan,-nan,-nan,-nan,-nan,700,7
+-nan,-nan,-nan,-nan,-nan,800,7

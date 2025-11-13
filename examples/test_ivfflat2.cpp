@@ -37,7 +37,8 @@ int main(int argc, char* argv[]) {
         nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
     else
         // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
-        nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500};
+        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500};
+        nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60};
     // std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */
@@ -79,23 +80,16 @@ int main(int argc, char* argv[]) {
 
     faiss::IndexIVFFlat* index = nullptr;
     if (!load) {  // ===== 首次：训练 + add + 写盘 =====
-        omp_set_num_threads(192);   // OpenMP 线程
+        omp_set_num_threads(64);   // OpenMP 线程
         auto quantizer = new faiss::IndexFlatL2(d);
         index = new faiss::IndexIVFFlat(quantizer, d, nlist);
         std::cout << "training IVFFlat, nlist=" << nlist << " ...\n";
         auto start = std::chrono::high_resolution_clock::now();
+        index->cp.max_points_per_centroid = 500;
+        index->cp.min_points_per_centroid = 30;
         index->cp.niter = 30;
         index->cp.seed = 6666;
-
         index->train(nb, xb.data());
-        // faiss::ClusteringParameters cp;
-        // cp.niter = 50;5
-        // cp.nredo = 10;
-        // faiss::Clustering clus(d, nlist, cp);
-        // clus.train(nb, xb.data(), *quantizer);
-        // std::memcpy(quantizer->xb.data(),
-        //     clus.centroids.data(),
-        //     sizeof(float) * (size_t)nlist * d);
         std::cout << "adding vectors ...\n";
         index->add(nb, xb.data());
         auto end = std::chrono::high_resolution_clock::now();

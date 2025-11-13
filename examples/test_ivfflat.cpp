@@ -41,7 +41,8 @@ int main(int argc, char* argv[]) {
         nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
     else
         // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
-        nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500};
+        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500};
+        nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60};
     // std::vector<int> nprobes = {150};
 
     /* 0. 取出用户给的数据集前缀 */
@@ -112,9 +113,6 @@ int main(int argc, char* argv[]) {
                     throw std::runtime_error("读取的索引不是 IndexIVFFlat 类型");
                 }
                 faiss::IndexFlatL2* trained_quantizer = dynamic_cast<faiss::IndexFlatL2*>(ivf_flat->quantizer);
-                if (!trained_quantizer) {
-                    throw std::runtime_error("已有索引的 quantizer 不是 IndexFlatL2（可能是IP或其他类型）");
-                }
                 quantizer = std::make_unique<faiss::IndexFlatL2>(trained_quantizer->d);
                 size_t num_centroids = trained_quantizer->ntotal;      // 通常应等于 nlist
                 quantizer->add(num_centroids, trained_quantizer->get_xb());
@@ -130,10 +128,10 @@ int main(int argc, char* argv[]) {
             }else{
                 quantizer = std::make_unique<faiss::IndexFlatL2>(d);
                 index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
-                // index->cp.max_points_per_centroid = 1e9;
-                // index->cp.min_points_per_centroid = 39;
-                // index->cp.niter = 20;
-                // index->cp.seed = 6666;
+                index->cp.max_points_per_centroid = 500;
+                index->cp.min_points_per_centroid = 30;
+                index->cp.niter = 30;
+                index->cp.seed = 6666;
                 // index->cp.nredo = 3;
                 std::cout << "开始训练索引 ..." << std::endl;
                 auto start = std::chrono::high_resolution_clock::now();

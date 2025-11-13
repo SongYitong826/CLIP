@@ -26,6 +26,7 @@ void VLSMIndex::merge(){
     for(size_t l=0; l<merge_level; l++){
         vlsm::Level* cur_level = levels[l].get();
         ntotal += cur_level->ntotal;
+        std::cout << "Level " << l << ", data count = " << cur_level->ntotal << std::endl;
     }
 
     std::cout << "Get Merge Level =" << merge_level << ", data count = " << ntotal << std::endl;
@@ -160,6 +161,11 @@ void VLSMIndex::search(const float* q, int k,
     faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
     std::memcpy(distances, simi.data(), k * sizeof(float));
     std::memcpy(labels, idxi.data(), k * sizeof(faiss::idx_t));
+
+    // std::cout << "Final Results: " << std::endl;
+    // for (int i = 0; i < k; i++) {
+    //     std::cout << "simi[" << i << "] = " << simi[i] << ", idxi[" << "i" << "] = " << idxi[i] << std::endl;
+    // }
 
 }
 

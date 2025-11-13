@@ -550,8 +550,13 @@ void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_pa
             // std::cout << "lambda 更新完成，正在写回: " << ivf_path << std::endl;
             // src_ivf->save_index(ivf_path); 
         }else{
+            omp_set_num_threads(64);
             auto src_quantizer = std::make_unique<faiss::IndexFlatL2>(d);
             src_ivf     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(src_quantizer), d, nlist);
+            src_ivf->cp.max_points_per_centroid = 500;
+            src_ivf->cp.min_points_per_centroid = 39;
+            src_ivf->cp.niter = 30;
+            src_ivf->cp.seed = 6666;
             std::cout << "开始训练IVF索引 ..." << std::endl;
             src_ivf->train(n_x, x);
             std::cout << "开始添加数据 ..." << std::endl;
@@ -989,7 +994,8 @@ void IndexHierarchyIVFFlat::search_global(faiss::idx_t n,
                 float lambda = get_lambda_by_par(cur_node, coarse_d2);
                 const size_t n_vecs = leaf->n_sub_element;
 
-                // std::cout << "lower_lb:" << lower_lb << ", cur_maxDist: " << cur_maxDist << std::endl;
+                // std::cout << "Leaf" << leaf->node_id << ", lower_lb:" << lower_lb << ", cur_maxDist: " << cur_maxDist << std::endl;
+               
                 if(lower_lb > cur_maxDist) continue;
 
                 actual_scan_leaf_i++;
@@ -1064,7 +1070,7 @@ void IndexHierarchyIVFFlat::search_global(faiss::idx_t n,
             else {
                 // === 非叶节点 =====
                 float lower_lb = std::get<0>(cur_tuple);
-                // std::cout << "non-leaf lower_lb:" << lower_lb << ", cur_maxDist: " << cur_maxDist << std::endl;
+                // std::cout << "non-leaf: " << cur_node->node_id << ", lower_lb:" << lower_lb << ", cur_maxDist: " << cur_maxDist << std::endl;
                 if(lower_lb > cur_maxDist) continue;
 
                 actual_scan_nonleaf_i++;
@@ -1100,7 +1106,8 @@ void IndexHierarchyIVFFlat::search_global(faiss::idx_t n,
                     // std:: cout << "lambda: " << lambda 
                     //            << ", center_b_idx: " << center_b_idx 
                     //            << ", lb_b_idx: " << lb_b_idx 
-                    //            << ", ub_b_idx: " << ub_b_idx << std::endl;
+                    //            << ", ub_b_idx: " << ub_b_idx
+                    //            << ", n_children: " << n_children << std::endl;
                 }         
 
                 // std:: cout << "Add Children Count: " << (ub_b_idx - lb_b_idx) << ", origin: " << n_children << std::endl;

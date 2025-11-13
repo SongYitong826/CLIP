@@ -35,13 +35,14 @@ int main(int argc, char* argv[]) {
     float quantile_2 = std::stof(argv[4]);
     // int height = std::stoi(argv[3]);
     std::vector<float> nprobes;
-    nprobes = {20, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200, 300, 400};
+    // nprobes = {20, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200, 300, 400};
     // nprobes = {40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700};
+    nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60};
     // nprobes = {400};
     // int buffer_capacity = 20000;
     // int n_levels = 3;
     // int level_capacity = 5;
-    int buffer_capacity = 50000;
+    int buffer_capacity = 30000;
     int n_levels = 3;
     int level_capacity = 5;
 
@@ -183,7 +184,6 @@ int main(int argc, char* argv[]) {
         nq = std::min(size_t(500), nq);
 
         MyIVFStats my_stats; 
-        // 106 159
         for (size_t qi = 0; qi < nq; ++qi) {
             auto t0 = std::chrono::steady_clock::now();
             vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);

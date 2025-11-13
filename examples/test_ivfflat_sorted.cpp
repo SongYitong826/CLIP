@@ -39,7 +39,9 @@ int main(int argc, char* argv[]) {
     }
     else{
         // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
-        nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700};
+        // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700};
+        // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600};
+        nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60};
         // nprobes = {600};
         n_v = 200;
     }
@@ -89,7 +91,7 @@ int main(int argc, char* argv[]) {
     std::unique_ptr<vlsm::IndexIVFFlatSorted> index;
 
     if (!load) {      
-        omp_set_num_threads(192);
+        omp_set_num_threads(64);
         // 若检测到前缀相同的索引，直接读入
         const std::string index_dir  = dir + "/index";
         const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
@@ -112,9 +114,9 @@ int main(int argc, char* argv[]) {
         }else{
             quantizer = std::make_unique<faiss::IndexFlatL2>(d);
             index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
-            index->cp.max_points_per_centroid = 1e9;
-            index->cp.min_points_per_centroid = 39;
-            index->cp.niter = 20;
+            index->cp.max_points_per_centroid = 500;
+            index->cp.min_points_per_centroid = 30;
+            index->cp.niter = 30;
             index->cp.seed = 6666;
             std::cout << "开始训练索引 ..." << std::endl;
             auto start = std::chrono::high_resolution_clock::now();

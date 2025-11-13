@@ -90,7 +90,7 @@ int main(int argc, char* argv[]) {
     std::unique_ptr<vlsm::IndexIVFFlatSorted2> index;
 
     if (!load) {      
-        omp_set_num_threads(192);
+        omp_set_num_threads(64);
 
         // 若检测到前缀相同的索引，直接读入
         const std::string index_dir  = dir + "/index";
@@ -114,9 +114,10 @@ int main(int argc, char* argv[]) {
         }else{
             quantizer = std::make_unique<faiss::IndexFlatL2>(d);
             index     = std::make_unique<vlsm::IndexIVFFlatSorted2>(std::move(quantizer), d, nlist);
+            // index->cp.max_points_per_centroid = 1e9;
+            // index->cp.min_points_per_centroid = 39;
             // index->cp.niter = 20;
             // index->cp.seed = 6666;
-            // index->cp.max_points_per_centroid = 256;
             std::cout << "开始训练索引 ..." << std::endl;
             auto start = std::chrono::high_resolution_clock::now();
             index->train(nb, xb.data());

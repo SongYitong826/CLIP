@@ -17,7 +17,12 @@ using IVFS = vlsm::IndexIVFFlatSorted;
 
     
 void Level::add_segment(std::unique_ptr<Segment> segment) {
-    ntotal += segment->index->ntotal;
+    if (auto* h = dynamic_cast<HIVF*>(segment->index.get()))
+        ntotal += h->ntotal;
+    else if (auto* s = dynamic_cast<IVFS*>(segment->index.get()))
+        ntotal += s->ntotal;
+
+    // ntotal += segment->index->ntotal;
     segments.push_back(std::move(segment));
     count++;
 }
@@ -95,7 +100,10 @@ int Level::get_data_count()
 
     int total = 0;
     for (const auto& seg : segments) {
-        total += seg->index->ntotal;
+        if (auto* h = dynamic_cast<HIVF*>(seg->index.get()))
+            total += h->ntotal;
+        else if (auto* s = dynamic_cast<IVFS*>(seg->index.get()))
+            total += s->ntotal;
     }
     ntotal = total;
     return total;
@@ -109,13 +117,18 @@ void Level::get_segment_data(float* data, faiss::idx_t* data_ids) const
     int offset = 0, count = 0;
     for (size_t s = 0; s < segments.size(); ++s) {
         const auto& seg = segments[s];
-        int n = seg->index->ntotal;
-        if (n == 0) continue;
+        int n = 0;
 
-        if (auto* h = dynamic_cast<HIVF*>(seg->index.get()))
+        if (auto* h = dynamic_cast<HIVF*>(seg->index.get())){
+            n = h->ntotal;
+            if (n == 0) continue;
             h->src_ivf->reconstruct_n(0, n, data + offset * d);
-        else if (auto* s = dynamic_cast<IVFS*>(seg->index.get()))
+        }
+        else if (auto* s = dynamic_cast<IVFS*>(seg->index.get())){
+            n = s->ntotal;
+            if (n == 0) continue;
             s->reconstruct_n(0, n, data + offset * d);
+        }
         else
             throw std::runtime_error("Unknown IVF sub-class");
 
@@ -130,8 +143,6 @@ void Level::search(const float* q, int k, float* distances,
                     faiss::idx_t* labels, faiss::IndexIVFStats* stats) const 
 {
     if (count == 0 || k <= 0) return;
-
-    // using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
 
     for (int s = 0; s < count; ++s) {    
         const auto& seg = segments[s];
