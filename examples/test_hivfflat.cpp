@@ -31,13 +31,15 @@ int main(int argc, char* argv[]) {
     int height = std::stoi(argv[3]);
     float quantile = std::stof(argv[4]);
     float quantile_2 = std::stof(argv[5]);
-    std::vector<float> search_ratios;
+    size_t control = 1;
     std::vector<float> nprobes;
-    // search_ratios = {0.1, 0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6};
-    // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
-    // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450};
-    nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60};
-    // search_ratios = {1.0};
+
+    // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift、deep
+    // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
+    // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
+    // nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
+    nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
+    // nprobes = {60};
 
     const int N = 200;                       // 每个叶子节点分片数量
     // const float quantile = 0.999f;          // 计算 lambda 的
@@ -264,8 +266,13 @@ int main(int argc, char* argv[]) {
     std::vector<float> D(k_query);      // 单条距离
 
     // 打开结果文件，以追加模式
-    const std::string result_path = "results/QPSRecall_" + dataset_name +
-                                    "_HIVFFlat_k" + std::to_string(k_query) + ".csv";
+    std::string result_path;
+    if(control == 0)
+        result_path = "results/QPSRecall_" + dataset_name + "_HIVFFlat_k" + std::to_string(k_query) + ".csv";
+    else
+        result_path = "results/QPSRecall_" + dataset_name + "_HIVFFlat_k" + std::to_string(k_query) 
+                       +"_control" + std::to_string(control) + ".csv";
+
     std::ofstream result_file(result_path, std::ios::out | std::ios::app);
     if (!result_file.is_open()) {
         std::cerr << "Failed to open result file: " << result_path << std::endl;
@@ -285,7 +292,6 @@ int main(int argc, char* argv[]) {
 
     for (size_t i = 0; i < nprobes.size(); i++) {
         
-        // float search_ratio = search_ratios[i];
         int nprobe = nprobes[i];
         hierarchy_index->nprobe = nprobe;
         
@@ -324,8 +330,10 @@ int main(int argc, char* argv[]) {
             // std::cout << "finish search_statistics" << std::endl;
 
             auto t0 = std::chrono::steady_clock::now();
-            hierarchy_index->search(1, xq.data() + qi * d, k_query,
-                                    D.data(), I.data(), nullptr, &my_stats.base);
+            // hierarchy_index->search(1, xq.data() + qi * d, k_query,
+            //                         D.data(), I.data(), nullptr, &my_stats.base);
+            hierarchy_index->search_alabation(1, xq.data() + qi * d, k_query,
+                                            D.data(), I.data(), nullptr, &my_stats.base, control);                       
             auto t1 = std::chrono::steady_clock::now();
             // std::cout << "finish search" << std::endl;
 

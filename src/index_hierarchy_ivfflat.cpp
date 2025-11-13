@@ -59,7 +59,8 @@ void IndexHierarchyIVFFlat::reset() {
 }
 
 /* ---------- 递归搜集所有叶子 ---------- */
-static void collect_leaves(vlsm::IVFNode* node, std::vector<vlsm::IVFLeafNode*>& leaves) {
+static void collect_leaves(vlsm::IVFNode* node, std::vector<vlsm::IVFLeafNode*>& leaves) 
+{
     if (node->isLeaf()) {
         leaves.push_back(static_cast<vlsm::IVFLeafNode*>(node));
         return;
@@ -272,135 +273,6 @@ float IndexHierarchyIVFFlat::get_lambda_by_par(IVFNode* node, float coarse_d2) c
     }
 }
 
-/* --------------------------------------------------- */
-// 只对聚类中心再聚类
-// void IndexHierarchyIVFFlat::buildIndex(std::vector<IndexIVFFlatSorted*> ivfs, 
-//                                         int n_x, const float* x, int n_q, 
-//                                         int n_c, int N, float quantile)
-// {
-//     if (ivfs.empty()) {
-//         throw std::invalid_argument("[buildIndex] ivfs is empty!");
-//     }
-//     const size_t n_ivf = ivfs.size();
-
-//     /**************** 1. 收集所有聚类中心 ****************/
-//     size_t ntotal_centers = 0;
-//     for (const auto ivf : ivfs) ntotal_centers += ivf->nlist;
-
-//     const size_t dim = this->d;
-//     std::vector<float> centerBuffer(dim * ntotal_centers);
-//     std::vector<std::pair<uint32_t, uint32_t>> center_locs(ntotal_centers);
-
-//     std::cout << "n_ivf=" << n_ivf << " dim=" << dim << " ntotal_centers=" << ntotal_centers << "\n";
-
-//     size_t global_id = 0;
-//     size_t offset = 0;
-//     for (size_t i = 0; i < n_ivf; ++i) {
-//         const auto ivf = ivfs[i];
-//         if (!ivf) {
-//             std::cerr << "[ERROR] ivfs[" << i << "] is nullptr\n";
-//             continue;
-//         }
-
-//         auto* quantizer = dynamic_cast<faiss::IndexFlat*>(ivf->quantizer);
-        
-//         size_t copy_len = ivf->nlist * dim;
-//         const void* raw_xb = quantizer->get_xb();
-//         const float* centers = reinterpret_cast<const float*>(raw_xb);
-//         std::memcpy(centerBuffer.data() + offset, centers, copy_len * sizeof(float));
-
-//         for (size_t j = 0; j < ivf->nlist; ++j, ++global_id) {
-//             center_locs[global_id] = { static_cast<uint32_t>(i), static_cast<uint32_t>(j) };
-//         }
-
-//         offset += copy_len;
-//     }
-
-//     /**************** 2. 对中心再做一次聚类 ****************/
-//     size_t nlist = static_cast<size_t>(std::sqrt(ntotal_centers));
-//     // size_t nlist = 10;
-//     if (nlist < 1) 
-//         nlist = 1;
-
-//     faiss::IndexFlatL2 quantizer(dim);
-//     IndexIVFFlatSorted2 index(&quantizer, dim, nlist);
-//     index.train(ntotal_centers, centerBuffer.data());
-//     index.add(ntotal_centers, centerBuffer.data());
-//     index.compute_lambda_by_par(n_x, x, n_q, n_c, N, quantile);
-
-//     /**************** 3. 构造根节点 ****************/
-//     auto* rootNode = new vlsm::IVFRootNode, dim);
-//     this->root.reset(rootNode);
-
-//     /**************** 4. 构造第二层大簇节点 ****************/
-// #pragma omp parallel for schedule(dynamic)
-//     for (int64_t list_no = 0; list_no < static_cast<int64_t>(nlist); ++list_no) {
-//         const size_t list_size = index.invlists->list_size(static_cast<size_t>(list_no));
-
-//         // 深拷贝中心点、dist 和 lambda
-//         const float* centers = reinterpret_cast<const float*>(quantizer.get_xb());
-//         std::vector<float> my_center(centers + list_no * dim, centers + (list_no + 1) * dim);
-
-//         auto* bigNode = new vlsm::IVFNonLeafNode(static_cast<int>(list_no), list_size, my_center.data(), N, d);
-
-//         const float* dist = index.dists_[static_cast<size_t>(list_no)].data();
-//         std::memcpy(bigNode->distToCenter.data(), dist, list_size * sizeof(float));
-//         const float* lambdas = index.lambdas[static_cast<size_t>(list_no)].data();
-//         std::memcpy(bigNode->lambdas.data(), lambdas, N * sizeof(float));
-//         bigNode->minDist = index.minDist[static_cast<size_t>(list_no)];
-//         bigNode->step = index.step[static_cast<size_t>(list_no)];
-//         bigNode->N = N;
-
-//         // 用于恢复id
-//         std::vector<int> global_ids(ivfs.size(), 0);
-//         for (size_t i = 1; i < ivfs.size(); i++){
-//             global_ids[i] = global_ids[i - 1] + ivfs[i - 1]->ntotal;
-//         }
-
-//         // 叶节点都是浅拷贝
-//         const faiss::idx_t* cluster_ids = index.invlists->get_ids(static_cast<size_t>(list_no));
-//         for (size_t sub_idx = 0; sub_idx < list_size; ++sub_idx) {
-//             faiss::idx_t cluster_id = cluster_ids[sub_idx];
-//             auto [ivf_idx, list_idx] = center_locs[cluster_id];
-//             const auto src_ivf = ivfs[ivf_idx];
-            
-//             size_t sub_list_size = src_ivf->invlists->list_size(list_idx);
-//             auto* src_quantizer = dynamic_cast<faiss::IndexFlat*>(src_ivf->quantizer);
-//             const float* sublist_center = reinterpret_cast<const float*>(src_quantizer->get_xb()) + list_idx * dim;
-//             const faiss::idx_t* src_ids = src_ivf->invlists->get_ids(list_idx);
-//             // 修正 id
-//             for (size_t id_i = 0; id_i < sub_list_size; id_i++){
-//                 const_cast<faiss::idx_t*>(src_ids)[id_i] += global_ids[ivf_idx];
-//             }
-//             const float* src_codes = reinterpret_cast<const float*>(src_ivf->invlists->get_codes(list_idx));
-//             const std::vector<float>* src_lambda = &(src_ivf->lambdas);
-//             const float* src_dists = src_ivf->dists_[list_idx].data();
-
-//             auto* leafNode = new vlsm::IVFLeafNode(sub_idx, sub_list_size, sublist_center,
-//                                                    src_ids, src_codes, src_dists, src_lambda);
-            
-//             leafNode->minDist = src_ivf->minDist;
-//             leafNode->step = src_ivf->step;
-//             leafNode->N = src_ivf->N;
-//             bigNode->children[sub_idx] = leafNode;
-//         }
-
-//         // 写回 root（线程安全）
-//         #pragma omp critical
-//         {
-//             rootNode->children[static_cast<size_t>(list_no)] = bigNode;
-//         }
-//     } // end parallel for
-
-//     /**************** 6. 收尾 ****************/
-//     this->height = 2; // rootNode 是第 0 层
-//     this->ivf_indexes = ivfs;
-//     this->ntotal = 0;
-//     for (const auto ivf : ivfs) 
-//         this->ntotal += ivf->ntotal;
-
-// }
-
 
 // height = 2
 void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_path, size_t nlist,
@@ -469,6 +341,7 @@ void IndexHierarchyIVFFlat::buildIndex(std::string index_dir, std::string ivf_pa
 
     /**************** 4. 构造第二层大簇节点 ****************/
     const float* big_centers = reinterpret_cast<const float*>(quantizer2->get_xb());
+
 #pragma omp parallel for schedule(dynamic)
     for (int64_t list_no = 0; list_no < static_cast<int64_t>(nlist2); ++list_no) {
         const size_t list_size = index2.invlists->list_size(static_cast<size_t>(list_no));
@@ -648,18 +521,21 @@ void IndexHierarchyIVFFlat::buildIndex(size_t nlist, int height, int n_x, const 
             const faiss::idx_t* ids = index.invlists->get_ids(p);
             size_t sz = index.invlists->list_size(p);
             IVFNonLeafNode* nonleaf = static_cast<IVFNonLeafNode*>(parentNodes[p].get());
-            nonleaf->children.reserve(sz);
-            for (size_t j = 0; j < sz; ++j)
-                nonleaf->children[j] = curNodes[ids[j]].release();
+            // nonleaf->children.reserve(sz);
+            nonleaf->children.resize(sz);
+            for (size_t j = 0; j < sz; ++j){
+                faiss::idx_t cid = ids[j];
+                nonleaf->children[j] = curNodes[cid].release();
+            }
         }
         curNodes = std::move(parentNodes);
     }
 
     /* 5. h=0：虚拟 root，把第 1 层所有节点挂进去 */
     auto* rootNode = new vlsm::IVFRootNode(lvlCnt[1], dim);
-    rootNode->children.reserve(lvlCnt[1]);
-    for (size_t i = 0; i < lvlCnt[1]; ++i)
+    for (size_t i = 0; i < lvlCnt[1]; ++i){
         rootNode->children[i] = curNodes[i].release();
+    }
 
     root.reset(rootNode);
     this->height = height;
@@ -927,6 +803,235 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
 
 }
 
+
+void IndexHierarchyIVFFlat::search_alabation(faiss::idx_t n,
+                                             const float* x,
+                                             faiss::idx_t k,
+                                             float* distances,
+                                             faiss::idx_t* labels,
+                                             const faiss::IVFSearchParameters *params,
+                                             faiss::IndexIVFStats *stats,
+                                             size_t control // 【in】0-默认两个剪枝都用，1-只用剪枝1， 2-只用剪枝2
+                                            ) const 
+{      
+    if (!root) {
+        std::cerr << "[IndexHierarchyIVFFlat::search] Error: root is null.\n";
+        return;
+    }
+
+    const size_t dim = this->d;
+    
+    // if (stats) stats->reset();
+
+    faiss::idx_t actual_scan_nonleaf = 0;
+    faiss::idx_t actual_scan_leaf = 0;
+    faiss::idx_t actual_scanobj = 0;
+
+    // === 查询级并行 ===
+#pragma omp parallel for reduction(+ : actual_scan_nonleaf, actual_scan_leaf, actual_scanobj) if (n > 1)
+    for (faiss::idx_t qi = 0; qi < n; ++qi) {
+        const float* query = x + qi * dim;
+
+        size_t actual_scan_nonleaf_i = 0, actual_scan_leaf_i = 0, actual_scanobj_i = 0;
+
+        // keep k nearest vectors
+        using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
+        alignas(64) std::vector<float>       simi(k, HUGE_VALF);
+        alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
+        faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
+
+        // keep nprobe nearest leaf nodes
+        std::vector<float>       simi_leaf(nprobe, HUGE_VALF);
+        std::vector<faiss::idx_t> idxi_leaf(nprobe, -1);
+        faiss::heap_heapify<HeapForL2>(nprobe, simi_leaf.data(), idxi_leaf.data());
+        
+        // priority queue for tree traversal
+        /* <LB, node, coarse_d2> for non-leaf nodes;
+        <coarse_d2, node, LB> for leaf nodes; */
+        utils::MinDistanceHeapWithLB stack; 
+        stack.emplace(0.0f, root.get(), HUGE_VALF);
+
+        size_t visited_leaf_nodes = 0;
+        while (visited_leaf_nodes != nprobe && !stack.empty()) {
+            vlsm::utils::DistanceNodeWithLB cur_tuple = stack.top();
+            stack.pop();
+
+            IVFNode* cur_node = std::get<1>(cur_tuple);
+            
+            if (!cur_node) continue;
+
+            if (cur_node->isLeaf()) {
+                visited_leaf_nodes++;
+
+                const IVFLeafNode* leaf = static_cast<const IVFLeafNode*>(cur_node);
+                float coarse_d2 = std::get<0>(cur_tuple);
+                float lower_lb = std::get<2>(cur_tuple);
+                float lambda = get_lambda_by_par(cur_node, coarse_d2);
+                const size_t n_vecs = leaf->n_sub_element;
+
+                if(control != 2){
+                    if(lower_lb > simi[0]) continue;
+                }
+
+                actual_scan_leaf_i++;
+                
+                const faiss::idx_t*  ids      = leaf->ids;
+                const float*         dist_tab = leaf->distToCenter;
+                const float*         codes    = leaf->codes;
+
+                /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
+                int lb_b_idx = 0;
+                int ub_b_idx = n_vecs;
+                if(idxi[0] != -1 && control != 1) {
+                    const float D = simi[0] - lower_lb;
+                    if(D <= 0.f) continue;
+                    const float D_sqrt = std::sqrt(D);
+                    float coarse_d2_sqrt = std::sqrt(coarse_d2);
+                    const float center_b = lambda * coarse_d2_sqrt;
+                    int center_b_idx  = center_b <= dist_tab[0] ? 
+                                                0 : std::upper_bound(dist_tab, 
+                                                                    dist_tab + n_vecs, 
+                                                                    center_b) - dist_tab;
+                    const float lb_b = center_b - D_sqrt;
+                    const float ub_b = center_b + D_sqrt;
+                    lb_b_idx = lb_b <= 0 ? 0 : std::upper_bound(dist_tab, dist_tab + center_b_idx, 
+                                                                lb_b) - dist_tab;
+                    ub_b_idx = ub_b >= dist_tab[n_vecs-1] ? n_vecs : 
+                                                                std::upper_bound(dist_tab + center_b_idx, 
+                                                                dist_tab + n_vecs,
+                                                                ub_b) - dist_tab;         
+                }
+                size_t vecn_num = (ub_b_idx - lb_b_idx);
+                actual_scanobj_i += vecn_num;
+
+                // 批量更新heap
+                float tmp_dists[BATCH_SIZE];
+                faiss::idx_t tmp_ids[BATCH_SIZE];
+                int n_tmp = 0;
+                
+                for(size_t j = lb_b_idx; j < ub_b_idx; j++){
+                    faiss::idx_t id = ids[j];
+                    const float* vec = codes + j * dim;
+
+                    if (j + PREFETCH_STEP_LEAF < ub_b_idx) {
+                        _mm_prefetch((const char*)(codes + (j + PREFETCH_STEP_LEAF) * dim), _MM_HINT_T0);
+                    }
+
+                    float dist = faiss::fvec_L2sqr(query, vec, dim);
+
+                    if (dist < simi[0]) {
+                        tmp_dists[n_tmp] = dist;
+                        tmp_ids[n_tmp] = ids[j];
+                        n_tmp++;
+                
+                        if (n_tmp == BATCH_SIZE) {
+                            faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
+                                                        tmp_dists, tmp_ids, n_tmp);
+                            n_tmp = 0;
+                        }
+                    }
+                }
+
+                if (n_tmp > 0) {
+                    faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
+                                                tmp_dists, tmp_ids, n_tmp);
+                }
+            } 
+            else {
+                // === 非叶节点 =====
+                float lower_lb = std::get<0>(cur_tuple);
+                if(control != 2){
+                    if(lower_lb > simi[0]) continue;
+                }
+
+                actual_scan_nonleaf_i++;
+
+                const IVFNonLeafNode* nonleaf = static_cast<const IVFNonLeafNode*>(cur_node);
+                std::vector<IVFNode*> children = nonleaf->children;
+                const size_t n_children = nonleaf->n_sub_element;
+                const float* dist_tab = nonleaf->distToCenter.data();
+                       
+                int lb_b_idx = 0;
+                int ub_b_idx = n_children;
+                if(idxi[0] != -1 && control != 1) {
+                    const float D = simi_leaf[0] - lower_lb;
+                    if(D <= 0.f) continue;
+                    const float D_sqrt = std::sqrt(D);
+                    float coarse_d2 = std::get<2>(cur_tuple);
+                    float coarse_d2_sqrt = std::sqrt(coarse_d2);
+                    float lambda = get_lambda_by_par(cur_node, coarse_d2);
+                    const float center_b = lambda * coarse_d2_sqrt;
+                    int center_b_idx  = center_b <= dist_tab[0] ? 
+                                                0 : std::upper_bound(dist_tab, 
+                                                                    dist_tab + n_children, 
+                                                                    center_b) - dist_tab;
+                    const float lb_b = center_b - D_sqrt;
+                    const float ub_b = center_b + D_sqrt;
+                    lb_b_idx = lb_b <= 0 ? 0 : std::upper_bound(dist_tab, dist_tab + center_b_idx, 
+                                                                lb_b) - dist_tab;
+                    ub_b_idx = ub_b >= dist_tab[n_children-1] ? n_children : 
+                                                                std::upper_bound(dist_tab + center_b_idx, 
+                                                                dist_tab + n_children,
+                                                                ub_b) - dist_tab;
+                }
+                
+                // 非叶节点把 lower_lb 放在第一个
+                if(!children[0]->isLeaf()){
+                    for (size_t i = lb_b_idx; i < ub_b_idx; ++i) {
+                        IVFNode* child = children[i];
+
+                        if (i + PREFETCH_STEP_NONLEAF < ub_b_idx) {
+                            _mm_prefetch((const char*)(children[i + PREFETCH_STEP_NONLEAF]->center_point), _MM_HINT_T0);
+                        }
+
+                        float child_coarse_d2 = faiss::fvec_L2sqr(query, child->center_point, dim);
+                        float child_lambda = get_lambda_by_par(child, child_coarse_d2);
+                        float child_lower_lb = child_coarse_d2 * (1.0f - child_lambda * child_lambda);
+                        stack.emplace(std::make_tuple(child_lower_lb, child, child_coarse_d2));
+                    }
+                }
+                else{ // 叶节点把query到center距离放在第一个
+                    for (size_t i = lb_b_idx; i < ub_b_idx; ++i) {
+                        IVFNode* child = children[i];
+                        float child_coarse_d2 = faiss::fvec_L2sqr(query, child->center_point, dim);
+                        float child_lambda = get_lambda_by_par(child, child_coarse_d2);
+                        float child_lower_lb = child_coarse_d2 * (1.0f - child_lambda * child_lambda);
+                        stack.emplace(std::make_tuple(child_coarse_d2, child, child_lower_lb));
+                        // 维护当前最近的 nprobe 个叶节点
+                        if (child_coarse_d2 < simi_leaf[0]) {
+                            faiss::heap_replace_top<HeapForL2>(nprobe, simi_leaf.data(), 
+                                                                idxi_leaf.data(), child_coarse_d2, child->node_id); 
+                        }
+                    }
+                }
+            }
+        }
+            /* 写回结果 */
+        faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
+        std::memcpy(distances + qi * k, simi.data(), k * sizeof(float));
+        std::memcpy(labels   + qi * k, idxi.data(), k * sizeof(faiss::idx_t));
+
+        actual_scan_nonleaf += actual_scan_nonleaf_i;
+        actual_scan_leaf    += actual_scan_leaf_i;
+        actual_scanobj      += actual_scanobj_i;
+
+        // std::cout << "  -> Query " << qi << ": scanned non-leaf nodes=" << actual_scan_nonleaf_i
+        //           << ", leaf nodes=" << actual_scan_leaf_i 
+        //           << ", vectors=" << actual_scanobj_i << "\n";
+    }
+
+    if (stats) {
+        stats->nq           += n;
+        stats->nlist        += actual_scan_nonleaf + actual_scan_leaf;
+        stats->ndis         += actual_scanobj;
+        stats->nheap_updates += n * k;
+
+        auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
+        my_st->actual_scan_nonleaf += actual_scan_nonleaf;
+        my_st->actual_scan_leaf    += actual_scan_leaf;  
+    }
+
+}
 
 void IndexHierarchyIVFFlat::search_global(faiss::idx_t n,
                                           const float* x,
@@ -1285,7 +1390,6 @@ void IndexHierarchyIVFFlat::search_statistics(faiss::idx_t n,
     }
 
 }
-
 
 
 static void save_node(std::ofstream& ofs, const IVFNode* node, size_t d) 

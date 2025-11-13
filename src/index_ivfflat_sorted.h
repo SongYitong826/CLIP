@@ -32,13 +32,13 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
 
     std::unique_ptr<faiss::Index> quantizer_holder;
     
-    // 构造：直接转发给父类
+
     IndexIVFFlatSorted(std::unique_ptr<faiss::Index> q,
                        size_t d,
                        size_t nlist,
                        faiss::MetricType metric = faiss::METRIC_L2);
 
-    /* 添加向量时：自动排序 + 记录距离 */
+
     void add(faiss::idx_t n, const float* x) override;
 
     void compute_lambda_by_par(int nq, /*query 的长度*/
@@ -50,11 +50,11 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
 
     float get_lambda_by_par(float coarse_d2) const;
 
-    void search_adaptive(faiss::idx_t n,                    // batch size
-                        const float *x,             // n×d 查询矩阵
-                        faiss::idx_t k,                    // Top-k
-                        float *distances,           // out: n×k 距离
-                        faiss::idx_t *labels,              // out: n×k 编号
+    void search_adaptive(faiss::idx_t n,                    
+                        const float *x,             
+                        faiss::idx_t k,
+                        float *distances,
+                        faiss::idx_t *labels,
                         const faiss::IVFSearchParameters *params = nullptr,
                         faiss::IndexIVFStats *stats = nullptr) const;
     
@@ -66,7 +66,17 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
                 const faiss::IVFSearchParameters *params = nullptr,
                 faiss::IndexIVFStats *stats = nullptr) const;
     
-    void search_origin(faiss::idx_t n,                    // batch size
+    void search_alabation(faiss::idx_t n,
+                          const float *x,
+                          faiss::idx_t k,
+                          float *distances,
+                          faiss::idx_t *labels,             
+                          const faiss::IVFSearchParameters *params = nullptr,
+                          faiss::IndexIVFStats *stats = nullptr,
+                          size_t control = 0 //【in】0-默认两个剪枝都用，1-只用剪枝1（剪枝2无法单独使用）
+                          ) const;
+    
+    void search_origin(faiss::idx_t n,                     // batch size
                         const float *x,                    // n×d 查询矩阵
                         faiss::idx_t k,                    // Top-k
                         float *distances,                  // out: n×k 距离
@@ -83,7 +93,6 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
                         const faiss::IVFSearchParameters *params = nullptr,
                         faiss::IndexIVFStats *stats = nullptr) const;   
 
-    /* 真正的搜索函数：利用 dists_ 提前终止 */
     void search_preassigned(faiss::idx_t n,
                             const float* x,
                             faiss::idx_t k,
@@ -117,6 +126,18 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
                                     bool store_pairs,
                                     const faiss::IVFSearchParameters* params = nullptr,
                                     faiss::IndexIVFStats* stats = nullptr) const;
+    
+    void search_preassigned_alabation(faiss::idx_t n,         
+                                    const float* x,                   
+                                    faiss::idx_t k,             
+                                    const faiss::idx_t* keys,
+                                    const float* coarse_dis, 
+                                    float* distances,
+                                    faiss::idx_t* labels,
+                                    bool store_pairs,            
+                                    const faiss::IVFSearchParameters* params = nullptr,
+                                    faiss::IndexIVFStats* stats = nullptr,
+                                    size_t control = 0) const;
 
     /* 轻量导出：只写 ids + dists，不写 codes */
     void save_index(const std::string& bin_path) const;
