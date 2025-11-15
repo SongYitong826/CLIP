@@ -31,14 +31,14 @@ int main(int argc, char* argv[]) {
     int height = std::stoi(argv[3]);
     float quantile = std::stof(argv[4]);
     float quantile_2 = std::stof(argv[5]);
-    size_t control = 1;
+    size_t control = 0;
     std::vector<float> nprobes;
 
-    // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift、deep
+    nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500, 600}; // sift、deep
     // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
-    // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
-    // nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
-    nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
+    // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500}; // tiny
+    // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
+    // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500}; // gist
     // nprobes = {60};
 
     const int N = 200;                       // 每个叶子节点分片数量
@@ -51,6 +51,10 @@ int main(int argc, char* argv[]) {
     int n_q_2 = 30000;
     int n_v_2 = 500;
 
+    // float nn = 10;
+    // int limit = nn * 1000000;
+    // std::string suffix = utils::format_with_m(nn);
+
     if (!dir.empty() && dir.back() == '/') dir.pop_back();
 
     std::string dataset_name = std::filesystem::path(dir).filename().string();
@@ -60,6 +64,7 @@ int main(int argc, char* argv[]) {
     std::vector<float> xb;
     size_t nb; int d;
     std::string data_path = prefix + "base.fvecs";
+    // if (!utils::read_fvecs_flat_limit(data_path, xb, nb, d, limit)) {
     if (!utils::read_fvecs_flat(data_path, xb, nb, d)) {
         std::cerr << "read base failed: " << data_path << "\n";
         return 1;
@@ -75,8 +80,11 @@ int main(int argc, char* argv[]) {
 
     std::vector<int32_t> gt;
     size_t ngt; int kgt;
+    // std::string gt_name = prefix + "groundtruth_" + suffix + ".ivecs";
+    // if (!utils::read_ivecs_flat(gt_name, gt, ngt, kgt) || ngt != nq) {
     if (!utils::read_ivecs_flat(prefix + "groundtruth.ivecs", gt, ngt, kgt) || ngt != nq) {
         std::cerr << "read groundtruth failed: " << prefix << "groundtruth.ivecs\n";
+        // std::cerr << "read groundtruth failed: " << gt_name << "\n";
         return 1;
     }
 
@@ -210,6 +218,12 @@ int main(int argc, char* argv[]) {
     std::string ivf_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
                             "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin"; 
     
+    // std::string hivf_path = dir + "/index/HIVFFlat_" + suffix + "_nlist" + std::to_string(nlist) + 
+    //                         "_height" + std::to_string(height) +".bin";
+    // std::string ivf_path = dir + "/index/IVFFlatSorted_" + suffix + "_nlist" + std::to_string(nlist) + 
+    //                         "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin"; 
+    
+    
     const std::string buildtime_path = dir + "/index/buildTime.csv"; 
     std::filesystem::create_directories(std::filesystem::path(hivf_path).parent_path());
    
@@ -269,6 +283,7 @@ int main(int argc, char* argv[]) {
     std::string result_path;
     if(control == 0)
         result_path = "results/QPSRecall_" + dataset_name + "_HIVFFlat_k" + std::to_string(k_query) + ".csv";
+        // result_path = "results/Scalability_" + dataset_name + "_HIVFFlat_k" + std::to_string(k_query) + ".csv";
     else
         result_path = "results/QPSRecall_" + dataset_name + "_HIVFFlat_k" + std::to_string(k_query) 
                        +"_control" + std::to_string(control) + ".csv";
@@ -281,7 +296,8 @@ int main(int argc, char* argv[]) {
 
     // 写入表头（如果文件为空）
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, nprobe \n";
+        result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, nprobe\n";
+        // result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, nprobe, Scale\n";
     }
 
     // std::string index_path = sub_index_dir + "/HIVFFlat_nlist" + std::to_string(nlist) + 
@@ -409,6 +425,18 @@ int main(int argc, char* argv[]) {
                     << avg_total_leaf << ","
                     << avg_actual_leaf << ","
                     << nprobe << "\n";
+
+        // result_file << qps << ","
+        //             << avg_recall << ","
+        //             << avg_totalscanonj << ","
+        //             << avg_actualscanonj << ","
+        //             << ratio_pruning << ","
+        //             << avg_total_nonleaf << ","
+        //             << avg_actual_nonleaf << ","
+        //             << avg_total_leaf << ","
+        //             << avg_actual_leaf << ","
+        //             << nprobe << ","
+        //             << suffix << "\n";
 
         if (result_file.fail()) {
             std::cerr << "Failed to write to result file: " << result_path << std::endl;

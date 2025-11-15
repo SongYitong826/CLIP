@@ -20,7 +20,7 @@
 using namespace vlsm;
 
 // 运行命令：./release/test_ivfflat_sorted <data_dir> <nlist>
-// ./release/test_ivfflat_sorted /storage/vector_data/sift1m 4096
+// ./release/test_ivfflat /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
     if (argc != 3) {
         std::cerr << "usage: ./test_ivfflat_sorted <data_dir> <nlist>\n"
@@ -40,10 +40,12 @@ int main(int argc, char* argv[]) {
     if(nlist < 1500)
         nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
     else
-        // nprobes = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400};
-        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500};
-        nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60};
-    // std::vector<int> nprobes = {150};
+        // nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift、deep
+        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
+        // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
+        nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
+        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
+        // nprobes = {60};
 
     /* 0. 取出用户给的数据集前缀 */
     if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */

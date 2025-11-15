@@ -35,17 +35,24 @@ int main(int argc, char* argv[]) {
     float quantile_2 = std::stof(argv[4]);
     // int height = std::stoi(argv[3]);
     std::vector<float> nprobes;
-    // nprobes = {20, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200, 300, 400};
-    // nprobes = {40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700};
-    nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60};
-    // nprobes = {400};
+    
+    nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500, 600, 700}; // sift、deep
+        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
+        // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
+        // nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
+        // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
+        // nprobes = {60};
+
     // int buffer_capacity = 20000;
     // int n_levels = 3;
     // int level_capacity = 5;
-    int buffer_capacity = 30000;
+    int buffer_capacity = 40000;
     int n_levels = 3;
     int level_capacity = 5;
 
+    // float nn = 1;
+    // int limit = nn * 1000000;
+    // std::string suffix = utils::format_with_m(nn);
 
     if (!dir.empty() && dir.back() == '/') dir.pop_back();
 
@@ -70,8 +77,11 @@ int main(int argc, char* argv[]) {
 
     std::vector<int32_t> gt;
     size_t ngt; int kgt;
+    // std::string gt_name = prefix + "groundtruth_" + suffix + ".ivecs";
+    // if (!utils::read_ivecs_flat(gt_name, gt, ngt, kgt) || ngt != nq) {
     if (!utils::read_ivecs_flat(prefix + "groundtruth.ivecs", gt, ngt, kgt) || ngt != nq) {
         std::cerr << "read groundtruth failed: " << prefix << "groundtruth.ivecs\n";
+        // std::cerr << "read groundtruth failed: " << gt_name << "\n";
         return 1;
     }
 
@@ -80,10 +90,14 @@ int main(int argc, char* argv[]) {
 
 
     std::cout << "\n===== 构建测试 =====" << std::endl;
+    
+    // std::string index_dir = dir + "/index_"+ suffix + "/VLSMIndex";
     std::string index_dir = dir + "/index/VLSMIndex";
     const std::string index_path = index_dir + "/VLSM_BC" + std::to_string(buffer_capacity) + 
                                     "_NL" + std::to_string(n_levels) + 
                                     "_LC" + std::to_string(level_capacity) + ".bin";
+
+    // const std::string buildtime_path = dir + "/index_"+ suffix + "/VLSMIndex/buildTime.csv"; 
     const std::string buildtime_path = dir + "/index/VLSMIndex/buildTime.csv"; 
     std::filesystem::create_directories(std::filesystem::path(buildtime_path).parent_path());
     
@@ -99,6 +113,7 @@ int main(int argc, char* argv[]) {
         merge_times.reserve(100);
 
         auto start = std::chrono::high_resolution_clock::now();
+        // for(int i=0; i<limit; i++){
         for(int i=0; i<nb; i++){
             auto t0 = std::chrono::high_resolution_clock::now();
             vlsm->buffer.add(xb.data() + i * d, i);
@@ -160,6 +175,7 @@ int main(int argc, char* argv[]) {
 
     // 打开结果文件，以追加模式
     const std::string result_path = "results/QPSRecall_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
+    // const std::string result_path = "results/Scalability_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
     std::ofstream result_file(result_path, std::ios::out | std::ios::app);
     if (!result_file.is_open()) {
         std::cerr << "Failed to open result file: " << result_path << std::endl;
@@ -169,6 +185,7 @@ int main(int argc, char* argv[]) {
     // 写入表头（如果文件为空）
     if (result_file.tellp() == 0) {
         result_file << "QPS, Recall, DC, nprobe \n";
+        // result_file << "QPS, Recall, DC, nprobe, Scale \n";
     }
 
     for (size_t i = 0; i < nprobes.size(); i++) {
@@ -210,6 +227,11 @@ int main(int argc, char* argv[]) {
                     << avg_recall << ","
                     << avg_dc << ","
                     << nprobe << "\n";                 
+        // result_file << qps << ","
+        //             << avg_recall << ","
+        //             << avg_dc << ","
+        //             << nprobe << ","
+        //             << suffix << "\n";     
     }
 
     return 0;
