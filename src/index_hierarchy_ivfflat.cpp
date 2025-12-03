@@ -710,7 +710,8 @@ void IndexHierarchyIVFFlat::search(faiss::idx_t n,
             else {
                 // === 非叶节点 =====
                 float lower_lb = std::get<0>(cur_tuple);
-                if(lower_lb > simi[0]) continue;
+                // if(lower_lb > simi[0]) continue;
+                if(lower_lb > simi_leaf[0]) continue;
 
                 actual_scan_nonleaf_i++;
 

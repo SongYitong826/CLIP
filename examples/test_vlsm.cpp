@@ -43,12 +43,12 @@ int main(int argc, char* argv[]) {
         // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
         // nprobes = {60};
 
-    // int buffer_capacity = 20000;
-    // int n_levels = 3;
-    // int level_capacity = 5;
-    int buffer_capacity = 40000;
+    int buffer_capacity = 20000;
     int n_levels = 3;
-    int level_capacity = 5;
+    int level_capacity = 1;
+    // int buffer_capacity = 40000;
+    // int n_levels = 4;
+    // int level_capacity = 5;
 
     // float nn = 1;
     // int limit = nn * 1000000;
