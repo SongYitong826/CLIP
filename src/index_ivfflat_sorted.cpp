@@ -410,6 +410,32 @@ float IndexIVFFlatSorted::get_lambda_by_par(float coarse_d2) const{
     return this->lambdas[idx];
 }
 
+void IndexIVFFlatSorted::clear()
+{
+    // 1. 清空距离记录（但不 shrink，保持容量）
+    for (auto& vec : dists_) {
+        vec.clear();
+    }
+
+    // 2. 清空 lambdas（一般重新 compute_lambda_xxx 后再赋值）
+    lambdas.clear();
+
+    // 3. 清空 inverted lists：reset size but keep allocated memory
+    auto* ail = dynamic_cast<faiss::ArrayInvertedLists*>(this->invlists);
+    if (!ail) {
+        throw std::runtime_error(
+            "clear_for_readd requires ArrayInvertedLists backend");
+    }
+
+    for (size_t l = 0; l < this->nlist; l++) {
+        ail->resize(l, 0);   // 不 free，只设置 length=0
+    }
+
+    // 4. ntotal 清零
+    this->ntotal = 0;
+
+}
+
 
  void IndexIVFFlatSorted::search_adaptive(
     faiss::idx_t n,                    // batch size
@@ -1228,7 +1254,8 @@ void IndexIVFFlatSorted::search_alabation(faiss::idx_t n,
 }
 
 
-void IndexIVFFlatSorted::save_index(const std::string& bin_path) const {
+void IndexIVFFlatSorted::save_index(const std::string& bin_path) const 
+{
     FILE* f = std::fopen(bin_path.c_str(), "wb");
     if (!f) throw std::runtime_error("save_index(): can not open " + bin_path);
 

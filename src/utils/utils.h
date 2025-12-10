@@ -19,6 +19,7 @@ using DistanceNode = std::pair<float, IVFNode*>;
 using DistanceNodeWithLB = std::tuple<float, IVFNode*, float>;
 using DistanceNonLeafNode = std::pair<float, IVFNonLeafNode*>;
 using DistanceLeafNode = std::pair<float, IVFLeafNode*>;
+using DistanceNodeWithLBAndIndex = std::tuple<float, IVFNode*, float, size_t>;
 
 /* ----------  最大堆的比较器 ---------- */
 struct MaxHeap {
@@ -29,6 +30,12 @@ struct MaxHeap {
 
 struct MaxHeapWithLB {
     bool operator()(const DistanceNodeWithLB& a, const DistanceNodeWithLB& b) const {
+        return std::get<0>(a) < std::get<0>(b); 
+    }
+};
+
+struct MaxHeapWithLBAndIndex {
+    bool operator()(const DistanceNodeWithLBAndIndex& a, const DistanceNodeWithLBAndIndex& b) const {
         return std::get<0>(a) < std::get<0>(b); 
     }
 };
@@ -46,13 +53,22 @@ struct MinHeapWithLB {
     }
 };
 
+struct MinHeapWithLBAndIndex {
+    bool operator()(const DistanceNodeWithLBAndIndex& a, const DistanceNodeWithLBAndIndex& b) const {
+        return std::get<0>(a) > std::get<0>(b); 
+    }
+};
+
 // 最大堆（pop出distance最大的）
 using MaxDistanceHeap = std::priority_queue<DistanceNode,
                                             std::vector<DistanceNode>,
                                             MaxHeap>;
 using MaxDistanceHeapWithLB = std::priority_queue<DistanceNodeWithLB,
                                             std::vector<DistanceNodeWithLB>,
-                                            MaxHeapWithLB>;           
+                                            MaxHeapWithLB>;         
+using MaxDistanceHeapWithLBAndIndex = std::priority_queue<DistanceNodeWithLBAndIndex,
+                                            std::vector<DistanceNodeWithLBAndIndex>,
+                                            MaxHeapWithLBAndIndex>;     
 
 //最小堆（pop出distance最小的）
 using MinDistanceHeap = std::priority_queue<DistanceNode,
@@ -61,6 +77,9 @@ using MinDistanceHeap = std::priority_queue<DistanceNode,
 using MinDistanceHeapWithLB = std::priority_queue<DistanceNodeWithLB,
                                             std::vector<DistanceNodeWithLB>,
                                             MinHeapWithLB>;
+using MinDistanceHeapWithLBAndIndex = std::priority_queue<DistanceNodeWithLBAndIndex,
+                                            std::vector<DistanceNodeWithLBAndIndex>,
+                                            MinHeapWithLBAndIndex>;
 
 
 /*================  计算 recall@k  =================*/

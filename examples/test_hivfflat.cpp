@@ -346,10 +346,10 @@ int main(int argc, char* argv[]) {
             // std::cout << "finish search_statistics" << std::endl;
 
             auto t0 = std::chrono::steady_clock::now();
-            // hierarchy_index->search(1, xq.data() + qi * d, k_query,
-            //                         D.data(), I.data(), nullptr, &my_stats.base);
-            hierarchy_index->search_alabation(1, xq.data() + qi * d, k_query,
-                                            D.data(), I.data(), nullptr, &my_stats.base, control);                       
+            hierarchy_index->search(1, xq.data() + qi * d, k_query,
+                                    D.data(), I.data(), nullptr, &my_stats.base);
+            // hierarchy_index->search_alabation(1, xq.data() + qi * d, k_query,
+            //                                 D.data(), I.data(), nullptr, &my_stats.base, control);                       
             auto t1 = std::chrono::steady_clock::now();
             // std::cout << "finish search" << std::endl;
 

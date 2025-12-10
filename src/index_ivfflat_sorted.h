@@ -37,9 +37,10 @@ class IndexIVFFlatSorted : public faiss::IndexIVFFlat {
                        size_t d,
                        size_t nlist,
                        faiss::MetricType metric = faiss::METRIC_L2);
-
-
+        
     void add(faiss::idx_t n, const float* x) override;
+
+    void clear();
 
     void compute_lambda_by_par(int nq, /*query 的长度*/
                                const float* q, /*query*/

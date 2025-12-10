@@ -21,38 +21,34 @@
 using namespace vlsm;
 
 // 运行命令：
-// ./release/test_vlsm /storage/vector_data/sift1m 4096
+// ./release/test_vlsm /storage/vector_data/msong 4096 0.991 0.999
 int main(int argc, char* argv[]) {
     if (argc != 5) {
         std::cerr << "usage: ./release/test_vlsm <data_dir> <nlist> <quantile1> <quantile2>\n"
-                  << "example: ./release/test_vlsm /storage/vector_data/sift1m 4096 0.999 0.99999\n";
+                  << "example: ./release/test_vlsm /storage/vector_data/msong 4096 0.991 0.999\n";
         return 1;
     }
 
     std::string dir = argv[1];
-    int nlist = std::stoi(argv[2]);
+    size_t nlist = std::stoi(argv[2]);
     float quantile = std::stof(argv[3]);
     float quantile_2 = std::stof(argv[4]);
-    // int height = std::stoi(argv[3]);
     std::vector<float> nprobes;
     
-    nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500, 600, 700}; // sift、deep
-        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
-        // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
-        // nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
-        // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
-        // nprobes = {60};
-
-    int buffer_capacity = 20000;
-    int n_levels = 3;
-    int level_capacity = 1;
-    // int buffer_capacity = 40000;
-    // int n_levels = 4;
-    // int level_capacity = 5;
-
-    // float nn = 1;
+    // float nn = 0.2;
     // int limit = nn * 1000000;
     // std::string suffix = utils::format_with_m(nn);
+    
+    nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift、deep
+        // nprobes = {100, 120, 150, 180, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000}; // glove
+        // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
+        // nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60, 70}; // msong
+        // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
+        // nprobes = {600};
+
+    size_t buffer_capacity = 10000;
+    size_t n_levels = 3;
+    std::vector<size_t> capacities = {100000, 1000000, 10000000};
 
     if (!dir.empty() && dir.back() == '/') dir.pop_back();
 
@@ -93,11 +89,12 @@ int main(int argc, char* argv[]) {
     
     // std::string index_dir = dir + "/index_"+ suffix + "/VLSMIndex";
     std::string index_dir = dir + "/index/VLSMIndex";
-    const std::string index_path = index_dir + "/VLSM_BC" + std::to_string(buffer_capacity) + 
+    std::string index_path = index_dir + "/VLSM_BC" + std::to_string(buffer_capacity) + 
                                     "_NL" + std::to_string(n_levels) + 
-                                    "_LC" + std::to_string(level_capacity) + ".bin";
+                                    "_LC";
+    for (size_t v : capacities) index_path += std::to_string(v) + "_";
+    index_path += ".bin";
 
-    // const std::string buildtime_path = dir + "/index_"+ suffix + "/VLSMIndex/buildTime.csv"; 
     const std::string buildtime_path = dir + "/index/VLSMIndex/buildTime.csv"; 
     std::filesystem::create_directories(std::filesystem::path(buildtime_path).parent_path());
     
@@ -105,7 +102,7 @@ int main(int argc, char* argv[]) {
     std::unique_ptr<VLSMIndex> vlsm;
     bool load = std::filesystem::exists(index_path);
     if (!load) {   
-        vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, level_capacity, nlist);
+        vlsm = std::make_unique<VLSMIndex>(d, index_dir, buffer_capacity, n_levels, nlist, capacities);
         vlsm->quantile = quantile;
         vlsm->quantile2 = quantile_2;
         std::chrono::duration<double> total_add_time(0.0);
@@ -157,12 +154,13 @@ int main(int argc, char* argv[]) {
         }
     }else{
         // 直接写入索引
+        std::cout << "loading index\n";
         vlsm = vlsm::VLSMIndex::load_index(index_path, xb.data(), nb);
         std::cout << "-------------Current VLSM-----------------" << std::endl;
         std::cout << "Buffer has " << vlsm->buffer.count << " data" << std::endl;
-        std::cout << "Level 0 has " << vlsm->levels[0]->count << "(" << vlsm->levels[0]->segments.size() << ")" << "segment(s)" << std::endl;
-        std::cout << "Level 1 has " << vlsm->levels[1]->count << "(" << vlsm->levels[1]->segments.size() << ")" << "segment(s)" << std::endl;
-        std::cout << "Level 2 has " << vlsm->levels[2]->count << "(" << vlsm->levels[2]->segments.size() << ")" << "segment(s)" << std::endl;
+        std::cout << "Level 0 has " << vlsm->levels[0]->ntotal << " data, nlist = " << vlsm->levels[0]->nlist << std::endl;
+        std::cout << "Level 1 has " << vlsm->levels[1]->ntotal << " data, nlist = " << vlsm->levels[1]->nlist << std::endl;
+        std::cout << "Level 2 has " << vlsm->levels[2]->ntotal << " data, nlist = " << vlsm->levels[2]->nlist << std::endl;
         std::cout << "------------------------------------------" << std::endl;
     }
 
@@ -203,11 +201,19 @@ int main(int argc, char* argv[]) {
         MyIVFStats my_stats; 
         for (size_t qi = 0; qi < nq; ++qi) {
             auto t0 = std::chrono::steady_clock::now();
-            vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
+            // vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
+            vlsm->search_flatten(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
             auto t1 = std::chrono::steady_clock::now();
 
             total_ms += vlsm::utils::ms_elapsed(t0, t1);
             double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+            // std::cout << "True Dist: " ;
+            // for(int ki=0; ki<k_query; ki++){
+            //     int* gt_ptr = gt.data() + qi * kgt;
+            //     float dis = faiss::fvec_L2sqr(xq.data() + qi * d, xb.data() + gt_ptr[ki] * d, d);
+            //     std::cout << dis << ", ";
+            // }
+            // std::cout << std::endl;
             // std::cout << "Query " << qi << " recall: " << recall << std::endl;  
             total_recall += recall;
         }
