@@ -19,10 +19,10 @@ class VLSMIndex {
         size_t buffer_capacity, n_levels;
         size_t src_nlist;
         size_t height = 2;
-        size_t n_q = 3000, n_c = 3000, N = 200;
+        size_t n_q = 3000, n_c = 3000, N = 5;
         float quantile = 0.999f;
         size_t n_q2 = 3000, n_c2 = 3000, N2 = 5; 
-        float quantile2 = 0.99999f;
+        float quantile2 = 0.999f;
         size_t nprobe;
         std::string index_dir = "/storage/vector_data/sift1m/index/VLSMIndex";
         std::vector<std::unique_ptr<Level>> levels;

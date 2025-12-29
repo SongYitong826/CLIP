@@ -43,12 +43,12 @@ int main(int argc, char* argv[]) {
         n_v = 1000;
     }
     else{
-        nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift、deep
+        // nprobes = {40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift、deep
         // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
         // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
         // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
-        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 700, 800, 900}; // gist
-        // nprobes = {500,600};
+        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 700, 800}; // gist
+        nprobes = {600,700,800};
         n_v = 200;
     }
     // std::vector<int> nprobes = {150};
@@ -284,10 +284,10 @@ int main(int argc, char* argv[]) {
             MyIVFStats my_stats; 
             
             auto t0 = std::chrono::steady_clock::now();
-            index->search(1, xq.data() + qi * d, k_query,
-                            D.data(), I.data(), nullptr, &my_stats.base);
-            // index->search_alabation(1, xq.data() + qi * d, k_query,
-            //                         D.data(), I.data(), nullptr, &my_stats.base, control);
+            // index->search(1, xq.data() + qi * d, k_query,
+            //                 D.data(), I.data(), nullptr, &my_stats.base);
+            index->search_alabation(1, xq.data() + qi * d, k_query,
+                                    D.data(), I.data(), nullptr, &my_stats.base, control);
             auto t1 = std::chrono::steady_clock::now();
             
             total_ms += vlsm::utils::ms_elapsed(t0, t1);

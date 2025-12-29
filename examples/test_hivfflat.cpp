@@ -31,17 +31,17 @@ int main(int argc, char* argv[]) {
     int height = std::stoi(argv[3]);
     float quantile = std::stof(argv[4]);
     float quantile_2 = std::stof(argv[5]);
-    size_t control = 0;
+    size_t control = 1;
     std::vector<float> nprobes;
 
-    nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500, 600}; // sift、deep
+    // nprobes = {40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift、deep
     // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
     // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500}; // tiny
     // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
-    // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500}; // gist
-    // nprobes = {60};
+    // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 700, 800}; // gist
+    nprobes = {600, 700, 800};
 
-    const int N = 200;                       // 每个叶子节点分片数量
+    const int N = 4;                       // 每个叶子节点分片数量
     // const float quantile = 0.999f;          // 计算 lambda 的
     int n_q = 3000;
     int n_v = 3000;
@@ -214,7 +214,7 @@ int main(int argc, char* argv[]) {
     auto hierarchy_index = std::make_unique<vlsm::IndexHierarchyIVFFlat>(d, faiss::METRIC_L2);
     
     std::string hivf_path = dir + "/index/HIVFFlat_nlist" + std::to_string(nlist) + 
-                                "_height" + std::to_string(height) +".bin";
+                                "_N" + std::to_string(N_2) + "_quantile" + std::to_string(quantile_2) +".bin";
     std::string ivf_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + 
                             "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin"; 
     
@@ -346,10 +346,10 @@ int main(int argc, char* argv[]) {
             // std::cout << "finish search_statistics" << std::endl;
 
             auto t0 = std::chrono::steady_clock::now();
-            hierarchy_index->search(1, xq.data() + qi * d, k_query,
-                                    D.data(), I.data(), nullptr, &my_stats.base);
-            // hierarchy_index->search_alabation(1, xq.data() + qi * d, k_query,
-            //                                 D.data(), I.data(), nullptr, &my_stats.base, control);                       
+            // hierarchy_index->search(1, xq.data() + qi * d, k_query,
+            //                         D.data(), I.data(), nullptr, &my_stats.base);
+            hierarchy_index->search_alabation(1, xq.data() + qi * d, k_query,
+                                            D.data(), I.data(), nullptr, &my_stats.base, control);                       
             auto t1 = std::chrono::steady_clock::now();
             // std::cout << "finish search" << std::endl;
 

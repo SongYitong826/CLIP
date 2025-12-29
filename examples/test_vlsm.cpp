@@ -25,7 +25,7 @@ using namespace vlsm;
 int main(int argc, char* argv[]) {
     if (argc != 5) {
         std::cerr << "usage: ./release/test_vlsm <data_dir> <nlist> <quantile1> <quantile2>\n"
-                  << "example: ./release/test_vlsm /storage/vector_data/msong 4096 0.991 0.999\n";
+                  << "example: ./release/test_vlsm /storage/vector_data/msong 4096 0.999 0.999\n";
         return 1;
     }
 
@@ -148,6 +148,13 @@ int main(int argc, char* argv[]) {
             buildtime_file << "Max merge time: " << merge_max << " seconds\n";
             buildtime_file << "Min merge time: " << merge_min << " seconds\n";
             buildtime_file << "Average merge time: " << merge_avg << " seconds\n";
+             // ---- 追加：导出每次 merge 的耗时明细（秒）----
+             buildtime_file << "Merge count: " << merge_times.size() << "\n";
+             buildtime_file << "Merge times (seconds):\n";
+             for (size_t k = 0; k < merge_times.size(); ++k) {
+                 buildtime_file << "merge_" << k << ": " << merge_times[k].count() << "\n";
+             }
+             buildtime_file << "----------------------------------------\n";
             buildtime_file.flush();
         } else {
             std::cerr << "Failed to open buildtime file: " << buildtime_path << '\n';
@@ -165,80 +172,80 @@ int main(int argc, char* argv[]) {
     }
 
 
-    std::cout << "\n===== 查询测试 =====" << std::endl;
-    const int k_query = std::min(kgt, 10);
+    // std::cout << "\n===== 查询测试 =====" << std::endl;
+    // const int k_query = std::min(kgt, 10);
 
-    std::vector<faiss::idx_t> I(k_query);
-    std::vector<float> D(k_query);
+    // std::vector<faiss::idx_t> I(k_query);
+    // std::vector<float> D(k_query);
 
-    // 打开结果文件，以追加模式
-    const std::string result_path = "results/QPSRecall_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
-    // const std::string result_path = "results/Scalability_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
-    std::ofstream result_file(result_path, std::ios::out | std::ios::app);
-    if (!result_file.is_open()) {
-        std::cerr << "Failed to open result file: " << result_path << std::endl;
-        return 1;
-    }
+    // // 打开结果文件，以追加模式
+    // const std::string result_path = "results/QPSRecall_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
+    // // const std::string result_path = "results/Scalability_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
+    // std::ofstream result_file(result_path, std::ios::out | std::ios::app);
+    // if (!result_file.is_open()) {
+    //     std::cerr << "Failed to open result file: " << result_path << std::endl;
+    //     return 1;
+    // }
 
-    // 写入表头（如果文件为空）
-    if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, DC, nprobe \n";
-        // result_file << "QPS, Recall, DC, nprobe, Scale \n";
-    }
+    // // 写入表头（如果文件为空）
+    // if (result_file.tellp() == 0) {
+    //     result_file << "QPS, Recall, DC, nprobe \n";
+    //     // result_file << "QPS, Recall, DC, nprobe, Scale \n";
+    // }
 
-    for (size_t i = 0; i < nprobes.size(); i++) {
+    // for (size_t i = 0; i < nprobes.size(); i++) {
         
-        int nprobe = nprobes[i];
-        vlsm->set_nprobe(nprobe, nprobe);
+    //     int nprobe = nprobes[i];
+    //     vlsm->set_nprobe(nprobe, nprobe);
         
-        std::cout << "k = " << k_query << " nprobe = " << nprobe << std::endl;
+    //     std::cout << "k = " << k_query << " nprobe = " << nprobe << std::endl;
         
-        double total_ms = 0.0;
-        double total_recall = 0.0;
+    //     double total_ms = 0.0;
+    //     double total_recall = 0.0;
 
-        nq = std::min(size_t(500), nq);
+    //     nq = std::min(size_t(500), nq);
 
-        MyIVFStats my_stats; 
-        for (size_t qi = 0; qi < nq; ++qi) {
-            auto t0 = std::chrono::steady_clock::now();
-            // vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
-            vlsm->search_flatten(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
-            auto t1 = std::chrono::steady_clock::now();
+    //     MyIVFStats my_stats; 
+    //     for (size_t qi = 0; qi < nq; ++qi) {
+    //         auto t0 = std::chrono::steady_clock::now();
+    //         // vlsm->search(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
+    //         vlsm->search_flatten(xq.data() + qi * d, k_query, D.data(), I.data(), &my_stats.base);
+    //         auto t1 = std::chrono::steady_clock::now();
 
-            total_ms += vlsm::utils::ms_elapsed(t0, t1);
-            double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
-            // std::cout << "True Dist: " ;
-            // for(int ki=0; ki<k_query; ki++){
-            //     int* gt_ptr = gt.data() + qi * kgt;
-            //     float dis = faiss::fvec_L2sqr(xq.data() + qi * d, xb.data() + gt_ptr[ki] * d, d);
-            //     std::cout << dis << ", ";
-            // }
-            // std::cout << std::endl;
-            // std::cout << "Query " << qi << " recall: " << recall << std::endl;  
-            total_recall += recall;
-        }
+    //         total_ms += vlsm::utils::ms_elapsed(t0, t1);
+    //         double recall = vlsm::utils::recall_at_k(gt.data() + qi * kgt, I.data(), k_query);
+    //         // std::cout << "True Dist: " ;
+    //         // for(int ki=0; ki<k_query; ki++){
+    //         //     int* gt_ptr = gt.data() + qi * kgt;
+    //         //     float dis = faiss::fvec_L2sqr(xq.data() + qi * d, xb.data() + gt_ptr[ki] * d, d);
+    //         //     std::cout << dis << ", ";
+    //         // }
+    //         // std::cout << std::endl;
+    //         // std::cout << "Query " << qi << " recall: " << recall << std::endl;  
+    //         total_recall += recall;
+    //     }
 
-        double avg_ms = total_ms / nq;
-        double qps    = 1000.0 / avg_ms;
-        double avg_recall = total_recall / nq;
-        double avg_dc = my_stats.base.ndis / nq;
+    //     double avg_ms = total_ms / nq;
+    //     double qps    = 1000.0 / avg_ms;
+    //     double avg_recall = total_recall / nq;
+    //     double avg_dc = my_stats.base.ndis / nq;
 
-        std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
-        std::cout << "QPS: " << qps << std::endl;
-        std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
-        std::cout << "DC:" << std::fixed << std::setprecision(6) << avg_dc << std::endl;
+    //     std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
+    //     std::cout << "QPS: " << qps << std::endl;
+    //     std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
+    //     std::cout << "DC:" << std::fixed << std::setprecision(6) << avg_dc << std::endl;
         
-        // 写入结果
-        result_file << qps << ","
-                    << avg_recall << ","
-                    << avg_dc << ","
-                    << nprobe << "\n";                 
-        // result_file << qps << ","
-        //             << avg_recall << ","
-        //             << avg_dc << ","
-        //             << nprobe << ","
-        //             << suffix << "\n";     
-    }
+    //     // 写入结果
+    //     result_file << qps << ","
+    //                 << avg_recall << ","
+    //                 << avg_dc << ","
+    //                 << nprobe << "\n";                 
+    //     // result_file << qps << ","
+    //     //             << avg_recall << ","
+    //     //             << avg_dc << ","
+    //     //             << nprobe << ","
+    //     //             << suffix << "\n";     
+    // }
 
     return 0;
 }
