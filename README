@@ -67,9 +67,9 @@ Each dataset directory should contain:
 
 ### 5.1 IVF-Flat
 ```bash
-./release/test_ivfflat <data_dir> <nlist> # CLIP implementation without pruning
+./release/test_ivfflat <data_dir> <nlist> 
 
-./release/test_ivfflat2 <data_dir> <nlist> # faiss implementation
+./release/test_ivfflat2 <data_dir> <nlist> 
 ```
 \<data_dir\>: directory containing base.fvecs, query.fvecs, and groundtruth.ivecs
 
