@@ -2,8 +2,8 @@
 #include <vector>
 #include <memory>
 #include <faiss/Index.h>
-#include "index_ivfflat_sorted.h"
-#include "index_hierarchy_ivfflat.h"
+#include "index_ivf_clip.h"
+#include "index_hivf_clip.h"
 
 namespace vlsm {
 

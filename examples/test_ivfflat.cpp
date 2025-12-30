@@ -1,4 +1,3 @@
-// 用IVFFlat_sorted索引测试IVFFlat
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexIVF.h> 
@@ -13,18 +12,18 @@
 #include <omp.h>
 #include <optional>
 
-#include "index_ivfflat_sorted.h"
+#include "index_ivf_clip.h"
 #include "utils/io.h"
 #include "utils/utils.h"
 
 using namespace vlsm;
 
-// 运行命令：./release/test_ivfflat_sorted <data_dir> <nlist>
+// Run command: ./release/test_ivfflat <data_dir> <nlist>
 // ./release/test_ivfflat /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
     if (argc != 3) {
-        std::cerr << "usage: ./test_ivfflat_sorted <data_dir> <nlist>\n"
-                  << "example: ./test_ivfflat_sorted/storage/sift1m 4096\n";
+        std::cerr << "usage: ./test_ivfflat <data_dir> <nlist>\n"
+                  << "example: ./test_ivfflat /storage/sift1m 4096\n";
         return 1;
     }
 
@@ -40,19 +39,19 @@ int main(int argc, char* argv[]) {
     if(nlist < 1500)
         nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
     else
-        // nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift、deep
+        // nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift, deep
         // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
         // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
         // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
         // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
         nprobes = {300,400,500};
 
-    /* 0. 取出用户给的数据集前缀 */
-    if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */
-    std::string dataset_name = std::filesystem::path(dir).filename().string(); /* 取最后一级目录名作为文件前缀 */
+    /* 0. Extract dataset prefix from user input */
+    if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* Remove trailing slash */
+    std::string dataset_name = std::filesystem::path(dir).filename().string(); /* Use last directory name as file prefix */
     const std::string prefix = dir + "/" + dataset_name + "_";
 
-    /* 1. 读数据 */
+    /* 1. Read data */
     std::vector<float> xb;
     size_t nb; int d;
     std::string data_path = prefix + "base.fvecs";
@@ -76,84 +75,84 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    /* 2. 建索引 */
-    std::cout << "===== 数据集: " << dataset_name << " =====" << std::endl;
+    /* 2. Build index */
+    std::cout << "===== Dataset: " << dataset_name << " =====" << std::endl;
     std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << std::endl;
 
-    /* 导出：只写 ids+dists，不写原始向量 */
-    std::string index_path = dir + "/index/IVFFlatSorted_nlist" + std::to_string(nlist) + "_withoutLambda.bin";
+    /* Export: only write ids+dists, not original vectors */
+    std::string index_path = dir + "/index/IVFCLIP_nlist" + std::to_string(nlist) + "_withoutLambda.bin";
     const std::string buildtime_path = dir + "/index/buildTime.csv";
-    std::filesystem::create_directories(std::filesystem::path(index_path).parent_path()); // 若目录不存在
+    std::filesystem::create_directories(std::filesystem::path(index_path).parent_path()); // Create directory if not exists
     bool load = std::filesystem::exists(index_path);
 
     std::unique_ptr<faiss::IndexFlat> quantizer;
-    std::unique_ptr<vlsm::IndexIVFFlatSorted> index;
+    std::unique_ptr<vlsm::IndexIVFCLIP> index;
 
     if (!load) {      
         omp_set_num_threads(64);
-        // 若检测到前缀相同的索引，直接读入
+        // If an index with the same prefix is detected, read it directly
         const std::string index_dir  = dir + "/index";
-        const std::string index_prefix = "IVFFlatSorted_nlist" + std::to_string(nlist);
+        const std::string index_prefix = "IVFCLIP_nlist" + std::to_string(nlist);
 
         std::optional<std::string> opt_existing = vlsm::utils::find_index_by_prefix(index_dir, index_prefix);
 
-        if (opt_existing) {                      // ---- 情况 A：读到旧索引 ----
+        if (opt_existing) {                      // ---- Case A: Read existing index ----
             const std::string& index_file = *opt_existing;
-            std::cout << "检测到旧索引，正在读入: " << index_file << std::endl;
-            index = vlsm::IndexIVFFlatSorted::load_index(index_file, xb.data(), nb);  // 载入结构 + 旧 lambda
+            std::cout << "Existing index detected, loading: " << index_file << std::endl;
+            index = vlsm::IndexIVFCLIP::load_index(index_file, xb.data(), nb);  // Load structure + old lambda
         }else{
             std::chrono::duration<double> training_time;
 
             std::string faiss_ivf_path  = "ivfflat_nlist" + std::to_string(nlist) + ".faissindex";
             std::optional<std::string> faiss_existing = vlsm::utils::find_index_by_prefix(index_dir, faiss_ivf_path);
             if (faiss_existing){
-                std::cout << "检测Faiss IVF, 正在读入: " << faiss_ivf_path << std::endl;
+                std::cout << "Faiss IVF detected, loading: " << faiss_ivf_path << std::endl;
                 faiss_ivf_path = index_dir + "/" + faiss_ivf_path;
                 faiss::Index* trained_index = faiss::read_index(faiss_ivf_path.c_str());
                 auto* ivf_flat = dynamic_cast<faiss::IndexIVFFlat*>(trained_index);
                 if (!ivf_flat) {
-                    throw std::runtime_error("读取的索引不是 IndexIVFFlat 类型");
+                    throw std::runtime_error("Loaded index is not IndexIVFFlat");
                 }
                 faiss::IndexFlatL2* trained_quantizer = dynamic_cast<faiss::IndexFlatL2*>(ivf_flat->quantizer);
                 quantizer = std::make_unique<faiss::IndexFlatL2>(trained_quantizer->d);
-                size_t num_centroids = trained_quantizer->ntotal;      // 通常应等于 nlist
+                size_t num_centroids = trained_quantizer->ntotal;      // Usually equals nlist
                 quantizer->add(num_centroids, trained_quantizer->get_xb());
-                index = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), ivf_flat->d, ivf_flat->nlist);
+                index = std::make_unique<vlsm::IndexIVFCLIP>(std::move(quantizer), ivf_flat->d, ivf_flat->nlist);
                 index->is_trained = true;
-                std::cout << "开始添加数据 ..." << std::endl;
+                std::cout << "Adding data ..." << std::endl;
                 auto start = std::chrono::high_resolution_clock::now();
                 index->add(nb, xb.data());
                 auto end = std::chrono::high_resolution_clock::now();
-                std::cout << "索引建立完成, nlist=" << nlist << std::endl;
+                std::cout << "Index built, nlist=" << nlist << std::endl;
                 training_time = end - start;
                 index->save_index(index_path);
             }else{
                 quantizer = std::make_unique<faiss::IndexFlatL2>(d);
-                index     = std::make_unique<vlsm::IndexIVFFlatSorted>(std::move(quantizer), d, nlist);
+                index     = std::make_unique<vlsm::IndexIVFCLIP>(std::move(quantizer), d, nlist);
                 index->cp.max_points_per_centroid = 500;
                 index->cp.min_points_per_centroid = 30;
                 index->cp.niter = 30;
                 index->cp.seed = 6666;
                 // index->cp.nredo = 3;
-                std::cout << "开始训练索引 ..." << std::endl;
+                std::cout << "Training index ..." << std::endl;
                 auto start = std::chrono::high_resolution_clock::now();
                 index->train(nb, xb.data());
-                std::cout << "开始添加数据 ..." << std::endl;
+                std::cout << "Adding data ..." << std::endl;
                 index->add(nb, xb.data());
                 auto end = std::chrono::high_resolution_clock::now();
-                std::cout << "索引建立完成, nlist=" << nlist << std::endl;
+                std::cout << "Index built, nlist=" << nlist << std::endl;
                 training_time = end - start;
                 index->save_index(index_path);
             }
 
-            // 获取索引文件大小并转换为 MB
+            // Get index file size and convert to MB
             std::filesystem::path index_file_path(index_path);
             std::uintmax_t ivf_size_bytes = std::filesystem::file_size(index_path);
             double ivf_size_mb = static_cast<double>(ivf_size_bytes) / (1024 * 1024);
             double data_size_mb = static_cast<double>(data_size_bytes) / (1024 * 1024);
             double index_size_mb = static_cast<double>(ivf_size_bytes + data_size_bytes) / (1024 * 1024);
 
-            // 写入 CSV 文件
+            // Write to CSV file
             std::ofstream buildtime_file(buildtime_path, std::ios::app);
             if (buildtime_file.is_open()) {
                 buildtime_file << index_path << std::endl;
@@ -166,19 +165,19 @@ int main(int argc, char* argv[]) {
             }
         }
     } 
-    else {  // ===== 已有：直接读盘 =====
+    else {  // ===== Existing: Load from disk =====
         std::cout << "loading index from " << index_path << '\n';
-        index = vlsm::IndexIVFFlatSorted::load_index(index_path, xb.data(), nb);
+        index = vlsm::IndexIVFCLIP::load_index(index_path, xb.data(), nb);
     }
 
-    /* 3. 逐条查询计时 + 累加 recall */
-    std::cout << "\n===== 查询测试 =====" << std::endl;
+    /* 3. Query timing + recall accumulation */
+    std::cout << "\n===== Query Test =====" << std::endl;
     const int k_query = std::min(kgt, 10);
 
-    std::vector<faiss::idx_t> I(k_query);      // 单条结果
-    std::vector<float> D(k_query);      // 单条距离
+    std::vector<faiss::idx_t> I(k_query);      // Single result IDs
+    std::vector<float> D(k_query);      // Single result distances
 
-    // 打开结果文件，以追加模式
+    // Open result file in append mode
     const std::string result_path = "results/QPSRecall_" + dataset_name +
                                     "_IVFFlat_k" + std::to_string(k_query) + ".csv";
     std::ofstream result_file(result_path, std::ios::out | std::ios::app);
@@ -187,7 +186,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // 写入表头（如果文件为空）
+    // Write header (if file is empty)
     if (result_file.tellp() == 0) {
         result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe\n";
     }
@@ -244,7 +243,7 @@ int main(int argc, char* argv[]) {
 
         double ratio_pruning = 1 - actual_scanobj/total_scanobj;
 
-        std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
+        std::cout << "Average query time: " << avg_ms << " ms" << std::endl;
         std::cout << "QPS: " << qps << std::endl;
         std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
         std::cout << "total_scan_nlist: " << std::fixed << std::setprecision(3) << avg_totallist << std::endl;
@@ -253,7 +252,7 @@ int main(int argc, char* argv[]) {
         std::cout << "actual_scanobj: " << std::fixed << std::setprecision(3) << avg_actualscanonj << std::endl;
         std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
         
-        // 写入结果
+        // Write results
         result_file << qps << ","
                     << avg_recall << ","
                     << avg_totalscanonj << ","

@@ -12,15 +12,15 @@
 #include <optional>
 #include <numeric>
 
-#include "index_hierarchy_ivfflat.h"
-#include "index_ivfflat_sorted.h"
+#include "index_hivf_clip.h"
+#include "index_ivf_clip.h"
 #include "utils/io.h"
 #include "utils/utils.h"
 #include "index_vlsm.h"
 
 using namespace vlsm;
 
-// 运行命令：
+// Run command:
 // ./release/test_vlsm /storage/vector_data/msong 4096 0.991 0.999
 int main(int argc, char* argv[]) {
     if (argc != 5) {
@@ -39,11 +39,11 @@ int main(int argc, char* argv[]) {
     // int limit = nn * 1000000;
     // std::string suffix = utils::format_with_m(nn);
     
-    nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift、deep
+    nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift, deep
         // nprobes = {100, 120, 150, 180, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000}; // glove
         // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
         // nprobes = {5, 8, 10, 12, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60, 70}; // msong
-        // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
+        // nprobes = {20, 30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // gist
         // nprobes = {600};
 
     size_t buffer_capacity = 10000;
@@ -55,7 +55,7 @@ int main(int argc, char* argv[]) {
     std::string dataset_name = std::filesystem::path(dir).filename().string();
     const std::string prefix = dir + "/" + dataset_name + "_";
 
-    // === 1. 读数据 ===
+    // === 1. Read data ===
     std::vector<float> xb;
     size_t nb; int d;
     std::string data_path = prefix + "base.fvecs";
@@ -81,11 +81,11 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    std::cout << "===== 数据集: " << dataset_name << " =====\n";
+    std::cout << "===== Dataset: " << dataset_name << " =====\n";
     std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << "\n";
 
 
-    std::cout << "\n===== 构建测试 =====" << std::endl;
+    std::cout << "\n===== Build Test =====" << std::endl;
     
     // std::string index_dir = dir + "/index_"+ suffix + "/VLSMIndex";
     std::string index_dir = dir + "/index/VLSMIndex";
@@ -98,7 +98,7 @@ int main(int argc, char* argv[]) {
     const std::string buildtime_path = dir + "/index/VLSMIndex/buildTime.csv"; 
     std::filesystem::create_directories(std::filesystem::path(buildtime_path).parent_path());
     
-    // 构建索引、统计信息、导出
+    // Build index, statistics, export
     std::unique_ptr<VLSMIndex> vlsm;
     bool load = std::filesystem::exists(index_path);
     if (!load) {   
@@ -129,7 +129,7 @@ int main(int argc, char* argv[]) {
 
         vlsm->save_index();
 
-        /* ---------- 计算 merge 统计值 ---------- */
+        /* ---------- Calculate merge statistics ---------- */
         double merge_max = 0.0, merge_min = 0.0, merge_avg = 0.0;
         if (!merge_times.empty()) {
             auto minmax = std::minmax_element(merge_times.begin(), merge_times.end());
@@ -139,7 +139,7 @@ int main(int argc, char* argv[]) {
                                         std::chrono::duration<double>(0.0)).count() / merge_times.size();
         }
 
-        /* ---------- 写入 CSV ---------- */
+        /* ---------- Write CSV ---------- */
         std::ofstream buildtime_file(buildtime_path, std::ios::app);
         if (buildtime_file.is_open()) {
             buildtime_file << index_dir << '\n';
@@ -148,7 +148,7 @@ int main(int argc, char* argv[]) {
             buildtime_file << "Max merge time: " << merge_max << " seconds\n";
             buildtime_file << "Min merge time: " << merge_min << " seconds\n";
             buildtime_file << "Average merge time: " << merge_avg << " seconds\n";
-             // ---- 追加：导出每次 merge 的耗时明细（秒）----
+             // ---- Append: export detailed time for each merge (seconds) ----
              buildtime_file << "Merge count: " << merge_times.size() << "\n";
              buildtime_file << "Merge times (seconds):\n";
              for (size_t k = 0; k < merge_times.size(); ++k) {
@@ -160,7 +160,7 @@ int main(int argc, char* argv[]) {
             std::cerr << "Failed to open buildtime file: " << buildtime_path << '\n';
         }
     }else{
-        // 直接写入索引
+        // Load index directly
         std::cout << "loading index\n";
         vlsm = vlsm::VLSMIndex::load_index(index_path, xb.data(), nb);
         std::cout << "-------------Current VLSM-----------------" << std::endl;
@@ -172,13 +172,13 @@ int main(int argc, char* argv[]) {
     }
 
 
-    // std::cout << "\n===== 查询测试 =====" << std::endl;
+    // std::cout << "\n===== Query Test =====" << std::endl;
     // const int k_query = std::min(kgt, 10);
 
     // std::vector<faiss::idx_t> I(k_query);
     // std::vector<float> D(k_query);
 
-    // // 打开结果文件，以追加模式
+    // // Open result file in append mode
     // const std::string result_path = "results/QPSRecall_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
     // // const std::string result_path = "results/Scalability_" + dataset_name + "_VLSM_k" + std::to_string(k_query) + ".csv";
     // std::ofstream result_file(result_path, std::ios::out | std::ios::app);
@@ -187,7 +187,7 @@ int main(int argc, char* argv[]) {
     //     return 1;
     // }
 
-    // // 写入表头（如果文件为空）
+    // // Write header (if file is empty)
     // if (result_file.tellp() == 0) {
     //     result_file << "QPS, Recall, DC, nprobe \n";
     //     // result_file << "QPS, Recall, DC, nprobe, Scale \n";
@@ -230,12 +230,12 @@ int main(int argc, char* argv[]) {
     //     double avg_recall = total_recall / nq;
     //     double avg_dc = my_stats.base.ndis / nq;
 
-    //     std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
+    //     std::cout << "Average query time: " << avg_ms << " ms" << std::endl;
     //     std::cout << "QPS: " << qps << std::endl;
     //     std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
     //     std::cout << "DC:" << std::fixed << std::setprecision(6) << avg_dc << std::endl;
         
-    //     // 写入结果
+    //     // Write results
     //     result_file << qps << ","
     //                 << avg_recall << ","
     //                 << avg_dc << ","

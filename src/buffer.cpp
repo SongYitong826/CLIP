@@ -69,7 +69,7 @@ void Buffer::search(const float* q, int k, float* distances,
 
 void Buffer::reset() {
     count = 0;
-    data.clear(); // 把 data 的尺寸置为 0，但 capacity 不变
+    data.clear(); // Set data size to 0, but keep capacity unchanged
     map_ids.clear();
 }
 

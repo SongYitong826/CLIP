@@ -13,8 +13,8 @@
 
 namespace vlsm {
 
-using HIVF = vlsm::IndexHierarchyIVFFlat;
-using IVFS = vlsm::IndexIVFFlatSorted;
+using HIVF = vlsm::IndexHIVFCLIP;
+using IVFS = vlsm::IndexIVFCLIP;
 
 void Level::buildHIVF(std::vector<faiss::idx_t> global_ids, 
                       int nb, const float* xb, size_t height,
@@ -23,7 +23,7 @@ void Level::buildHIVF(std::vector<faiss::idx_t> global_ids,
 {
     map_ids.insert(map_ids.end(), global_ids.begin(), global_ids.end());
     
-    /* 是否需要 retrain：首次 或 踩到任意阈值 */
+    /* Whether retrain is needed: first time or hitting any threshold */
     const int future_ntotal = ntotal + nb;
     static const std::array<size_t, 3> thresholds = {
         static_cast<size_t>(capacity * 0.25),
@@ -36,10 +36,10 @@ void Level::buildHIVF(std::vector<faiss::idx_t> global_ids,
             if (ntotal < t && future_ntotal >= t) { need_retrain = true; break; }
 
 
-    /* 3.1 把已存向量拷出来（如果存在） */
+    /* 3.1 Copy out existing vectors (if any) */
     std::vector<float> old_x;
     std::vector<faiss::idx_t> old_ids;
-    if (index)                      // 非首次，先把旧数据导出
+    if (index)                      // Not the first time, export old data first
     {    
         old_x.resize(ntotal * d);
         old_ids.resize(ntotal);
@@ -48,7 +48,7 @@ void Level::buildHIVF(std::vector<faiss::idx_t> global_ids,
         old_ids.assign(map_ids.begin(), map_ids.begin() + ntotal);
     }
 
-    /* 3.2 拼成完整训练集 */
+    /* 3.2 Combine into a complete training set */
     std::vector<float> train_x = std::move(old_x);
     std::vector<faiss::idx_t> train_ids = std::move(old_ids);
     train_x.insert(train_x.end(), xb, xb + nb * d);
@@ -56,7 +56,7 @@ void Level::buildHIVF(std::vector<faiss::idx_t> global_ids,
 
     if (need_retrain)
     {
-        /* 3.3 重新建索引 */
+        /* 3.3 Rebuild index */
         auto hivf = std::make_unique<HIVF>(d, faiss_metric);
 
         std::cout << "[Level " << level << "] Starting re-training, ntotal="
@@ -90,7 +90,7 @@ void Level::buildIVFS(std::vector<faiss::idx_t> global_ids,
 {
     map_ids.insert(map_ids.end(), global_ids.begin(), global_ids.end());
     
-    /* 是否需要 retrain：首次 或 踩到任意阈值 */
+    /* Whether retrain is needed: first time or hitting any threshold */
     const int future_ntotal = ntotal + nb;
     static const std::array<int,3> thresholds = {
         static_cast<int>(capacity * 0.25),
@@ -102,10 +102,10 @@ void Level::buildIVFS(std::vector<faiss::idx_t> global_ids,
         for (int t : thresholds)
             if (ntotal < t && future_ntotal >= t) { need_retrain = true; break; }
 
-    /* 3.1 把已存向量拷出来（如果存在） */
+    /* 3.1 Copy out existing vectors (if any) */
     std::vector<float> old_x;
     std::vector<faiss::idx_t> old_ids;
-    if (index)                      // 非首次，先把旧数据导出
+    if (index)                      // Not the first time, export old data first
     {    
         old_x.resize(ntotal * d);
         old_ids.resize(ntotal);
@@ -113,7 +113,7 @@ void Level::buildIVFS(std::vector<faiss::idx_t> global_ids,
         old_ids.assign(map_ids.begin(), map_ids.begin() + ntotal);
     }
 
-    /* 3.2 拼成完整训练集 */
+    /* 3.2 Combine into a complete training set */
     std::vector<float> train_x = std::move(old_x);
     std::vector<faiss::idx_t> train_ids = std::move(old_ids);
     train_x.insert(train_x.end(), xb, xb + nb * d);
@@ -122,7 +122,7 @@ void Level::buildIVFS(std::vector<faiss::idx_t> global_ids,
     if (need_retrain)
     {
 
-        /* 3.3 重新建索引 */
+        /* 3.3 Rebuild index */
         auto quantizer = std::make_unique<faiss::IndexFlatL2>(d);
         auto ivf = std::make_unique<vlsm::IVFS>(std::move(quantizer), d, nlist, faiss_metric);
 
@@ -163,7 +163,7 @@ void Level::get_data(float* data, faiss::idx_t* data_ids) const
         s->reconstruct_n(0, ntotal, data);
     }
        
-    /* 全局 id */
+    /* Global IDs */
     std::memcpy(data_ids, map_ids.data(), ntotal * sizeof(faiss::idx_t));    
 
 }

@@ -17,15 +17,15 @@
 
 using namespace vlsm;
 
-// 运行命令：./release/test_ivfflat <data_dir> <nlist>, e.g. ./release/test_ivfflat /storage/vector_data/sift1m 4096
+// Run command: ./release/test_ivfflat2 <data_dir> <nlist>, e.g. ./release/test_ivfflat2 /storage/vector_data/sift1m 4096
 int main(int argc, char* argv[]) {
     std::cout << FAISS_VERSION_MAJOR << "." 
           << FAISS_VERSION_MINOR << "." 
           << FAISS_VERSION_PATCH << std::endl;
     // mkl_set_num_threads(1);
     if (argc != 3) {
-        std::cerr << "usage: ./test_ivfflat <data_dir> <nlist>\n"
-                  << "example: ./test_ivfflat /storage/vector_data/sift1m 4096\n";
+        std::cerr << "usage: ./test_ivfflat2 <data_dir> <nlist>\n"
+                  << "example: ./test_ivfflat2 /storage/vector_data/sift1m 4096\n";
         return 1;
     }
 
@@ -36,19 +36,19 @@ int main(int argc, char* argv[]) {
     if(nlist < 1500)
         nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
     else
-        nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift、deep
+        nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift, deep
         // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
         // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
         // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
         // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
         // nprobes = {60};
 
-    /* 0. 取出用户给的数据集前缀 */
-    if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */
-    std::string dataset_name = std::filesystem::path(dir).filename().string(); /* 取最后一级目录名作为文件前缀 */
+    /* 0. Extract dataset prefix from user input */
+    if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* Remove trailing slash */
+    std::string dataset_name = std::filesystem::path(dir).filename().string(); /* Use last directory name as prefix */
     const std::string prefix = dir + "/" + dataset_name + "_";
 
-    /* 1. 读数据 */
+    /* 1. Read data */
     std::vector<float> xb;
     size_t nb; int d;
     if (!utils::read_fvecs_flat(prefix + "base.fvecs", xb, nb, d)) {
@@ -70,19 +70,19 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    /* 2. 建索引 */
-    std::cout << "===== 数据集: " << dataset_name << " =====" << std::endl;
+    /* 2. Build index */
+    std::cout << "===== Dataset: " << dataset_name << " =====" << std::endl;
     std::cout << "nb = " << nb << "  nq = " << nq << "  d = " << d << std::endl;
 
     const std::string idxpath = dir + "/index/ivfflat_nlist"
                               + std::to_string(nlist) + ".faissindex";
     const std::string buildtime_path = dir + "/index/buildTime.csv";
-    std::filesystem::create_directories(std::filesystem::path(idxpath).parent_path()); // 若目录不存在
+    std::filesystem::create_directories(std::filesystem::path(idxpath).parent_path()); // Create directory if not exists
     bool load = std::filesystem::exists(idxpath);
 
     faiss::IndexIVFFlat* index = nullptr;
-    if (!load) {  // ===== 首次：训练 + add + 写盘 =====
-        omp_set_num_threads(64);   // OpenMP 线程
+    if (!load) {  // ===== First time: train + add + save =====
+        omp_set_num_threads(64);   // OpenMP threads
         auto quantizer = new faiss::IndexFlatL2(d);
         index = new faiss::IndexIVFFlat(quantizer, d, nlist);
         std::cout << "training IVFFlat, nlist=" << nlist << " ...\n";
@@ -99,12 +99,12 @@ int main(int argc, char* argv[]) {
         std::cout << "saving -> " << idxpath << '\n';
         faiss::write_index(index, idxpath.c_str());
 
-        // 获取索引文件大小并转换为 MB
+        // Get index file size and convert to MB
         std::filesystem::path index_file_path(idxpath);
         std::uintmax_t index_size_bytes = std::filesystem::file_size(idxpath);
         double index_size_mb = static_cast<double>(index_size_bytes) / (1024 * 1024);
 
-        // 写入 CSV 文件
+        // Write to CSV file
         std::ofstream buildtime_file(buildtime_path, std::ios::app);
         if (buildtime_file.is_open()) {
             buildtime_file << idxpath << std::endl;
@@ -113,18 +113,18 @@ int main(int argc, char* argv[]) {
         } else {
             std::cerr << "Failed to open buildtime file: " << buildtime_path << std::endl;
         }
-    } else {  // ===== 已有：直接读盘 =====
+    } else {  // ===== Existing: load from disk =====
         std::cout << "loading index from " << idxpath << '\n';
         faiss::Index* loaded = faiss::read_index(idxpath.c_str());
         index = dynamic_cast<faiss::IndexIVFFlat*>(loaded);
         if (!index) { std::cerr << "file exists but not IVFFlat\n"; return 1; }
     }
 
-    /* 3. 逐条查询计时 + 累加 recall */
-    std::cout << "\n===== 查询测试 =====" << std::endl;
+    /* 3. Query timing + recall accumulation */
+    std::cout << "\n===== Query Test =====" << std::endl;
     const int k_query = std::min(kgt, 10); 
     
-    // 打开结果文件，以追加模式
+    // Open result file in append mode
     const std::string result_path = "results/QPSRecall_" + dataset_name +
                                     "_IVFFlat_k" + std::to_string(k_query) + ".csv";
     std::ofstream result_file(result_path, std::ios::out | std::ios::app);
@@ -133,7 +133,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // 写入表头（如果文件为空）
+    // Write header (if file is empty)
     if (result_file.tellp() == 0) {
         result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe\n";
     }
@@ -168,8 +168,8 @@ int main(int argc, char* argv[]) {
                                     keys.data(), coarse_dis.data(),
                                     D.data(), I.data(),
                                     false,        // store_pairs
-                                    &params,      // 用成员 nprobe/max_codes
-                                    &stats);   // 统计
+                                    &params,      // use member nprobe/max_codes
+                                    &stats);   // statistics
 
             auto t1 = std::chrono::steady_clock::now();
 
@@ -186,12 +186,12 @@ int main(int argc, char* argv[]) {
         double avg_recall = total_recall / nq;
         double avg_scan = total_scan / nq; 
 
-        std::cout << "平均查询时间: " << avg_ms << " ms" << std::endl;
+        std::cout << "Average query time: " << avg_ms << " ms" << std::endl;
         std::cout << "QPS: " << qps << std::endl;
         std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
         std::cout << "Avg_scan: " << std::fixed << std::setprecision(3) << avg_scan << std::endl;
 
-        // 写入结果
+        // Write results
         result_file << qps << ","
                     << avg_recall << ","
                     << avg_scan << ","
