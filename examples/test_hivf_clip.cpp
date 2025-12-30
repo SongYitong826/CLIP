@@ -34,12 +34,12 @@ int main(int argc, char* argv[]) {
     size_t control = 1;
     std::vector<float> nprobes;
 
-    // nprobes = {40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift, deep
+    probes = {40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift, deep
     // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
     // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500}; // tiny
     // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
     // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 700, 800}; // gist
-    nprobes = {600, 700, 800};
+    // nprobes = {600, 700, 800};
 
     const int N = 4;                       // Number of shards per leaf node
     // const float quantile = 0.999f;          // For lambda calculation
