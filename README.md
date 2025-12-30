@@ -15,7 +15,7 @@
 ## 2. Clone & Configure
 ```bash
 git clone xxxxxx
-cd CLIP
+cd CLIP_repo
 git submodule update --init --recursive
 ```
 ---
