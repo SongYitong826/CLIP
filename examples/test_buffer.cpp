@@ -13,20 +13,20 @@
 
 using namespace vlsm;
 
-// 运行命令：./release/test_buffer /storage/vector_data/sift1m
+// Run command: ./release/test_buffer /storage/vector_data/sift1m
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cerr << "usage: ./test_buffer  <data_dir>   (dir contains *base.fvecs *query.fvecs *groundtruth.ivecs)\n";
         return 1;
     }
 
-    /* 0. 取出用户给的数据集前缀 */
+    /* 0. Extract dataset prefix from user input */
     std::string dir   = argv[1];
-    if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* 去掉尾部斜杠 */
-    std::string dataset_name = std::filesystem::path(dir).filename().string(); /* 取最后一级目录名作为文件前缀 */
+    if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* Remove trailing slash */
+    std::string dataset_name = std::filesystem::path(dir).filename().string(); /* Use last directory name as file prefix */
     const std::string prefix = dir + "/" + dataset_name + "_";
 
-    /* 1. 读数据 */
+    /* 1. Read data */
     std::vector<float> xb;
     size_t nb; int d;
     if (!utils::read_fvecs_flat(prefix + "base.fvecs", xb, nb, d)) {
@@ -48,18 +48,18 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    /* 2. 建 Buffer */
+    /* 2. Build Buffer */
     const int capacity = 10000;
-    const int iter     = 3;                // 轮数
+    const int iter     = 3;                // Number of rounds
     const int k        = 10;               // top-k
     Buffer buf(d, capacity, faiss::METRIC_L2);
 
-    /* 3. 多轮次 */
+    /* 3. Multiple rounds */
     size_t global_offset = 0;
     for (int rnd = 0; rnd < iter; ++rnd) {
         std::cout << "\n========= Round " << rnd + 1 << " =========\n";
 
-        /* 3.1 插入本轮数据 [global_offset, global_offset + capacity) */
+        /* 3.1 Insert current round data [global_offset, global_offset + capacity) */
         size_t start = global_offset;
         size_t end   = std::min(start + capacity, nb);
         for (size_t i = start; i < end; ++i) {
@@ -67,7 +67,7 @@ int main(int argc, char* argv[]) {
         }
         std::cout << "inserted range [" << start << ", " << end << ")\n";
 
-        // /* 3.2 建 IVF + 计时 */
+        // /* 3.2 Build IVF + timing */
         // auto t0 = std::chrono::steady_clock::now();
         // buf.build_ivf();
         // auto t1 = std::chrono::steady_clock::now();
@@ -75,7 +75,7 @@ int main(int argc, char* argv[]) {
         // std::cout << "IVF build time  : " << std::fixed << std::setprecision(2)
         //           << ivf_ms << " ms\n";
 
-        // /* 3.3 IVF 统计 */
+        // /* 3.3 IVF statistics */
         // if (auto* ivf = dynamic_cast<faiss::IndexIVFFlat*>(buf.ivf_segment())) {
         //     printf("----- IVF  Summary -----\n");
         //     printf("ntotal          : %zd\n", ivf->ntotal);
@@ -92,7 +92,7 @@ int main(int argc, char* argv[]) {
         //            empty, ivf->nlist, 100.0 * empty / ivf->nlist);
         // }
 
-        /* 3.4 搜索 100 条 query + 计时 */
+        /* 3.4 Search 100 queries + timing */
         std::cout << "---- searching ----\n";
         const int qn = std::min(size_t(3), nq);
         std::vector<float>   distances(k);
@@ -103,7 +103,7 @@ int main(int argc, char* argv[]) {
             buf.search(xq.data() + i * d, k, distances.data(), labels.data());
             auto t1 = std::chrono::steady_clock::now();
             search_ms += std::chrono::duration<double, std::milli>(t1 - t0).count();
-            // /* ---------- 打印本条查询的 top-k ---------- */
+            // /* ---------- Print top-k for current query ---------- */
             // std::cout << "query " << i << " top-" << k << ":\n";
             // for (int j = 0; j < k; ++j) {
             //     std::cout << "  rank " << j
@@ -116,9 +116,9 @@ int main(int argc, char* argv[]) {
                   << std::fixed << std::setprecision(3)
                   << search_ms / qn << " ms/query\n";
 
-        /* 3.5 下一轮起点 */
+        /* 3.5 Next round start point */
         global_offset = end;
-        if (global_offset >= nb) break;   // 数据用完提前结束
+        if (global_offset >= nb) break;   // End early if data is exhausted
 
         /* 3.6 reset buffer */
         buf.reset();

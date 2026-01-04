@@ -1,4 +1,4 @@
-#include "index_ivfflat_sorted2.h"
+#include "index_ivf_clip2.h"
 #include "utils/io.h"
 #include "utils/utils.h"
 #include <faiss/utils/Heap.h>
@@ -20,10 +20,9 @@
 #include <random>
 #include <unordered_set>
 
-constexpr size_t PREFETCH_STEP = 8;   // 预取多少个向量（尝试 4/8/16 找最佳）
+constexpr size_t PREFETCH_STEP = 8;   // Number of vectors to prefetch (try 4/8/16 to find the best)
 constexpr size_t BATCH_SIZE = 8; 
 
-/* ---------- 工具宏 ---------- */
 #if defined(__GNUC__) || defined(__clang__)
 #  define LIKELY(x)   __builtin_expect(!!(x), 1)
 #  define UNLIKELY(x) __builtin_expect(!!(x), 0)
@@ -35,8 +34,8 @@ constexpr size_t BATCH_SIZE = 8;
 
 namespace vlsm{
 
-/* ---------- 构造 ---------- */
-IndexIVFFlatSorted2::IndexIVFFlatSorted2(std::unique_ptr<faiss::Index> q,
+/* ---------- Constructor ---------- */
+IndexIVFCLIP2::IndexIVFCLIP2(std::unique_ptr<faiss::Index> q,
                                        size_t d,
                                        size_t nlist,
                                        faiss::MetricType metric)
@@ -51,33 +50,33 @@ IndexIVFFlatSorted2::IndexIVFFlatSorted2(std::unique_ptr<faiss::Index> q,
         this->own_fields = false;
       }
 
-/* 重写 add 即可（把向量插进倒排表），train 直接调用算聚类中心 */
-/* 先量化→只存索引→排序索引→整块 memcpy 写, 比排序的时候直接写要快 */
-void IndexIVFFlatSorted2::add(faiss::idx_t n, const float* x) {
+/* Override add (insert vectors into inverted lists), train is called directly to calculate cluster centers */
+/* Quantize first -> store indices only -> sort indices -> bulk memcpy write, faster than writing directly during sorting */
+void IndexIVFCLIP2::add(faiss::idx_t n, const float* x) {
     if (n == 0) return;
 
-    /* ---------- 1. 预分配桶（只存索引） ---------- */
-    std::vector<std::vector<uint32_t>> order_bucket(nlist); // 存一下按照距离排序后的id
+    /* ---------- 1. Pre-allocate buckets (store indices only) ---------- */
+    std::vector<std::vector<uint32_t>> order_bucket(nlist); // Store IDs sorted by distance
     std::vector<std::vector<float>>    dis_bucket(nlist);
     for (size_t l = 0; l < nlist; ++l) {
         order_bucket[l].reserve(n / nlist + 256);
         dis_bucket[l].reserve(n / nlist + 256);
     }
 
-    /* ====== Faiss OpenMP 探测 ====== */
+    /* ====== Faiss OpenMP Detection ====== */
 #ifdef _OPENMP
-#  pragma message("OpenMP is ON in index_ivfflat_sorted2.cpp")
+#  pragma message("OpenMP is ON in index_ivf_clip2.cpp")
     printf("Faiss compiled WITH OpenMP, max threads = %d\n", omp_get_max_threads());
 #else
-#  pragma message("OpenMP is OFF in index_ivfflat_sorted2.cpp")
+#  pragma message("OpenMP is OFF in index_ivf_clip2.cpp")
     printf("Faiss compiled WITHOUT OpenMP!\n");
 #endif
 
-    /* ====== OpenMP 并行分块 ====== */
+    /* ====== OpenMP Parallel Partitioning ====== */
     const int nthread = std::min(omp_get_max_threads(), int(n / 1000 + 1));
     std::cout << "nthread:" << nthread << std::endl;
 
-    /* 每个线程私有桶，避免临界区 */
+    /* Private buckets for each thread to avoid critical sections */
     std::vector<std::vector<std::vector<uint32_t>>> order_buf(nthread);
     std::vector<std::vector<std::vector<float>>>    dis_buf(nthread);
     for (int t = 0; t < nthread; ++t) {
@@ -120,8 +119,8 @@ void IndexIVFFlatSorted2::add(faiss::idx_t n, const float* x) {
     }
 
 
-    /* ---------- 3. 数据分桶（不搬向量） ---------- */
-    /* 单线程把各线程桶拼接成全局桶（轻量指针拼接） */
+    /* ---------- 3. Data partitioning (no vector movement) ---------- */
+    /* Single thread concatenates thread-local buckets into global buckets (lightweight pointer concatenation) */
     for (size_t l = 0; l < nlist; ++l) {
         size_t total = 0;
         for (int t = 0; t < nthread; ++t) total += order_buf[t][l].size();
@@ -135,34 +134,34 @@ void IndexIVFFlatSorted2::add(faiss::idx_t n, const float* x) {
         }
     }
 
-    /* ---------- 4. 逐 list 排序 + 连续写 ---------- */
+    /* ---------- 4. Sort per list + continuous write ---------- */
     for (size_t l = 0; l < nlist; ++l) {
         size_t cnt = order_bucket[l].size();
         if (cnt == 0) continue;
 
-        /* 4.1 对索引排序 */
+        /* 4.1 Sort indices */
         std::vector<uint32_t> ord(cnt);
         std::iota(ord.begin(), ord.end(), 0);
         std::sort(ord.begin(), ord.end(),
                   [&](uint32_t a, uint32_t b) { return dis_bucket[l][a] < dis_bucket[l][b]; });
 
-        /* 4.2 一次性分配连续块 */
-        std::vector<float> codes(cnt * d); // 分配向量空间，按照排序写入向量
+        /* 4.2 Allocate continuous blocks at once */
+        std::vector<float> codes(cnt * d); // Allocate vector space, write vectors in sorted order
         std::vector<faiss::idx_t> ids(cnt);
         std::vector<float> sorted_dis(cnt);
         for (size_t j = 0; j < cnt; ++j) {
             uint32_t src = order_bucket[l][ord[j]];
             std::memcpy(codes.data() + j * d, x + src * d, d * sizeof(float));
-            ids[j]        = src;              // 这里用序号，可换成外部 id
+            ids[j]        = src;              // Use sequence number here, can be replaced with external ID
             sorted_dis[j] = dis_bucket[l][ord[j]];
         }
 
-        /* 4.3 写进 Faiss（一次连续 memcpy） */
+        /* 4.3 Write into Faiss (one continuous memcpy) */
         invlists->add_entries(l, cnt, ids.data(),
                                reinterpret_cast<const uint8_t*>(codes.data()));
 
 
-        /* 4.4 保存距离表（距离的平方） */
+        /* 4.4 Save distance table (squared distances) */
         dists_[l].insert(dists_[l].end(), sorted_dis.begin(), sorted_dis.end());
     }
 
@@ -170,11 +169,11 @@ void IndexIVFFlatSorted2::add(faiss::idx_t n, const float* x) {
 }
 
 
-void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
+void IndexIVFCLIP2::compute_lambda_by_par( int nq, /*query length*/
                                                 const float* q, /*query*/
-                                                int n_q, /*随机 query 数量*/
-                                                int n_c, /*随机数据量*/
-                                                int N_, /*分片数量*/
+                                                int n_q, /*number of random queries*/
+                                                int n_c, /*random data volume*/
+                                                int N_, /*number of slices*/
                                                 float quantile){
     if (ntotal == 0) return;
 
@@ -214,7 +213,7 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
 
             float gmax = -2.f;
 
-            /* 随机数据 */
+            /* Random data */
             std::vector<faiss::idx_t> sid;
             int n_sample = std::min(n_c, (int)sz);
             sid.reserve(n_sample);
@@ -224,7 +223,7 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
                 sid.push_back(dist(rng));
       
             // std::vector<float> buf;
-            // buf.reserve(n_sample);          // 提前 reserve，避免反复扩容
+            // Reserve in advance to avoid repeated expansion
             for (faiss::idx_t pid = 0; pid < n_sample; ++pid) {
                 int vid = ids[sid[pid]];
                 if(qid == vid)
@@ -249,7 +248,7 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
         step[l] = (maxDist - minDist[l]) / N;
         if (step[l] <= 1e-6) step[l] = 1e-6;
           
-        /* ---------- 分桶 + 分位数 ---------- */
+        /* ---------- Partitioning + Quantiles ---------- */
         const int64_t M = collect_pairs.size();
         if (M == 0) continue;        
         std::fill(lambdas[l].begin(), lambdas[l].end(), -2.0f);
@@ -257,14 +256,14 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
         std::vector<std::vector<float>> buf(N);
         for (int64_t i = 0; i < M; ++i) {
             double pos = (collect_pairs[i].first - minDist[l]) / step[l];
-            int b = (int)pos;                // 桶编号
+            int b = (int)pos;                // Bucket ID
             if (b >= N) b = N - 1;
             buf[b].push_back(collect_pairs[i].second);
         }
     
         for (int b = 0; b < N; ++b) {
             auto &v = buf[b];
-            if (v.empty()) {                 // 桶为空
+            if (v.empty()) {                 // Bucket is empty
                 continue;
             }
             int64_t k = (int64_t)(quantile * (v.size() - 1));
@@ -272,7 +271,7 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
             lambdas[l][b] = v[k];
         }
     
-        // 处理空桶
+        // Handle empty buckets
         if(buf[0].empty()){
             lambdas[l][0] = std::abs(lambdas[l][1] + 2.0f) < 1e-6 ? 1.0f : lambdas[l][1]; 
         }
@@ -290,7 +289,7 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
             }
         }
 
-        // 解决一下lambda=0        
+        // Resolve lambda=0        
         float current_threshold = std::abs(lambdas[l][0]) < 1e-6 ? 1.0f : lambdas[l][0];
         for (int i = 0; i < N; i++) {
             if(std::abs(lambdas[l][i]) < 1e-6)
@@ -303,7 +302,6 @@ void IndexIVFFlatSorted2::compute_lambda_by_par( int nq, /*query 的长度*/
         // for(int i=0; i<N; i++)
         //     non_monotonic[l][i] = lambdas[l][i];
 
-        // // 强制单调递增
         // float current_threshold = lambdas[l][N - 1];
         // for (int i = N - 2; i >= 0; --i) {
         //     if (lambdas[l][i] < current_threshold) {
@@ -340,28 +338,28 @@ static inline bool cpu_has_avx512() {
 }
 
 #ifdef __AVX2__
-#  pragma message("AVX2 macro is ON in index_ivfflat_sorted2.cpp")
+#  pragma message("AVX2 macro is ON in index_ivf_clip2.cpp")
 #else
-#  pragma message("AVX2 macro is OFF in index_ivfflat_sorted2.cpp")
+#  pragma message("AVX2 macro is OFF in index_ivf_clip2.cpp")
 #endif // __AVX2__
 
 /* ---------- AVX512 ---------- */
 #ifdef __AVX512F__
-#  pragma message("AVX512F macro is ON in index_ivfflat_sorted2.cpp")
+#  pragma message("AVX512F macro is ON in index_ivf_clip2.cpp")
 #else
-#  pragma message("AVX512F macro is OFF in index_ivfflat_sorted2.cpp")
+#  pragma message("AVX512F macro is OFF in index_ivf_clip2.cpp")
 #endif // __AVX512F__
 
 
 /* ===============================================================
- *  自适应 nprobe 的 search_adaptive
+ *  search_adaptive with adaptive nprobe
  * =============================================================== */
- void IndexIVFFlatSorted2::search_adaptive(
+ void IndexIVFCLIP2::search_adaptive(
     faiss::idx_t n,                    // batch size
-    const float *x,             // n×d 查询矩阵
+    const float *x,             // n×d query matrix
     faiss::idx_t k,                    // Top-k
-    float *distances,           // out: n×k 距离
-    faiss::idx_t *labels,              // out: n×k 编号
+    float *distances,           // out: n×k distances
+    faiss::idx_t *labels,              // out: n×k IDs
     const faiss::IVFSearchParameters *params,
     faiss::IndexIVFStats *stats) const
 {
@@ -371,14 +369,14 @@ static inline bool cpu_has_avx512() {
     if (stats) stats->reset();
     int64_t actual_scanlist = 0, total_scanobj = 0, actual_scanobj = 0;
 
-    /* 一次性申请缓冲区，线程外复用 */
+    /* Allocate buffer once, reuse outside threads */
     std::vector<faiss::idx_t> all_keys(n * nlist);
     std::vector<float> all_coarse(n * nlist);
 
-    /* ========== 1. 批量 coarse quantization ========== */
+    /* ========== 1. Batch coarse quantization ========== */
     quantizer_holder->search(n, x, nlist, all_coarse.data(), all_keys.data());
 
-    /* ========== 2. 逐查询并行 ========== */
+    /* ========== 2. Parallelize per query ========== */
 #pragma omp parallel for reduction(+:actual_scanlist, total_scanobj, actual_scanobj) if(n>1)
     for (faiss::idx_t bi = 0; bi < n; ++bi)
     {
@@ -386,7 +384,7 @@ static inline bool cpu_has_avx512() {
         const float *coarse_dis = all_coarse.data() + bi * nlist;
         const faiss::idx_t *keys = all_keys.data() + bi * nlist;
 
-        /* ----- 2.3 初始化 heap ----- */
+        /* ----- 2.3 Initialize heap ----- */
         using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
         alignas(64) std::vector<float>       simi(k, HUGE_VALF);
         alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
@@ -396,13 +394,13 @@ static inline bool cpu_has_avx512() {
         
         float cur_maxDist = simi[0];
 
-        // 单独算一下
+        // Calculate separately
         for (size_t ik = 0; ik < nprobe; ++ik){
             const size_t list_size = invlists->list_size(keys[ik]);
             nscan_totalobj += list_size;
         }
 
-        /* ----- 2.4 按 lower_lb 也是递增的，lower_lb 升序访问倒排 ----- */
+        /* ----- 2.4 lower_lb is also increasing, access inverted lists in ascending order of lower_lb ----- */
         for (int64_t ik = 0; ik < nlist; ++ik)
         {
             const faiss::idx_t list_no = keys[ik];
@@ -426,12 +424,12 @@ static inline bool cpu_has_avx512() {
             const float* __restrict dist_tab     = dists_[list_no].data();
             const float* __restrict codes        = reinterpret_cast<const float*>(invlists->get_codes(list_no));
 
-            /* ---------- 预取第一条 cache line ---------- */
+            /* ---------- Prefetch the first cache line ---------- */
            _mm_prefetch((const char*)dist_tab, _MM_HINT_T0);
            _mm_prefetch((const char*)ids, _MM_HINT_T0);
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
 
-            /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
+            /* ---------- Get data indices where lb <= cur_maxDist ---------- */
             const float center_b = lambda * coarse_d2_sqrt;
             int center_b_idx  = center_b <= dist_tab[0] ? 
                                         0 : std::upper_bound(dist_tab, 
@@ -482,7 +480,7 @@ static inline bool cpu_has_avx512() {
 
         } // list loop
 
-        /* 写回全局数组 */
+        /* Write back to global array */
         faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
         std::memcpy(distances + bi * k, simi.data(), k * sizeof(float));
         std::memcpy(labels   + bi * k, idxi.data(),   k * sizeof(faiss::idx_t));
@@ -493,7 +491,7 @@ static inline bool cpu_has_avx512() {
 
     } // batch loop
 
-    /* ========== 3. 统计 ========== */
+    /* ========== 3. Statistics ========== */
     if (stats) {
         stats->nq           += n;
         stats->nlist        += actual_scanlist;
@@ -506,17 +504,17 @@ static inline bool cpu_has_avx512() {
     }
 }
 
-void IndexIVFFlatSorted2::search_preassigned_origin(
-    faiss::idx_t n,                    // 【in】查询向量个数（batch size）
-    const float* x,                    // 【in】查询向量矩阵，大小 n × d，行主序
-    faiss::idx_t k,                    // 【in】Top-k 返回结果
-    const faiss::idx_t* keys,          // 【in】n × nprobe 个倒排列表编号，行主序
-    const float* coarse_dis,           // 【in】n × nprobe 个查询到聚类中心的距离的平方，行主序（前一个函数算过了）
-    float* distances,                  // 【out】n × k 的最近距离数组，行主序
-    faiss::idx_t* labels,              // 【out】n × k 的最近向量 ID，行主序
-    bool store_pairs,                  // 【in】是否把 (list_no, offset) 当标签返回（通常 false）
-    const faiss::IVFSearchParameters* params, // 【in】可覆盖 nprobe/max_codes/sel 等参数，nullptr 用类成员
-    faiss::IndexIVFStats* stats               // 【out】统计扫描量、heap 更新次数等，可 nullptr
+void IndexIVFCLIP2::search_preassigned_origin(
+    faiss::idx_t n,                    // [in] Number of query vectors (batch size)
+    const float* x,                    // [in] Query vector matrix, size n x d, row-major
+    faiss::idx_t k,                    // [in] Top-k return results
+    const faiss::idx_t* keys,          // [in] n x nprobe inverted list IDs, row-major
+    const float* coarse_dis,           // [in] n x nprobe squared distances from query to cluster centers, row-major (calculated in previous function)
+    float* distances,                  // [out] n x k nearest distance array, row-major
+    faiss::idx_t* labels,              // [out] n x k nearest vector IDs, row-major
+    bool store_pairs,                  // [in] Whether to return (list_no, offset) as labels (usually false)
+    const faiss::IVFSearchParameters* params, // [in] Can override nprobe/max_codes/sel etc., nullptr uses class members
+    faiss::IndexIVFStats* stats               // [out] Statistics for scan volume, heap updates, etc., can be nullptr
     ) const 
 {
     const size_t nprobe = params ? params->nprobe : this->nprobe;
@@ -528,14 +526,14 @@ void IndexIVFFlatSorted2::search_preassigned_origin(
     faiss::idx_t total_scanlist = 0;
     faiss::idx_t total_scanobj = 0;
 
-    /* ---------- 查询级并行 ---------- */
+    /* ---------- Query-level parallelism ---------- */
     #pragma omp parallel for reduction(+ : total_scanlist, total_scanobj) if (n > 1)
     for (faiss::idx_t i = 0; i < n; ++i) {
         const float* q = x + i * d;
         const faiss::idx_t* key = keys + i * nprobe;
         const float* coarse_d = coarse_dis + i * nprobe;
 
-        /* 单查询唯一堆 */
+        /* Unique heap per query */
         using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
         alignas(64) std::vector<float>       simi(k, HUGE_VALF);
         alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
@@ -552,7 +550,7 @@ void IndexIVFFlatSorted2::search_preassigned_origin(
             nscan_totalobj += list_size;
         }
 
-        /* ========= nprobe 级循环 ========= */
+        /* ========= nprobe-level loop ========= */
         for (size_t ik = 0; ik < nprobe; ++ik)
         {
             const faiss::idx_t list_no = key[ik];
@@ -563,7 +561,7 @@ void IndexIVFFlatSorted2::search_preassigned_origin(
             const faiss::idx_t* __restrict ids   = invlists->get_ids(list_no);
             const float* __restrict codes        = reinterpret_cast<const float*>(invlists->get_codes(list_no));
 
-            /* ---------- 预取第一条 cache line ---------- */
+            /* ---------- Prefetch the first cache line ---------- */
            _mm_prefetch((const char*)ids, _MM_HINT_T0);
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
  
@@ -581,7 +579,7 @@ void IndexIVFFlatSorted2::search_preassigned_origin(
 
         }  // nprobe over
 
-        /* 写回结果 */
+        /* Write back results */
         faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
         std::memcpy(distances + i * k, simi.data(), k * sizeof(float));
         std::memcpy(labels   + i * k, idxi.data(), k * sizeof(faiss::idx_t));
@@ -603,7 +601,7 @@ void IndexIVFFlatSorted2::search_preassigned_origin(
 }
 
 
-float IndexIVFFlatSorted2::get_lambda_by_par(int list_no, float coarse_d2) const{
+float IndexIVFCLIP2::get_lambda_by_par(int list_no, float coarse_d2) const{
     int idx = (int)((coarse_d2 - minDist[list_no]) / step[list_no]);
     if (idx < 0) idx = 0;
     if (idx >= N) idx = N - 1;
@@ -612,12 +610,12 @@ float IndexIVFFlatSorted2::get_lambda_by_par(int list_no, float coarse_d2) const
 }
 
 
-void IndexIVFFlatSorted2::search(
+void IndexIVFCLIP2::search(
                         faiss::idx_t n,                    // batch size
-                        const float *x,                    // n×d 查询矩阵
+                        const float *x,                    // n x d query matrix
                         faiss::idx_t k,                    // Top-k
-                        float *distances,                  // out: n×k 距离
-                        faiss::idx_t *labels,              // out: n×k 编号
+                        float *distances,                  // out: n x k distances
+                        faiss::idx_t *labels,              // out: n x k IDs
                         const faiss::IVFSearchParameters *params,
                         faiss::IndexIVFStats *stats) const
 {
@@ -631,12 +629,12 @@ void IndexIVFFlatSorted2::search(
                        distances, labels, false, nullptr, stats);
 }
 
-void IndexIVFFlatSorted2::search_origin(
+void IndexIVFCLIP2::search_origin(
                         faiss::idx_t n,                    // batch size
-                        const float *x,                    // n×d 查询矩阵
+                        const float *x,                    // n x d query matrix
                         faiss::idx_t k,                    // Top-k
-                        float *distances,                  // out: n×k 距离
-                        faiss::idx_t *labels,              // out: n×k 编号
+                        float *distances,                  // out: n x k distances
+                        faiss::idx_t *labels,              // out: n x k IDs
                         const faiss::IVFSearchParameters *params,
                         faiss::IndexIVFStats *stats) const
 {
@@ -650,18 +648,18 @@ void IndexIVFFlatSorted2::search_origin(
                                 distances, labels, false, nullptr, stats);
 }
 
-/* ---------- 重写查询算法 search_preassigned (lb up)---------- */
-void IndexIVFFlatSorted2::search_preassigned(
-    faiss::idx_t n,                    // 【in】查询向量个数（batch size）
-    const float* x,                    // 【in】查询向量矩阵，大小 n × d，行主序
-    faiss::idx_t k,                    // 【in】Top-k 返回结果
-    const faiss::idx_t* keys,          // 【in】n × nprobe 个倒排列表编号，行主序
-    const float* coarse_dis,           // 【in】n × nprobe 个查询到聚类中心的距离的平方，行主序（前一个函数算过了）
-    float* distances,                  // 【out】n × k 的最近距离数组，行主序
-    faiss::idx_t* labels,              // 【out】n × k 的最近向量 ID，行主序
-    bool store_pairs,                  // 【in】是否把 (list_no, offset) 当标签返回（通常 false）
-    const faiss::IVFSearchParameters* params, // 【in】可覆盖 nprobe/max_codes/sel 等参数，nullptr 用类成员
-    faiss::IndexIVFStats* stats               // 【out】统计扫描量、heap 更新次数等，可 nullptr
+/* ---------- Override search_preassigned (lb up) ---------- */
+void IndexIVFCLIP2::search_preassigned(
+    faiss::idx_t n,                    // [in] Number of query vectors (batch size)
+    const float* x,                    // [in] Query vector matrix, size n x d, row-major
+    faiss::idx_t k,                    // [in] Top-k return results
+    const faiss::idx_t* keys,          // [in] n x nprobe inverted list IDs, row-major
+    const float* coarse_dis,           // [in] n x nprobe squared distances from query to cluster centers, row-major (calculated in previous function)
+    float* distances,                  // [out] n x k nearest distance array, row-major
+    faiss::idx_t* labels,              // [out] n x k nearest vector IDs, row-major
+    bool store_pairs,                  // [in] Whether to return (list_no, offset) as labels (usually false)
+    const faiss::IVFSearchParameters* params, // [in] Can override nprobe/max_codes/sel etc., nullptr uses class members
+    faiss::IndexIVFStats* stats               // [out] Statistics for scan volume, heap updates, etc., can be nullptr
     ) const 
 {
     const size_t nprobe = params ? params->nprobe : this->nprobe;
@@ -675,14 +673,14 @@ void IndexIVFFlatSorted2::search_preassigned(
     faiss::idx_t total_scanobj = 0;
     faiss::idx_t actual_scanobj = 0;
 
-    /* ---------- 查询级并行 ---------- */
+    /* ---------- Query-level parallelism ---------- */
     #pragma omp parallel for reduction(+ : total_scanlist, actual_scanlist, total_scanobj, actual_scanobj) if (n > 1)
     for (faiss::idx_t i = 0; i < n; ++i) {
         const float* q = x + i * d;
         const faiss::idx_t* key = keys + i * nprobe;
         const float* coarse_d = coarse_dis + i * nprobe;
 
-        /* 单查询唯一堆 */
+        /* Unique heap per query */
         using HeapForL2 = faiss::CMax<float, faiss::idx_t>;
         alignas(64) std::vector<float>       simi(k, HUGE_VALF);
         alignas(64) std::vector<faiss::idx_t> idxi(k, -1);
@@ -699,7 +697,7 @@ void IndexIVFFlatSorted2::search_preassigned(
             total_scanobj_i += list_size;
         }
 
-        /* ========= nprobe 级循环 ========= */
+        /* ========= nprobe-level loop ========= */
         for (size_t ik = 0; ik < nprobe; ++ik)
         {
             const faiss::idx_t list_no = key[ik];
@@ -722,12 +720,12 @@ void IndexIVFFlatSorted2::search_preassigned(
             const float* __restrict dist_tab     = dists_[list_no].data();
             const float* __restrict codes        = reinterpret_cast<const float*>(invlists->get_codes(list_no));
 
-            /* ---------- 预取第一条 cache line ---------- */
+            /* ---------- Prefetch the first cache line ---------- */
            _mm_prefetch((const char*)dist_tab, _MM_HINT_T0);
            _mm_prefetch((const char*)ids, _MM_HINT_T0);
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
 
-            /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
+            /* ---------- Get data indices where lb <= cur_maxDist ---------- */
 
             int lb_b_idx = 0;
             int ub_b_idx = list_size;
@@ -753,7 +751,7 @@ void IndexIVFFlatSorted2::search_preassigned(
             size_t vecn_num = (ub_b_idx - lb_b_idx);
             actual_scanobj_i += vecn_num;
 
-             // 批量更新heap
+             // Batch update heap
              float tmp_dists[BATCH_SIZE];
              faiss::idx_t tmp_ids[BATCH_SIZE];
              int n_tmp = 0;
@@ -794,7 +792,7 @@ void IndexIVFFlatSorted2::search_preassigned(
 
         }  // nprobe over
 
-        /* 写回结果 */
+        /* Write back results */
         faiss::heap_reorder<HeapForL2>(k, simi.data(), idxi.data());
         std::memcpy(distances + i * k, simi.data(), k * sizeof(float));
         std::memcpy(labels   + i * k, idxi.data(), k * sizeof(faiss::idx_t));
@@ -818,14 +816,14 @@ void IndexIVFFlatSorted2::search_preassigned(
 }
 
 
-void IndexIVFFlatSorted2::save_index(const std::string& bin_path) const {
+void IndexIVFCLIP2::save_index(const std::string& bin_path) const {
     FILE* f = std::fopen(bin_path.c_str(), "wb");
     if (!f) throw std::runtime_error("save_index(): can not open " + bin_path);
 
-    /* 1. 元信息 */
+    /* 1. Meta information */
     faiss::idx_t ncent = quantizer_holder->ntotal;
 
-    // 自动选择版本
+    // Auto-select version
     uint32_t version;
     if (d <= UINT32_MAX && nlist <= UINT32_MAX && ncent <= UINT32_MAX) {
         version = 2;
@@ -838,7 +836,7 @@ void IndexIVFFlatSorted2::save_index(const std::string& bin_path) const {
     vlsm::utils::_write(f, &q_type);
 
     if (version == 3) {
-        // 64-bit 存储
+        // 64-bit storage
         size_t d64 = d;
         size_t nlist64 = nlist;
         faiss::idx_t ncent64 = ncent;
@@ -859,7 +857,7 @@ void IndexIVFFlatSorted2::save_index(const std::string& bin_path) const {
         }
 
     } else {
-        // version=2, 32-bit 存储
+        // version=2, 32-bit storage
         uint32_t d32     = (uint32_t)d;
         uint32_t nlist32 = (uint32_t)nlist;
         uint32_t ncent32 = (uint32_t)ncent;
@@ -881,14 +879,14 @@ void IndexIVFFlatSorted2::save_index(const std::string& bin_path) const {
 
     }
 
-    /* 2. quantizer 中心（仅 nlist×d 个 float） */
+    /* 2. quantizer centers (only nlist x d floats) */
     const float* centroids = nullptr;
     if (auto* flat = dynamic_cast<const faiss::IndexFlat*>(quantizer_holder.get()))
         centroids = reinterpret_cast<const float*>(flat->get_xb());
     if (!centroids) throw std::runtime_error("quantizer is not IndexFlat");
     vlsm::utils::_write(f, centroids, ncent * d);
 
-    /* 3. 倒排列表：只写 list-size + ids + dists_ （不写 codes） */
+    /* 3. Inverted lists: only write list-size + ids + dists_ (no codes) */
     for (size_t i = 0; i < nlist; ++i) {
         size_t sz = invlists->list_size(i);
         vlsm::utils::_write(f, &sz);
@@ -905,14 +903,14 @@ void IndexIVFFlatSorted2::save_index(const std::string& bin_path) const {
 }
 
 
-std::unique_ptr<IndexIVFFlatSorted2>
-IndexIVFFlatSorted2::load_index(const std::string& bin_path,
+std::unique_ptr<IndexIVFCLIP2>
+IndexIVFCLIP2::load_index(const std::string& bin_path,
                                const float* xb,
                                faiss::idx_t nb_) {
     FILE* f = std::fopen(bin_path.c_str(), "rb");
     if (!f) throw std::runtime_error("load_index(): can not open " + bin_path);
 
-    /* 1. 读元信息 ------------------------------------------------*/
+    /* 1. Read meta information ------------------------------------------------*/
     uint32_t version, q_type;
     vlsm::utils::_read(f, &version);
     if (version != 2 && version != 3)
@@ -970,7 +968,7 @@ IndexIVFFlatSorted2::load_index(const std::string& bin_path,
     printf("lambdas: ");
     // for (size_t i = 0; i < std::min(size_t(nlist_), lambdas.size()); i++)
     //     printf("%.3f ", lambdas[i]);
-    // if (lambdas.size() > 20) printf("... 共 %zu 个\n", lambdas.size());
+    // if (lambdas.size() > 20) printf("... total %zu items\n", lambdas.size());
     // else printf("\n");
     for (size_t i = 0; i < 20; ++i) {
         printf("list[%zu]: ", i);
@@ -981,20 +979,20 @@ IndexIVFFlatSorted2::load_index(const std::string& bin_path,
     }
     
 
-    /* 2. 合理性检查 ----------------------------------------------*/
-    constexpr size_t MAX_CENT = 1ULL << 30;   // 1G 中心
+    /* 2. Sanity check ----------------------------------------------*/
+    constexpr size_t MAX_CENT = 1ULL << 30;   // 1G centers
     if (ncent > MAX_CENT || d_ > 65536 || ncent <= 0 || d_ == 0)
         throw std::runtime_error("load_index(): ncent/d_ looks insane");
 
-    /* 3. 重建 quantizer ------------------------------------------*/
+    /* 3. Rebuild quantizer ------------------------------------------*/
     std::vector<float> centroids(ncent * d_);
     vlsm::utils::_read(f, centroids.data(), ncent * d_);
 
     auto quantizer = std::make_unique<faiss::IndexFlat>(d_, mt);
     quantizer->add(ncent, centroids.data());
 
-    /* 4. 新建空索引 ----------------------------------------------*/
-    auto* idx = new IndexIVFFlatSorted2(std::move(quantizer), d_, nlist_, mt);
+    /* 4. Create new empty index ----------------------------------------------*/
+    auto* idx = new IndexIVFCLIP2(std::move(quantizer), d_, nlist_, mt);
     idx->lambdas = std::move(lambdas);
     idx->dists_.resize(nlist_);
     idx->code_size = d_ * sizeof(float);
@@ -1005,7 +1003,7 @@ IndexIVFFlatSorted2::load_index(const std::string& bin_path,
     idx->step = std::move(step_);
     idx->N = N_;
 
-    /* 5. 倒排列表恢复 --------------------------------------------*/
+    /* 5. Inverted list recovery --------------------------------------------*/
     for (size_t i = 0; i < nlist_; ++i) {
         size_t sz;
         vlsm::utils::_read(f, &sz);
@@ -1041,7 +1039,7 @@ IndexIVFFlatSorted2::load_index(const std::string& bin_path,
     printf("load_index()  -> %s  done   ntotal=%zd\n",
             bin_path.c_str(), idx->ntotal);
 
-    return std::unique_ptr<IndexIVFFlatSorted2>(idx);
+    return std::unique_ptr<IndexIVFCLIP2>(idx);
 }
 
 }

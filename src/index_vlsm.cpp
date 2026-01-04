@@ -23,7 +23,7 @@ void VLSMIndex::merge(){
     
     std::cout << "Start Merging..." << std::endl;
 
-    // 找到合并到第几层
+    // Find which level to merge into
     size_t merge_level = get_merge_level();
     int ntotal = buffer.count;
     for(size_t l=0; l<merge_level; l++){
@@ -34,7 +34,7 @@ void VLSMIndex::merge(){
 
     std::cout << "Get Merge Level =" << merge_level << ", data count = " << ntotal << std::endl;
 
-    // 收集从 0 到第 merge_level 层的数据
+    // Collect data from level 0 to merge_level
     std::vector<float> collect_data(ntotal * d);
     std::vector<faiss::idx_t> collect_idx(ntotal);
     int offset = 0;
@@ -46,7 +46,7 @@ void VLSMIndex::merge(){
         offset += cur_level->ntotal;
     }
 
-    /*把buffer里的数据加载到最后*/
+    /* Load buffer data to the end */
     std::memcpy(collect_data.data() + offset * d, buffer.data.data(), buffer.count * d * sizeof(float));
     std::memcpy(collect_idx.data() + offset, buffer.map_ids.data(), buffer.count * sizeof(faiss::idx_t));
 
@@ -128,7 +128,7 @@ void VLSMIndex::search(const float* q, int k,
 
     buffer.search(q, k, simi.data(), idxi.data(), stats);
 
-     // 反过来搜索可以优先获得一个大的cur_maxDist
+     // Searching in reverse can prioritize obtaining a large cur_maxDist
     for (int l = n_levels - 1; l >= 0; l--) {
     // for (int l = 0; l < n_levels; l++) {
         vlsm::Level* cur_level = levels[l].get();
@@ -315,7 +315,7 @@ void VLSMIndex::search_flatten_impl(const float* query,
             const float*         dist_tab = leaf->distToCenter;
             const float*         codes    = leaf->codes;
 
-            /* ---------- 得到 lb <= cur_maxDist 的数据下标 ---------- */
+            /* ---------- Get data indices where lb <= cur_maxDist ---------- */
             int lb_b_idx = 0;
             int ub_b_idx = n_vecs;
             if(idxi[0] != -1) {
@@ -340,7 +340,7 @@ void VLSMIndex::search_flatten_impl(const float* query,
             size_t vecn_num = (ub_b_idx - lb_b_idx);
             actual_scanobj += vecn_num;
 
-            // 批量更新heap
+            // Batch update heap
             float tmp_dists[BATCH_SIZE];
             faiss::idx_t tmp_ids[BATCH_SIZE];
             int n_tmp = 0;
@@ -377,7 +377,7 @@ void VLSMIndex::search_flatten_impl(const float* query,
         } 
         else 
         {
-            // === 非叶节点 =====
+            // === Non-leaf node =====
             float lower_lb = std::get<0>(cur_tuple);
             
             if(lower_lb > cur_maxDist) continue;
@@ -416,7 +416,7 @@ void VLSMIndex::search_flatten_impl(const float* query,
                                                             ub_b) - dist_tab;
             }         
             
-            // 非叶节点把 lower_lb 放在第一个
+            // For non-leaf nodes, put lower_lb first
             if(!children[0]->isLeaf()){
                 for (size_t i = lb_b_idx; i < ub_b_idx; ++i) {
                     IVFNode* child = children[i];
@@ -431,14 +431,14 @@ void VLSMIndex::search_flatten_impl(const float* query,
                     stack.emplace(std::make_tuple(child_lower_lb, child, child_coarse_d2, idx_id));
                 }
             }
-            else{ // 叶节点把query到center距离放在第一个
+            else{ // For leaf nodes, put query-to-center distance first
                 for (size_t i = lb_b_idx; i < ub_b_idx; ++i) {
                     IVFNode* child = children[i];
                     float child_coarse_d2 = faiss::fvec_L2sqr(query, child->center_point, dim);
                     float child_lambda = hivf->get_lambda_by_par(child, child_coarse_d2);
                     float child_lower_lb = child_coarse_d2 * (1.0f - child_lambda * child_lambda);
                     stack.emplace(std::make_tuple(child_coarse_d2, child, child_lower_lb, idx_id));
-                    // 维护当前最近的 nprobe 个叶节点
+                    // Maintain the current nearest nprobe leaf nodes
                     if (child_coarse_d2 < simi_leaf[0]) {
                         faiss::heap_replace_top<HeapForL2>(nprobe, simi_leaf.data(), 
                                                             idxi_leaf.data(), child_coarse_d2, child->node_id); 
@@ -475,8 +475,8 @@ void VLSMIndex::save_index() const
         throw std::runtime_error("Failed to open file for saving: " + bin_path);
     }
 
-    // 保存基本元信息
-    /* ---------- 1. 元信息 ---------- */
+    // Save basic metadata
+    /* ---------- 1. Metadata ---------- */
     ofs.write(reinterpret_cast<const char*>(&d),              sizeof(size_t));
     ofs.write(reinterpret_cast<const char*>(&buffer_capacity),sizeof(size_t));
     ofs.write(reinterpret_cast<const char*>(&src_nlist),       sizeof(size_t));
@@ -527,7 +527,7 @@ void VLSMIndex::save_index() const
             std::string index_type = "HIVF";
             ofs.write(index_type.c_str(), index_type.size());
 
-            std::string ivf_path = index_dir + "/IVFFlatSorted_FromID" + std::to_string(*minmax.first) 
+            std::string ivf_path = index_dir + "/IVFCLIP_FromID" + std::to_string(*minmax.first) 
                                         + "To" + std::to_string(*minmax.second)  
                                         + "_nlist" + std::to_string(level_nlist)
                                         + "_N" + std::to_string(N)
@@ -546,7 +546,7 @@ void VLSMIndex::save_index() const
             std::string index_type = "IVFS";
             ofs.write(index_type.c_str(), index_type.size());
 
-            std::string ivf_path = index_dir + "/IVFFlatSorted_FromID" + std::to_string(*minmax.first) 
+            std::string ivf_path = index_dir + "/IVFCLIP_FromID" + std::to_string(*minmax.first) 
                                         + "To" + std::to_string(*minmax.second)  
                                         + "_nlist" + std::to_string(level_nlist)
                                         + "_N" + std::to_string(N)
@@ -564,7 +564,7 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
     std::ifstream ifs(bin_path, std::ios::binary);
     if (!ifs) throw std::runtime_error("Cannot open " + bin_path);
 
-    /* ---------- 1. 元信息 ---------- */
+    /* ---------- 1. Metadata ---------- */
     size_t d, bc, nl, ht, nq, nc, Nv, src_nlist;
     float qt, qt2;
     size_t nq2, nc2, N2v;
@@ -593,7 +593,7 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
     ifs.read(dir_buf.data(), dir_len);
     ifs.read(reinterpret_cast<char*>(&mt),        sizeof(faiss::MetricType));
 
-    /* ---------- 2. 重建 VLSMIndex + buffer ---------- */
+    /* ---------- 2. Reconstruct VLSMIndex + buffer ---------- */
     // std::cout << d << " " << dir_buf << " " << bc << " " << nl << " " << src_nlist << std::endl;
     // std::cout << level_capacity_[0] << " " << level_capacity_[1] << " " << level_capacity_[2] << std::endl;
     auto vlsm = std::make_unique<VLSMIndex>(d, dir_buf, bc, nl, src_nlist, level_capacity_, mt);
@@ -619,7 +619,7 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
     vlsm->buffer.map_ids = std::move(buf_map_ids);
 
 
-    /* ---------- 4. 逐段恢复 id + 向量数据 ---------- */
+    /* ---------- 4. Restore id + vector data segment by segment ---------- */
     for (int lvl = 0; lvl < nl; ++lvl) {
         Level& level = *vlsm->levels[lvl];
 
@@ -639,21 +639,21 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
         level.map_ids.resize(ntotal);
         ifs.read(reinterpret_cast<char*>(level.map_ids.data()), ntotal * sizeof(faiss::idx_t));
 
-        /* 用外部 xb 恢复向量（顺序 = 内部 0…n-1） */
+        /* Restore vectors using external xb (order = internal 0...n-1) */
         std::vector<float> vecs(ntotal * d);
         for (size_t i = 0; i < ntotal; ++i)
             std::memcpy(vecs.data() + i * d,
-                        xb + level.map_ids[i] * d,   // 按全局 id 取向量
+                        xb + level.map_ids[i] * d,   // Get vector by global id
                         d * sizeof(float));
 
-        /* 根据写入的 "HIVF"/"IVFS" 字节重建索引 */
-        char type_buf[5] = {0};   // 4 字符 + '\0'
+        /* Reconstruct index based on written "HIVF"/"IVFS" bytes */
+        char type_buf[5] = {0};   // 4 characters + '\0'
         ifs.read(type_buf, 4);
         std::string idx_type(type_buf);
 
         auto minmax = std::minmax_element(level.map_ids.begin(), level.map_ids.end());
 
-        std::string ivf_path = dir_buf + "/IVFFlatSorted_FromID" +
+        std::string ivf_path = dir_buf + "/IVFCLIP_FromID" +
                                 std::to_string(*minmax.first) + "To" +
                                 std::to_string(*minmax.second) +
                                 "_nlist" + std::to_string(level_nlist) +
@@ -670,13 +670,13 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
                                     "_N" + std::to_string(vlsm->N2)
                                     + "_quantile" + std::to_string(vlsm->quantile2) + ".bin";
 
-            auto hivf = vlsm::IndexHierarchyIVFFlat::load_index(hivf_path, ivf_path, vecs.data(), ntotal);
+            auto hivf = vlsm::IndexHIVFCLIP::load_index(hivf_path, ivf_path, vecs.data(), ntotal);
             level.index = std::move(hivf);
 
         } else if (idx_type == "IVFS") {
 
             std::unique_ptr<faiss::IndexFlat> quantizer;
-            auto ivfs = vlsm::IndexIVFFlatSorted::load_index(ivf_path, vecs.data(), ntotal);
+            auto ivfs = vlsm::IndexIVFCLIP::load_index(ivf_path, vecs.data(), ntotal);
             level.index = std::move(ivfs);
 
         } else {
