@@ -10,7 +10,7 @@
 #include <optional>
 #include <string>
 
-#include "index_hierarchy_ivfflat.h"
+#include "index_hivf_clip.h"
 
 namespace vlsm {
 namespace utils {
@@ -21,7 +21,7 @@ using DistanceNonLeafNode = std::pair<float, IVFNonLeafNode*>;
 using DistanceLeafNode = std::pair<float, IVFLeafNode*>;
 using DistanceNodeWithLBAndIndex = std::tuple<float, IVFNode*, float, size_t>;
 
-/* ----------  最大堆的比较器 ---------- */
+/* ----------  Max-heap comparators ---------- */
 struct MaxHeap {
     bool operator()(const DistanceNode& a, const DistanceNode& b) const {
         return a.first < b.first; 
@@ -40,7 +40,7 @@ struct MaxHeapWithLBAndIndex {
     }
 };
 
-/* ----------  最小堆的比较器 ---------- */
+/* ----------  Min-heap comparators ---------- */
 struct MinHeap {
     bool operator()(const DistanceNode& a, const DistanceNode& b) const {
         return a.first > b.first;
@@ -59,7 +59,7 @@ struct MinHeapWithLBAndIndex {
     }
 };
 
-// 最大堆（pop出distance最大的）
+// Max-heap (pops the node with the largest distance)
 using MaxDistanceHeap = std::priority_queue<DistanceNode,
                                             std::vector<DistanceNode>,
                                             MaxHeap>;
@@ -70,7 +70,7 @@ using MaxDistanceHeapWithLBAndIndex = std::priority_queue<DistanceNodeWithLBAndI
                                             std::vector<DistanceNodeWithLBAndIndex>,
                                             MaxHeapWithLBAndIndex>;     
 
-//最小堆（pop出distance最小的）
+// Min-heap (pops the node with the smallest distance)
 using MinDistanceHeap = std::priority_queue<DistanceNode,
                                             std::vector<DistanceNode>,
                                             MinHeap>;
@@ -82,7 +82,7 @@ using MinDistanceHeapWithLBAndIndex = std::priority_queue<DistanceNodeWithLBAndI
                                             MinHeapWithLBAndIndex>;
 
 
-/*================  计算 recall@k  =================*/
+/*================  Calculate recall@k  =================*/
 inline float recall_at_k(const int32_t* gt, const int64_t* labels, int k) {
     int hit = 0;
     for (int i = 0; i < k; ++i) {
@@ -92,7 +92,7 @@ inline float recall_at_k(const int32_t* gt, const int64_t* labels, int k) {
     return float(hit) / k;
 }
 
-/*================  计算 recall@k  =================*/
+/*================  Calculate recall@k (debug)  =================*/
 inline float recall_at_k_debug(const int32_t* gt, const int64_t* labels, int k) {
     int hit = 0;
     printf("GT      : ");
@@ -107,13 +107,13 @@ inline float recall_at_k_debug(const int32_t* gt, const int64_t* labels, int k) 
     return float(hit) / k;
 }
 
-/*================  计时助手（毫秒） =================*/
+/*================  Timer helper (milliseconds) =================*/
 using clock_t = std::chrono::steady_clock;
 inline double ms_elapsed(clock_t::time_point s, clock_t::time_point e) {
     return std::chrono::duration<double, std::milli>(e - s).count();
 }
 
-// 写单个标量
+// Write a single scalar
 template <typename T>
 inline void _write(FILE* f, const T* val) {
     if (std::fwrite(val, sizeof(T), 1, f) != 1) {
@@ -121,7 +121,7 @@ inline void _write(FILE* f, const T* val) {
     }
 }
 
-// 写数组
+// Write an array
 template <typename T>
 inline void _write(FILE* f, const T* data, size_t n) {
     if (n == 0) return;
@@ -203,23 +203,23 @@ find_index_by_prefix(const std::string& folder, const std::string& prefix){
 #if __cpp_lib_string_starts_ends_with >= 201711L
         if (fname.starts_with(prefix))
 #else
-        if (fname.rfind(prefix, 0) == 0)   // 从 0 开始匹配
+        if (fname.rfind(prefix, 0) == 0)   // Match from index 0
 #endif
         {
-            return entry.path().string();  // 返回完整路径
+            return entry.path().string();  // Return full path
         }
     }
     return std::nullopt;
 }
 
 inline std::string extract_index_prefix(const std::string& s) {
-    auto start = s.find("IVFFlatSorted_");
-    if (start == std::string::npos) return "";               // 找不到前缀
+    auto start = s.find("IVFCLIP_");
+    if (start == std::string::npos) return "";               // Prefix not found
 
-    auto end = s.find("_nlist", start);                          // 从 start 开始找 "_N"
-    if (end == std::string::npos) return "";                 // 找不到 "_N"
+    auto end = s.find("_nlist", start);                          // Find "_nlist" starting from start
+    if (end == std::string::npos) return "";                 // "_nlist" not found
 
-    return s.substr(start, end - start + 6);                     // 包含 "IVFFlatSorted_" 到 "_nlist"
+    return s.substr(start, end - start + 6);                     // Includes "IVFCLIP_" up to "_nlist"
 }
 
 } // namespace utils

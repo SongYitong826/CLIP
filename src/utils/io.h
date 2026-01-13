@@ -9,7 +9,7 @@
 namespace vlsm {
 namespace utils {
 
-/* fvecs 文件读进一维 vector，返回 true 表示成功；nout 保存向量条数，dout 保存维度 */
+/* Read fvecs file into vector<float>, returns true if successful; nout stores the number of vectors, dout stores the dimension */
 inline bool read_fvecs_flat(const std::string& path,
     std::vector<float>& data,
     size_t& nout,
@@ -23,11 +23,11 @@ inline bool read_fvecs_flat(const std::string& path,
         dout = -1;
 
         int32_t d;
-        while (std::fread(&d, sizeof(d), 1, f) == 1) {   // 先读维度
+        while (std::fread(&d, sizeof(d), 1, f) == 1) {   // Read dimension first
             if (dout == -1) dout = d;
             if (d != dout) { 
                 std::fclose(f); 
-                return false; // 维度必须一致
+                return false; // Dimensions must be consistent
             } 
 
             size_t old_size = data.size();
@@ -43,16 +43,16 @@ inline bool read_fvecs_flat(const std::string& path,
 }
 
 /* 
- * 从 fvecs 文件读取向量到一维 vector<float>，最多读取 max_vectors 条。
- * 参数：
- *   path        - fvecs 文件路径
- *   data        - 返回的一维向量存储区
- *   nout        - 实际读取的向量条数
- *   dout        - 向量维度
- *   max_vectors - 最大读取数量
- * 返回：
- *   true  - 成功读取至少 1 条
- *   false - 文件错误 或格式不合法
+ * Read vectors from fvecs file into vector<float>, up to max_vectors.
+ * Parameters:
+ *   path        - path to the fvecs file
+ *   data        - 1D vector storage for the result
+ *   nout        - actual number of vectors read
+ *   dout        - vector dimension
+ *   max_vectors - maximum number of vectors to read
+ * Returns:
+ *   true  - successfully read at least 1 vector data
+ *   false - file error or invalid format
  */
 inline bool read_fvecs_flat_limit(const std::string& path,
                                   std::vector<float>& data,
@@ -70,21 +70,21 @@ inline bool read_fvecs_flat_limit(const std::string& path,
     int32_t d;
 
     while (nout < max_vectors && std::fread(&d, sizeof(d), 1, f) == 1) {
-        // 初始化维度
+        // Initialize dimension
         if (dout == -1) {
             dout = d;
         } 
-        // 维度不一致 → fvecs 文件非法
+        // Inconsistent dimensions -> invalid fvecs file
         else if (d != dout) {
             std::fclose(f);
             return false;
         }
 
-        // 确保 data 足够空间
+        // Ensure data has enough space
         size_t old_size = data.size();
         data.resize(old_size + d);
 
-        // 读向量内容
+        // Read vector content
         if (std::fread(data.data() + old_size, sizeof(float), d, f) != size_t(d)) {
             std::fclose(f);
             return false;
@@ -97,7 +97,7 @@ inline bool read_fvecs_flat_limit(const std::string& path,
     return nout > 0;
 }
 
-/* 读 ivecs 为一维连续数组: g0[0..k-1]g1[0..k-1]…   nout=查询数 kout=gt 宽度 */
+/* Read ivecs into a continuous array: g0[0..k-1]g1[0..k-1]... nout=number of queries, kout=ground truth width */
 inline bool read_ivecs_flat(const std::string& path,
     std::vector<int32_t>& data,
     size_t& nout,
@@ -124,20 +124,20 @@ inline bool read_ivecs_flat(const std::string& path,
 inline std::string format_with_m(float nn) {
     std::ostringstream oss;
 
-    // 先用较高精度输出，比如保留 6 位小数
+    // Output with higher precision, e.g., 6 decimal places
     oss << std::fixed << std::setprecision(6) << nn;
 
     std::string s = oss.str();
 
-    // 去除末尾多余的 0
+    // Remove trailing zeros
     s.erase(s.find_last_not_of('0') + 1);
 
-    // 如果最后变成了 x.（例如 2.），去掉最后一个小数点
+    // If it ends with a dot (e.g., 2.), remove the dot
     if (!s.empty() && s.back() == '.') {
         s.pop_back();
     }
 
-    // 拼接单位
+    // Append unit
     return s + "m";
 }
 

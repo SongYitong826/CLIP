@@ -6,8 +6,8 @@
 #include <immintrin.h>
 #include <faiss/utils/distances.h>
 
-#include "index_ivfflat_sorted.h"
-#include "index_ivfflat_sorted2.h"
+#include "index_ivf_clip.h"
+#include "index_ivf_clip2.h"
 
 namespace vlsm{
     
@@ -18,13 +18,13 @@ namespace vlsm{
         float* center_point;
         float minDist = -1.f;
         float step = -1.f;
-        size_t N = 0; // 分片数量
+        size_t N = 0; // Number of slices
         bool own_center = false;
 
         IVFNode(int node_id, size_t n_sub_element)
                 : node_id(node_id), n_sub_element(n_sub_element), center_point(nullptr), own_center(false){}
 
-        // 浅拷贝
+        // Shallow copy
         IVFNode(int node_id, size_t n_sub_element,const float* center_point)
         : node_id(node_id), n_sub_element(n_sub_element), center_point(const_cast<float*>(center_point)), own_center(false){}
 
@@ -47,7 +47,7 @@ namespace vlsm{
        
         IVFNonLeafNode(int node_id,
                        size_t n_sub_element,
-                       float* center, // 用深拷贝
+                       float* center, // Use deep copy
                        size_t N,
                        size_t d = 128)
             : IVFNode(node_id, n_sub_element, N) 
@@ -96,7 +96,7 @@ namespace vlsm{
                                 const faiss::idx_t* ids,
                                 const float* codes,
                                 const float* distToCenter_ptr,
-                                const std::vector<float>* lambdas_ptr) // 浅拷贝
+                                const std::vector<float>* lambdas_ptr) // Shallow copy
                 : IVFNode(node_id, n_sub_element, center_point_ptr),
                 ids(ids),
                 codes(codes),
@@ -106,7 +106,7 @@ namespace vlsm{
         bool isLeaf() const override { return true; }
     };
 
-    class IndexHierarchyIVFFlat : public faiss::IndexIVFFlat {
+    class IndexHIVFCLIP : public faiss::IndexIVFFlat {
         public:
             size_t d;
             size_t height;
@@ -115,10 +115,10 @@ namespace vlsm{
             faiss::idx_t ntotal;
             std::unique_ptr<IVFRootNode> root;
             faiss::MetricType faiss_metric_; 
-            std::unique_ptr<vlsm::IndexIVFFlatSorted> src_ivf; // 底层数据聚类
-            std::vector<faiss::idx_t> sqid; // 随机采样的 query id
+            std::unique_ptr<vlsm::IndexIVFCLIP> src_ivf; // Underlying data clustering
+            std::vector<faiss::idx_t> sqid; // Randomly sampled query IDs
 
-            IndexHierarchyIVFFlat(size_t d, faiss::MetricType faiss_metric);
+            IndexHIVFCLIP(size_t d, faiss::MetricType faiss_metric);
 
             void reset() override;
 
@@ -138,11 +138,11 @@ namespace vlsm{
             void buildIndex(size_t nlist, int height, int n_x, const float* x, 
                                         int n_q_2, int n_c_2, int N_2, float quantile_2);
 
-            void compute_nonleaf_lambda_by_par(int nq, /*query 的长度*/
-                                        const float* q, /*query*/
-                                        int n_q, /*随机 query 数量*/
-                                        int n_c, /*随机数据量*/
-                                        int N_, /*分片数量*/
+            void compute_nonleaf_lambda_by_par(int nq, /*Length of query*/
+                                        const float* q, /*Query*/
+                                        int n_q, /*Number of random queries*/
+                                        int n_c, /*Number of random data points*/
+                                        int N_, /*Number of slices*/
                                         float quantile);
 
             float get_lambda_by_par(IVFNode* node, float coarse_d2) const;
@@ -150,10 +150,10 @@ namespace vlsm{
             void printStructure() const;
 
             void search(faiss::idx_t n,                    // batch size
-                        const float *x,                    // n×d 查询矩阵
+                        const float *x,                    // n×d query matrix
                         faiss::idx_t k,                    // Top-k
-                        float *distances,                  // out: n×k 距离
-                        faiss::idx_t *labels,              // out: n×k 编号
+                        float *distances,                  // out: n×k distances
+                        faiss::idx_t *labels,              // out: n×k labels
                         const faiss::IVFSearchParameters *params = nullptr,
                         faiss::IndexIVFStats *stats = nullptr) const;
             
@@ -173,7 +173,7 @@ namespace vlsm{
                                   faiss::idx_t* labels,
                                   const faiss::IVFSearchParameters *params,
                                   faiss::IndexIVFStats *stats,
-                                  size_t control    // 【in】0-默认两个剪枝都用，1-只用剪枝1， 2-只用剪枝2
+                                  size_t control    // [in] 0-default (both prunings), 1- inter-pruning only
                                   ) const;
             
             void search_statistics(faiss::idx_t n,
@@ -186,7 +186,7 @@ namespace vlsm{
     
             void save_index(const std::string& bin_path, const std::string& ivf_path) const;
 
-            static std::unique_ptr<IndexHierarchyIVFFlat> load_index(const std::string& bin_path,
+            static std::unique_ptr<IndexHIVFCLIP> load_index(const std::string& bin_path,
                                                                      const std::string& ivf_path,
                                                                      const float* xb,
                                                                      faiss::idx_t nb_);

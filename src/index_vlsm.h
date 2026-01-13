@@ -7,8 +7,8 @@
 
 namespace vlsm {
 
-using HIVF = vlsm::IndexHierarchyIVFFlat;
-using IVFS = vlsm::IndexIVFFlatSorted;   
+using HIVF = vlsm::IndexHIVFCLIP;
+using IVFS = vlsm::IndexIVFCLIP;   
 
 class VLSMIndex {
 
