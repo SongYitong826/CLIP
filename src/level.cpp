@@ -76,7 +76,8 @@ void Level::buildHIVF(std::vector<faiss::idx_t> global_ids,
                     << " data, ntotal=" << future_ntotal << std::endl;
 
         hivf->src_ivf->clear();      
-        hivf->src_ivf->add(train_ids.size(), train_x.data());
+        // hivf->src_ivf->add(train_ids.size(), train_x.data());
+        hivf->src_ivf->merge_sort(train_ids.size(), train_x.data());
         hivf->src_ivf->compute_lambda_by_par(train_ids.size(), train_x.data(), n_q, n_c, N, quantile);
     }
 
@@ -144,7 +145,8 @@ void Level::buildIVFS(std::vector<faiss::idx_t> global_ids,
                     << " data, ntotal=" << future_ntotal << std::endl;
         
         ivf->clear();
-        ivf->add(train_ids.size(), train_x.data());
+        // ivf->add(train_ids.size(), train_x.data());
+        ivf->merge_sort(train_ids.size(), train_x.data());
         ivf->compute_lambda_by_par(train_ids.size(), train_x.data(), n_q, n_c, N, quantile);
     }
 

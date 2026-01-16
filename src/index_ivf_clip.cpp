@@ -168,6 +168,194 @@ void IndexIVFCLIP::add(faiss::idx_t n, const float* x) {
     ntotal += n;
 }
 
+
+void IndexIVFCLIP::merge_sort(faiss::idx_t n, const float* x) {
+    if (n == 0) return;
+
+    auto* ail = dynamic_cast<faiss::ArrayInvertedLists*>(invlists);
+    FAISS_THROW_IF_NOT_MSG(ail, "This add() override requires invlists to be ArrayInvertedLists to support overwrite.");
+
+    const size_t code_size = ail->code_size;
+    FAISS_THROW_IF_NOT_MSG(code_size == d * sizeof(float),
+        "Unexpected code_size: this implementation assumes IVFFlat raw float codes.");
+
+    std::vector<std::vector<uint32_t>> order_bucket(nlist);
+    std::vector<std::vector<float>>    dis_bucket(nlist);
+
+    for (size_t l = 0; l < nlist; ++l) {
+        order_bucket[l].reserve(n / nlist + 256);
+        dis_bucket[l].reserve(n / nlist + 256);
+    }
+
+    const int max_threads = omp_get_max_threads();
+    const int nthread = std::min(max_threads, int(n / 1000 + 1));
+
+    std::vector<std::vector<std::vector<uint32_t>>> order_buf(nthread);
+    std::vector<std::vector<std::vector<float>>>    dis_buf(nthread);
+
+    for (int t = 0; t < nthread; ++t) {
+        order_buf[t].resize(nlist);
+        dis_buf[t].resize(nlist);
+        for (size_t l = 0; l < nlist; ++l) {
+            order_buf[t][l].reserve(n / nlist / nthread + 64);
+            dis_buf[t][l].reserve(n / nlist / nthread + 64);
+        }
+    }
+
+    #pragma omp parallel num_threads(nthread)
+    {
+        int tid = omp_get_thread_num();
+        faiss::idx_t i0 = (n * tid) / nthread;
+        faiss::idx_t i1 = (n * (tid + 1)) / nthread;
+
+        std::vector<faiss::idx_t> list_no(1);
+        std::vector<float> dis(1);
+
+        for (faiss::idx_t i = i0; i < i1; ++i) {
+            quantizer_holder->search(1, x + i * d, 1, dis.data(), list_no.data());
+
+            if (metric_type == faiss::METRIC_INNER_PRODUCT) {
+                dis[0] = -std::sqrt(dis[0]);
+            } else {
+                dis[0] = std::sqrt(dis[0]);
+            }
+
+            const size_t l = (size_t)list_no[0];
+            order_buf[tid][l].push_back((uint32_t)i);
+            dis_buf[tid][l].push_back(dis[0]);
+        }
+    }
+
+    for (size_t l = 0; l < nlist; ++l) {
+        size_t total = 0;
+        for (int t = 0; t < nthread; ++t) total += order_buf[t][l].size();
+        if (total == 0) continue;
+
+        order_bucket[l].reserve(total);
+        dis_bucket[l].reserve(total);
+
+        for (int t = 0; t < nthread; ++t) {
+            order_bucket[l].insert(order_bucket[l].end(),
+                                   order_buf[t][l].begin(), order_buf[t][l].end());
+            dis_bucket[l].insert(dis_bucket[l].end(),
+                                 dis_buf[t][l].begin(), dis_buf[t][l].end());
+        }
+    }
+
+    const faiss::idx_t base_id = ntotal;
+
+    // For each list：sort(new) + merge(old,new) + overwrite
+    #pragma omp parallel for schedule(dynamic, 1) num_threads(nthread)
+    for (faiss::idx_t li = 0; li < (faiss::idx_t)nlist; ++li) {
+        const size_t l = (size_t)li;
+        const size_t new_cnt = order_bucket[l].size();
+        if (new_cnt == 0) continue;
+
+        // sort new list
+        std::vector<uint32_t> perm(new_cnt);
+        std::iota(perm.begin(), perm.end(), 0);
+        std::sort(perm.begin(), perm.end(),
+                  [&](uint32_t a, uint32_t b) { return dis_bucket[l][a] < dis_bucket[l][b]; });
+
+        std::vector<faiss::idx_t> new_ids(new_cnt);
+        std::vector<float>        new_dis(new_cnt);
+        std::vector<uint8_t>      new_codes(new_cnt * code_size); // byte buffer
+
+        for (size_t j = 0; j < new_cnt; ++j) {
+            const uint32_t src_local = order_bucket[l][perm[j]];
+            const float* src_vec = x + (size_t)src_local * d;
+
+            new_ids[j] = base_id + (faiss::idx_t)src_local;
+            new_dis[j] = dis_bucket[l][perm[j]];
+
+            std::memcpy(new_codes.data() + j * code_size,
+                        (const uint8_t*)src_vec,
+                        code_size);
+        }
+
+        // 5.2 read old list
+        const size_t old_cnt = ail->list_size(l);
+        const faiss::idx_t* old_ids_ptr = (old_cnt ? ail->get_ids(l) : nullptr);
+        const uint8_t*      old_codes_ptr = (old_cnt ? ail->get_codes(l) : nullptr);
+
+        // dists_[l] 必须存在且长度 == old_cnt
+        FAISS_THROW_IF_NOT_MSG(dists_.size() > l, "dists_ not initialized for this list.");
+        FAISS_THROW_IF_NOT_MSG(dists_[l].size() == old_cnt, "dists_[l] size mismatch with invlists list_size(l).");
+
+        const float* old_dis_ptr = (old_cnt ? dists_[l].data() : nullptr);
+
+        // 5.3 merge
+        const size_t tot = old_cnt + new_cnt;
+        std::vector<faiss::idx_t> merged_ids(tot);
+        std::vector<float>        merged_dis(tot);
+        std::vector<uint8_t>      merged_codes(tot * code_size);
+
+        size_t i = 0, j = 0, k = 0;
+        while (i < old_cnt && j < new_cnt) {
+            const float di = old_dis_ptr[i];
+            const float dj = new_dis[j];
+            const bool take_old = (di <= dj);
+
+            if (take_old) {
+                merged_ids[k] = old_ids_ptr[i];
+                merged_dis[k] = di;
+                std::memcpy(merged_codes.data() + k * code_size,
+                            old_codes_ptr + i * code_size,
+                            code_size);
+                ++i;
+            } else {
+                merged_ids[k] = new_ids[j];
+                merged_dis[k] = dj;
+                std::memcpy(merged_codes.data() + k * code_size,
+                            new_codes.data() + j * code_size,
+                            code_size);
+                ++j;
+            }
+            ++k;
+        }
+        while (i < old_cnt) {
+            merged_ids[k] = old_ids_ptr[i];
+            merged_dis[k] = old_dis_ptr[i];
+            std::memcpy(merged_codes.data() + k * code_size,
+                        old_codes_ptr + i * code_size,
+                        code_size);
+            ++i; ++k;
+        }
+        while (j < new_cnt) {
+            merged_ids[k] = new_ids[j];
+            merged_dis[k] = new_dis[j];
+            std::memcpy(merged_codes.data() + k * code_size,
+                        new_codes.data() + j * code_size,
+                        code_size);
+            ++j; ++k;
+        }
+
+        // 5.4 rewrite（resize + memcpy）
+        ail->resize(l, tot);
+
+        // const faiss::idx_t* ids_dst = ail->get_ids(l);
+        // uint8_t*      codes_dst = (uint8_t*)ail->get_codes(l);
+        auto& ids_vec   = ail->ids[l];    // std::vector<idx_t>
+        auto& codes_vec = ail->codes[l];  // std::vector<uint8_t>
+
+        FAISS_THROW_IF_NOT_MSG(ids_vec.size() == tot, "resize ids failed");
+        FAISS_THROW_IF_NOT_MSG(codes_vec.size() == tot * code_size, "resize codes failed");
+
+        std::memcpy(ids_vec.data(), merged_ids.data(), tot * sizeof(faiss::idx_t));
+        std::memcpy(codes_vec.data(), merged_codes.data(), tot * code_size);
+
+        // 5.5 update dist_
+        dists_[l].swap(merged_dis);
+
+        // 释放（ArrayInvertedLists 的 get_* 通常不要求 release；若你换成其他 InvertedLists 实现，需要按 Faiss API release）
+        // ail->release_ids(l, ids_dst);  // ArrayInvertedLists 没有这个
+        // ail->release_codes(l, codes_dst);
+    }
+
+    ntotal += n;
+}
+
+
 void IndexIVFCLIP::compute_lambda_by_par( int nq, /*query length*/
                                                 const float* q, /*query*/
                                                 int n_q, /*number of random queries*/

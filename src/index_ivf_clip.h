@@ -40,6 +40,8 @@ class IndexIVFCLIP : public faiss::IndexIVFFlat {
         
     void add(faiss::idx_t n, const float* x) override;
 
+    void merge_sort(faiss::idx_t n, const float* x);
+
     void clear();
 
     void compute_lambda_by_par(int nq, /* length of query */

@@ -604,12 +604,13 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
     /* ---------- 3. buffer map_ids ---------- */
     size_t buf_cnt = 0;
     ifs.read(reinterpret_cast<char*>(&buf_cnt), sizeof(size_t));
-    std::vector<faiss::idx_t> buf_map_ids(buf_cnt);
+    size_t buffer_capacity = vlsm->buffer_capacity;
+    std::vector<faiss::idx_t> buf_map_ids(buffer_capacity);
     if (buf_cnt > 0)
         ifs.read(reinterpret_cast<char*>(buf_map_ids.data()),
                  buf_cnt * sizeof(faiss::idx_t));
     
-    vlsm->buffer.data.resize(buf_cnt * d);
+    vlsm->buffer.data.resize(buffer_capacity * d);
     for (size_t i = 0; i < buf_cnt; ++i)
         std::memcpy(vlsm->buffer.data.data() + i * d,
                     xb + buf_map_ids[i] * d,
