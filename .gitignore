@@ -217,3 +217,42 @@ cython_debug/
 *.app
 *.empty
 
+# Local tools, runs and caches
+.codex
+.tmp/
+.empty/
+logs/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+.DS_Store
+
+# Datasets, indexes and measurements
+/data/
+/vector_data/
+index/
+*.fvecs
+*.bvecs
+*.ivecs
+*.faissindex
+*.index
+index_*/
+*.data
+*.csv
+*.tsv
+*.npy
+*.npz
+
+# Local experiment automation and figures
+/examples/plot*.py
+/examples/run_lambda*.py
+/examples/run_nlist_sensitivity.py
+/examples/tune_lambda*.py
+plots/
+figures/
+*.pdf
+!/Technical Report.pdf
+*.svg
+*.png
+*.eps

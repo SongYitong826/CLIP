@@ -13,7 +13,7 @@
 
 using namespace vlsm;
 
-// Run command: ./release/test_buffer /storage/vector_data/sift1m
+// Run command: ./release/test_buffer ./data/sift1m
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cerr << "usage: ./test_buffer  <data_dir>   (dir contains *base.fvecs *query.fvecs *groundtruth.ivecs)\n";

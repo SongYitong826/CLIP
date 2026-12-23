@@ -11,6 +11,8 @@
 #include <fstream>
 #include <omp.h>
 #include <optional>
+#include <cstdlib>
+#include <string>
 
 #include "index_ivf_clip.h"
 #include "utils/io.h"
@@ -18,12 +20,40 @@
 
 using namespace vlsm;
 
+namespace {
+
+size_t read_proc_status_kb(const std::string& key) {
+    std::ifstream status("/proc/self/status");
+    if (!status.is_open()) {
+        return 0;
+    }
+
+    std::string line;
+    while (std::getline(status, line)) {
+        if (line.rfind(key, 0) == 0) {
+            std::string value_part = line.substr(key.size());
+            try {
+                return static_cast<size_t>(std::stoull(value_part));
+            } catch (const std::exception&) {
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
+
+double kb_to_mb(size_t kb) {
+    return static_cast<double>(kb) / 1024.0;
+}
+
+} // namespace
+
 // Run command: ./release/test_ivfflat <data_dir> <nlist>
-// ./release/test_ivfflat /storage/vector_data/sift1m 4096
+// ./release/test_ivfflat ./data/sift1m 4096
 int main(int argc, char* argv[]) {
     if (argc != 3) {
         std::cerr << "usage: ./test_ivfflat <data_dir> <nlist>\n"
-                  << "example: ./test_ivfflat /storage/sift1m 4096\n";
+                  << "example: ./test_ivfflat ./data/sift1m 4096\n";
         return 1;
     }
 
@@ -39,11 +69,11 @@ int main(int argc, char* argv[]) {
     if(nlist < 1500)
         nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150};
     else
-        nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift, deep
+        // nprobes = {5, 8, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400}; // sift, deep
         // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
         // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
         // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
-        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600}; // gist
+        nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 700, 800}; // gist and openai
         // nprobes = {300,400,500};
 
     /* 0. Extract dataset prefix from user input */
@@ -103,11 +133,9 @@ int main(int argc, char* argv[]) {
         }else{
             std::chrono::duration<double> training_time;
 
-            std::string faiss_ivf_path  = "ivfflat_nlist" + std::to_string(nlist) + ".faissindex";
-            std::optional<std::string> faiss_existing = vlsm::utils::find_index_by_prefix(index_dir, faiss_ivf_path);
-            if (faiss_existing){
+            std::string faiss_ivf_path = index_dir + "/ivfflat_nlist" + std::to_string(nlist) + ".faissindex";
+            if (std::filesystem::exists(faiss_ivf_path)){
                 std::cout << "Faiss IVF detected, loading: " << faiss_ivf_path << std::endl;
-                faiss_ivf_path = index_dir + "/" + faiss_ivf_path;
                 faiss::Index* trained_index = faiss::read_index(faiss_ivf_path.c_str());
                 auto* ivf_flat = dynamic_cast<faiss::IndexIVFFlat*>(trained_index);
                 if (!ivf_flat) {
@@ -173,6 +201,15 @@ int main(int argc, char* argv[]) {
     /* 3. Query timing + recall accumulation */
     std::cout << "\n===== Query Test =====" << std::endl;
     const int k_query = std::min(kgt, 10);
+    if (const char* value = std::getenv("CLIP_PREFETCH_STEP")) {
+        const std::string setting(value);
+        size_t end = 0;
+        const auto step = std::stoull(setting, &end);
+        if (setting.empty() || setting[0] == '-' || end != setting.size() || step > 4096)
+            throw std::invalid_argument("CLIP_PREFETCH_STEP must be in [0, 4096]");
+        index->scan_prefetch_step = step;
+    }
+    std::cout << "Look-ahead prefetch step: " << index->scan_prefetch_step << std::endl;
 
     std::vector<faiss::idx_t> I(k_query);      // Single result IDs
     std::vector<float> D(k_query);      // Single result distances
@@ -188,7 +225,8 @@ int main(int argc, char* argv[]) {
 
     // Write header (if file is empty)
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe\n";
+        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe, "
+                    << "PeakRSSMB, PeakRSSDeltaMB\n";
     }
 
     result_file << index_path << "\n";
@@ -210,6 +248,8 @@ int main(int argc, char* argv[]) {
         double actual_scanobj = 0.0;
 
         double total_wrongLB = 0.0;
+        const size_t query_rss_before_kb = read_proc_status_kb("VmRSS:");
+        size_t query_peak_rss_kb = query_rss_before_kb;
 
         nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
@@ -229,6 +269,7 @@ int main(int argc, char* argv[]) {
             actual_scanlist += my_stats.base.nlist;
             total_scanobj += my_stats.total_scanobj;
             actual_scanobj += my_stats.base.ndis;
+            query_peak_rss_kb = std::max(query_peak_rss_kb, read_proc_status_kb("VmRSS:"));
         }
 
         double avg_ms = total_ms / nq;
@@ -242,6 +283,8 @@ int main(int argc, char* argv[]) {
         double avg_actualscanonj = actual_scanobj / nq; 
 
         double ratio_pruning = 1 - actual_scanobj/total_scanobj;
+        double query_peak_rss_mb = kb_to_mb(query_peak_rss_kb);
+        double query_peak_rss_delta_mb = kb_to_mb(query_peak_rss_kb - query_rss_before_kb);
 
         std::cout << "Average query time: " << avg_ms << " ms" << std::endl;
         std::cout << "QPS: " << qps << std::endl;
@@ -251,6 +294,10 @@ int main(int argc, char* argv[]) {
         std::cout << "total_scanobj: " << std::fixed << std::setprecision(3) << avg_totalscanonj << std::endl;
         std::cout << "actual_scanobj: " << std::fixed << std::setprecision(3) << avg_actualscanonj << std::endl;
         std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
+        std::cout << "Peak RSS during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_mb << " MB" << std::endl;
+        std::cout << "Peak RSS delta during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_delta_mb << " MB" << std::endl;
         
         // Write results
         result_file << qps << ","
@@ -259,7 +306,9 @@ int main(int argc, char* argv[]) {
                     << avg_actualscanonj << ","
                     << ratio_pruning << ","
                     << nprobe << ","
-                    << avg_actuallist << "\n";
+                    << avg_actuallist << ","
+                    << query_peak_rss_mb << ","
+                    << query_peak_rss_delta_mb << "\n";
 
         if (result_file.fail()) {
             std::cerr << "Failed to write to result file: " << result_path << std::endl;

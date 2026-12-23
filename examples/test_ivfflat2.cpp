@@ -11,13 +11,42 @@
 #include <filesystem>
 #include <fstream>
 #include <omp.h>
+#include <string>
 // #include <mkl.h>
 #include "utils/io.h"
 #include "utils/utils.h"
 
 using namespace vlsm;
 
-// Run command: ./release/test_ivfflat2 <data_dir> <nlist>, e.g. ./release/test_ivfflat2 /storage/vector_data/sift1m 4096
+namespace {
+
+size_t read_proc_status_kb(const std::string& key) {
+    std::ifstream status("/proc/self/status");
+    if (!status.is_open()) {
+        return 0;
+    }
+
+    std::string line;
+    while (std::getline(status, line)) {
+        if (line.rfind(key, 0) == 0) {
+            std::string value_part = line.substr(key.size());
+            try {
+                return static_cast<size_t>(std::stoull(value_part));
+            } catch (const std::exception&) {
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
+
+double kb_to_mb(size_t kb) {
+    return static_cast<double>(kb) / 1024.0;
+}
+
+} // namespace
+
+// Run command: ./release/test_ivfflat2 <data_dir> <nlist>, e.g. ./release/test_ivfflat2 ./data/sift1m 4096
 int main(int argc, char* argv[]) {
     std::cout << FAISS_VERSION_MAJOR << "." 
           << FAISS_VERSION_MINOR << "." 
@@ -25,7 +54,7 @@ int main(int argc, char* argv[]) {
     // mkl_set_num_threads(1);
     if (argc != 3) {
         std::cerr << "usage: ./test_ivfflat2 <data_dir> <nlist>\n"
-                  << "example: ./test_ivfflat2 /storage/vector_data/sift1m 4096\n";
+                  << "example: ./test_ivfflat2 ./data/sift1m 4096\n";
         return 1;
     }
 
@@ -135,7 +164,7 @@ int main(int argc, char* argv[]) {
 
     // Write header (if file is empty)
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe\n";
+        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, PeakRSSMB, PeakRSSDeltaMB\n";
     }
 
     result_file << idxpath << "\n";
@@ -148,6 +177,8 @@ int main(int argc, char* argv[]) {
         double total_ms = 0.0;
         double total_recall = 0.0;
         double total_scan = 0.0;
+        const size_t query_rss_before_kb = read_proc_status_kb("VmRSS:");
+        size_t query_peak_rss_kb = query_rss_before_kb;
         
         for (size_t qi = 0; qi < nq; ++qi) {
 
@@ -178,6 +209,7 @@ int main(int argc, char* argv[]) {
             total_recall += recall;
             // std::cout << "qi: " << qi << ", recall: " << recall <<std::endl;
             total_scan += stats.ndis;
+            query_peak_rss_kb = std::max(query_peak_rss_kb, read_proc_status_kb("VmRSS:"));
             
         }
 
@@ -185,11 +217,17 @@ int main(int argc, char* argv[]) {
         double qps    = 1000.0 / avg_ms;
         double avg_recall = total_recall / nq;
         double avg_scan = total_scan / nq; 
+        double query_peak_rss_mb = kb_to_mb(query_peak_rss_kb);
+        double query_peak_rss_delta_mb = kb_to_mb(query_peak_rss_kb - query_rss_before_kb);
 
         std::cout << "Average query time: " << avg_ms << " ms" << std::endl;
         std::cout << "QPS: " << qps << std::endl;
         std::cout << "Recall@" << k_query << ": " << std::fixed << std::setprecision(6) << avg_recall << std::endl;
         std::cout << "Avg_scan: " << std::fixed << std::setprecision(3) << avg_scan << std::endl;
+        std::cout << "Peak RSS during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_mb << " MB" << std::endl;
+        std::cout << "Peak RSS delta during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_delta_mb << " MB" << std::endl;
 
         // Write results
         result_file << qps << ","
@@ -197,7 +235,9 @@ int main(int argc, char* argv[]) {
                     << avg_scan << ","
                     << avg_scan << ","
                     << 0.0 << ","
-                    << nprobe << "\n";
+                    << nprobe << ","
+                    << query_peak_rss_mb << ","
+                    << query_peak_rss_delta_mb << "\n";
 
         if (result_file.fail()) {
             std::cerr << "Failed to write to result file: " << result_path << std::endl;

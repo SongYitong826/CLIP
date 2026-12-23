@@ -15,6 +15,39 @@ namespace vlsm {
 
 using HIVF = vlsm::IndexHIVFCLIP;
 using IVFS = vlsm::IndexIVFCLIP;
+namespace {
+
+constexpr double kRetrainGrowthRatio = 0.10;
+
+bool should_retrain_level(bool has_index,
+                          size_t ntotal,
+                          size_t nb,
+                          size_t capacity) {
+    if (!has_index) {
+        return true;
+    }
+
+    const size_t future_ntotal = ntotal + nb;
+    const std::array<size_t, 3> thresholds = {
+        static_cast<size_t>(capacity * 0.25),
+        static_cast<size_t>(capacity * 0.50),
+        static_cast<size_t>(capacity * 0.75)
+    };
+    for (size_t t : thresholds) {
+        if (ntotal < t && future_ntotal >= t) {
+            return true;
+        }
+    }
+
+    if (ntotal == 0) {
+        return true;
+    }
+
+    const double growth_ratio = static_cast<double>(nb) / static_cast<double>(ntotal);
+    return growth_ratio >= kRetrainGrowthRatio;
+}
+
+}  // namespace
 
 void Level::buildHIVF(std::vector<faiss::idx_t> global_ids, 
                       int nb, const float* xb, size_t height,
@@ -25,15 +58,8 @@ void Level::buildHIVF(std::vector<faiss::idx_t> global_ids,
     
     /* Whether retrain is needed: first time or hitting any threshold */
     const int future_ntotal = ntotal + nb;
-    static const std::array<size_t, 3> thresholds = {
-        static_cast<size_t>(capacity * 0.25),
-        static_cast<size_t>(capacity * 0.50),
-        static_cast<size_t>(capacity * 0.75)
-    };
-    bool need_retrain = !index;
-    if (!need_retrain)
-        for (size_t t : thresholds)
-            if (ntotal < t && future_ntotal >= t) { need_retrain = true; break; }
+    const bool need_retrain = should_retrain_level(
+        static_cast<bool>(index), ntotal, nb, capacity);
 
 
     /* 3.1 Copy out existing vectors (if any) */
@@ -60,7 +86,9 @@ void Level::buildHIVF(std::vector<faiss::idx_t> global_ids,
         auto hivf = std::make_unique<HIVF>(d, faiss_metric);
 
         std::cout << "[Level " << level << "] Starting re-training, ntotal="
-                    << train_ids.size() << std::endl;
+                    << train_ids.size()
+                    << ", prev_ntotal=" << ntotal
+                    << ", merged_nb=" << nb << std::endl;
         hivf->buildIndex("", "", nlist, height, 
                         train_ids.size(), train_x.data(), 
                         n_q, n_c, N, quantile,
@@ -93,15 +121,8 @@ void Level::buildIVFS(std::vector<faiss::idx_t> global_ids,
     
     /* Whether retrain is needed: first time or hitting any threshold */
     const int future_ntotal = ntotal + nb;
-    static const std::array<int,3> thresholds = {
-        static_cast<int>(capacity * 0.25),
-        static_cast<int>(capacity * 0.50),
-        static_cast<int>(capacity * 0.75)
-    };
-    bool need_retrain = !index;
-    if (!need_retrain)
-        for (int t : thresholds)
-            if (ntotal < t && future_ntotal >= t) { need_retrain = true; break; }
+    const bool need_retrain = should_retrain_level(
+        static_cast<bool>(index), ntotal, nb, capacity);
 
     /* 3.1 Copy out existing vectors (if any) */
     std::vector<float> old_x;
@@ -128,7 +149,9 @@ void Level::buildIVFS(std::vector<faiss::idx_t> global_ids,
         auto ivf = std::make_unique<vlsm::IVFS>(std::move(quantizer), d, nlist, faiss_metric);
 
         std::cout << "[Level " << level << "] Starting re-training, ntotal="
-                    << train_ids.size() << std::endl;
+                    << train_ids.size()
+                    << ", prev_ntotal=" << ntotal
+                    << ", merged_nb=" << nb << std::endl;
         ivf->train(train_ids.size(), train_x.data());
         ivf->add(train_ids.size(), train_x.data());
         ivf->compute_lambda_by_par(train_ids.size(), train_x.data(),

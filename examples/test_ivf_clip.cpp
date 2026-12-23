@@ -8,19 +8,50 @@
 #include <fstream>
 #include <omp.h>
 #include <optional>
+#include <cstdlib>
+#include <string>
 
+#include "clip_benchmark_config.h"
 #include "index_ivf_clip.h"
 #include "utils/io.h"
 #include "utils/utils.h"
 
 using namespace vlsm;
 
+namespace {
+
+size_t read_proc_status_kb(const std::string& key) {
+    std::ifstream status("/proc/self/status");
+    if (!status.is_open()) {
+        return 0;
+    }
+
+    std::string line;
+    while (std::getline(status, line)) {
+        if (line.rfind(key, 0) == 0) {
+            std::string value_part = line.substr(key.size());
+            try {
+                return static_cast<size_t>(std::stoull(value_part));
+            } catch (const std::exception&) {
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
+
+double kb_to_mb(size_t kb) {
+    return static_cast<double>(kb) / 1024.0;
+}
+
+} // namespace
+
 // Run command: ./release/test_ivf_clip <data_dir> <nlist> <N> <quantile>
-// ./release/test_ivf_clip /storage/vector_data/deep1m 4096 200 0.9999
+// ./release/test_ivf_clip ./data/deep1m 4096 200 0.9999
 int main(int argc, char* argv[]) {
     if (argc != 5) {
         std::cerr << "usage: ./test_ivf_clip <data_dir> <nlist> <N> <quantile>\n"
-                  << "example: ./test_ivf_clip /storage/sift1m 4096 100 0.9999\n";
+                  << "example: ./test_ivf_clip ./data/sift1m 4096 100 0.9999\n";
         return 1;
     }
 
@@ -37,26 +68,18 @@ int main(int argc, char* argv[]) {
     // int limit = nn * 1000000;
     // std::string suffix = utils::format_with_m(nn);
 
-    std::vector<int> nprobes;
     if(nlist <= 2000){
-        nprobes = {5, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200};
         n_v = 1000;
     }
     else{
-        nprobes = {40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift, deep
-        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
-        // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450}; // tiny
-        // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
-        // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 700, 800}; // gist
-        // nprobes = {600,700,800};
         n_v = 200;
     }
-    // std::vector<int> nprobes = {150};
 
     /* 0. Extract dataset prefix from user input */
     if (!dir.empty() && dir.back() == '/') dir.pop_back(); /* Remove trailing slash */
     std::string dataset_name = std::filesystem::path(dir).filename().string(); /* Use last directory name as file prefix */
     const std::string prefix = dir + "/" + dataset_name + "_";
+    const std::vector<int> nprobes = clip_benchmark_nprobes(dataset_name, nlist);
 
     /* 1. Read data */
     std::vector<float> xb;
@@ -233,6 +256,15 @@ int main(int argc, char* argv[]) {
     /* 3. Query timing + recall accumulation */
     std::cout << "\n===== Query Test =====" << std::endl;
     const int k_query = std::min(kgt, 10);
+    if (const char* value = std::getenv("CLIP_PREFETCH_STEP")) {
+        const std::string setting(value);
+        size_t end = 0;
+        const auto step = std::stoull(setting, &end);
+        if (setting.empty() || setting[0] == '-' || end != setting.size() || step > 4096)
+            throw std::invalid_argument("CLIP_PREFETCH_STEP must be in [0, 4096]");
+        index->scan_prefetch_step = step;
+    }
+    std::cout << "Look-ahead prefetch step: " << index->scan_prefetch_step << std::endl;
 
     std::vector<faiss::idx_t> I(k_query);      // single result
     std::vector<float> D(k_query);      // single distance
@@ -255,7 +287,8 @@ int main(int argc, char* argv[]) {
 
     // Write header (if file is empty)
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe\n";
+        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe, "
+                    << "CoarseQuantTimeMs, ExactDistTimeMs, PruningTimeMs, PeakRSSMB, PeakRSSDeltaMB\n";
         // result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe, Scale\n";
     }
 
@@ -278,6 +311,11 @@ int main(int argc, char* argv[]) {
         double actual_scanobj = 0.0;
 
         double total_wrongLB = 0.0;
+        double total_coarse_quantization_time_ms = 0.0;
+        double total_exact_distance_time_ms = 0.0;
+        double total_pruning_time_ms = 0.0;
+        const size_t query_rss_before_kb = read_proc_status_kb("VmRSS:");
+        size_t query_peak_rss_kb = query_rss_before_kb;
 
         nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
@@ -299,6 +337,10 @@ int main(int argc, char* argv[]) {
             actual_scanlist += my_stats.base.nlist;
             total_scanobj += my_stats.total_scanobj;
             actual_scanobj += my_stats.base.ndis;
+            total_coarse_quantization_time_ms += my_stats.coarse_quantization_time_ms;
+            total_exact_distance_time_ms += my_stats.exact_distance_time_ms;
+            total_pruning_time_ms += my_stats.pruning_time_ms;
+            query_peak_rss_kb = std::max(query_peak_rss_kb, read_proc_status_kb("VmRSS:"));
             
             // total_wrongLB += my_stats.total_wrongLB;
             // std::cout << "actual_nlist: " << my_stats.base.nlist << ", recall: " << recall <<std::endl;
@@ -329,6 +371,11 @@ int main(int argc, char* argv[]) {
         double avg_actualscanonj = actual_scanobj / nq; 
 
         double ratio_pruning = 1 - actual_scanobj/total_scanobj;
+        double avg_coarse_quantization_time_ms = total_coarse_quantization_time_ms / nq;
+        double avg_exact_distance_time_ms = total_exact_distance_time_ms / nq;
+        double avg_pruning_time_ms = total_pruning_time_ms / nq;
+        double query_peak_rss_mb = kb_to_mb(query_peak_rss_kb);
+        double query_peak_rss_delta_mb = kb_to_mb(query_peak_rss_kb - query_rss_before_kb);
 
         // double avg_wrongLB = total_wrongLB / nq;
         // double ratio_wrong = avg_wrongLB / avg_scan;
@@ -341,6 +388,16 @@ int main(int argc, char* argv[]) {
         std::cout << "total_scanobj: " << std::fixed << std::setprecision(3) << avg_totalscanonj << std::endl;
         std::cout << "actual_scanobj: " << std::fixed << std::setprecision(3) << avg_actualscanonj << std::endl;
         std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
+        std::cout << "Coarse quantization time: " << std::fixed << std::setprecision(6)
+                  << avg_coarse_quantization_time_ms << " ms" << std::endl;
+        std::cout << "Exact distance time: " << std::fixed << std::setprecision(6)
+                  << avg_exact_distance_time_ms << " ms" << std::endl;
+        std::cout << "Pruning time: " << std::fixed << std::setprecision(6)
+                  << avg_pruning_time_ms << " ms" << std::endl;
+        std::cout << "Peak RSS during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_mb << " MB" << std::endl;
+        std::cout << "Peak RSS delta during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_delta_mb << " MB" << std::endl;
         // std::cout << "Wrong LB: " << std::fixed << std::setprecision(3) << avg_wrongLB << std::endl;
         // std::cout << "Wrong LB ratio: " << std::fixed << std::setprecision(6) << ratio_wrong << std::endl;
 
@@ -351,7 +408,12 @@ int main(int argc, char* argv[]) {
                     << avg_actualscanonj << ","
                     << ratio_pruning << ","
                     << nprobe << ","
-                    << avg_actuallist << "\n";
+                    << avg_actuallist << ","
+                    << avg_coarse_quantization_time_ms << ","
+                    << avg_exact_distance_time_ms << ","
+                    << avg_pruning_time_ms << ","
+                    << query_peak_rss_mb << ","
+                    << query_peak_rss_delta_mb << "\n";
         // result_file << qps << ","
         //             << avg_recall << ","
         //             << avg_totalscanonj << ","

@@ -15,10 +15,12 @@
 #include <cstdio>
 #include <memory>
 #include <iomanip>
+#include <chrono>
 #include <x86intrin.h>
 #include <immintrin.h>
 #include <random>
 #include <unordered_set>
+#include <limits>
 
 constexpr size_t PREFETCH_STEP = 8;
 constexpr size_t BATCH_SIZE = 8; 
@@ -356,12 +358,106 @@ void IndexIVFCLIP::merge_sort(faiss::idx_t n, const float* x) {
 }
 
 
+void IndexIVFCLIP::compute_lambda_from_history(
+    int nq, const float* history, int vectors_per_list, int bins,
+    unsigned int sampling_seed)
+{
+    compute_lambda_from_history_quantile(nq, history, vectors_per_list, bins, 1.0, sampling_seed);
+}
+
+void IndexIVFCLIP::compute_lambda_from_history_quantile(
+    int nq, const float* history, int vectors_per_list, int bins,
+    double quantile, unsigned int sampling_seed)
+{
+    if (!(quantile > 0 && quantile <= 1))
+        throw std::invalid_argument("History quantile must be in (0, 1]");
+    if (nq <= 0 || !history || vectors_per_list <= 0 || bins <= 0 || ntotal <= 0)
+        throw std::invalid_argument("History calibration requires nonempty queries, index and positive budgets");
+    const auto* quant = dynamic_cast<const faiss::IndexFlat*>(quantizer_holder.get());
+    if (!quant || quant->ntotal != faiss::idx_t(nlist))
+        throw std::invalid_argument("History calibration requires flat centroids matching NList");
+    for (size_t i = 0; i < size_t(nq) * d; ++i)
+        if (!std::isfinite(history[i]))
+            throw std::invalid_argument("History queries must be finite");
+
+    using Pair = std::pair<float, float>;
+    // NaN marks empty lists and invalid angles; they cannot affect bin boundaries.
+    const float missing = std::numeric_limits<float>::quiet_NaN();
+    std::vector<Pair> pairs(nlist * size_t(nq), {missing, missing});
+    const float* centroids = quant->get_xb();
+    const int nthread = std::min(omp_get_max_threads(), int(nlist / 20 + 1));
+    #pragma omp parallel for schedule(dynamic) num_threads(nthread)
+    for (faiss::idx_t l = 0; l < faiss::idx_t(nlist); ++l) {
+        const size_t size = invlists->list_size(l);
+        if (!size) continue;
+        const float* center = centroids + l * d;
+        const float* codes = reinterpret_cast<const float*>(invlists->get_codes(l));
+        std::vector<size_t> samples(size);
+        std::iota(samples.begin(), samples.end(), 0);
+        std::seed_seq sequence{sampling_seed, unsigned(l)};
+        std::mt19937 rng(sequence);
+        const size_t count = std::min(size, size_t(vectors_per_list));
+        // Partial Fisher-Yates: reference vectors are sampled without replacement.
+        for (size_t i = 0; i < count; ++i) {
+            std::uniform_int_distribution<size_t> pick(i, size - 1);
+            std::swap(samples[i], samples[pick(rng)]);
+        }
+        std::vector<float> cq(d);
+        for (int qi = 0; qi < nq; ++qi) {
+            const float* query = history + size_t(qi) * d;
+            const float distance = faiss::fvec_L2sqr(center, query, d);
+            faiss::fvec_sub(d, query, center, cq.data());
+            float maximum = -2.f;
+            for (size_t i = 0; i < count; ++i) {
+                const float cosine = utils::cos_theta_with_cq(center, query, codes + samples[i] * d, d, cq.data());
+                if (std::isfinite(cosine)) maximum = std::max(maximum, std::clamp(cosine, -1.f, 1.f));
+            }
+            if (maximum >= -1.f && std::isfinite(distance))
+                pairs[size_t(l) * nq + qi] = {distance, maximum};
+        }
+    }
+    pairs.erase(std::remove_if(pairs.begin(), pairs.end(), [](const Pair& pair) {
+        return !std::isfinite(pair.first) || !std::isfinite(pair.second);
+    }), pairs.end());
+    if (pairs.empty()) throw std::runtime_error("No valid query/list observations for history calibration");
+    const auto range = std::minmax_element(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) {
+        return a.first < b.first;
+    });
+    N = bins;
+    minDist = range.first->first;
+    step = std::max(1e-6f, (range.second->first - minDist) / bins);
+    lambdas.assign(bins, -1.f);
+    std::vector<size_t> counts(bins, 0);
+    std::vector<std::vector<float>> observations(quantile < 1 ? bins : 0);
+    for (const auto& pair : pairs) {
+        const int bin = std::clamp(int((pair.first - minDist) / step), 0, bins - 1);
+        lambdas[bin] = std::max(lambdas[bin], pair.second);
+        ++counts[bin];
+        if (quantile < 1) observations[bin].push_back(pair.second);
+    }
+    // There is no evidence for pruning in an unobserved distance bucket.
+    for (int bin = 0; bin < bins; ++bin) {
+        if (!counts[bin]) lambdas[bin] = 1.f;
+        else if (quantile < 1) {
+            auto& values = observations[bin];
+            const size_t rank = size_t(std::ceil(quantile * values.size())) - 1;
+            std::nth_element(values.begin(), values.begin() + rank, values.end());
+            lambdas[bin] = values[rank];
+        }
+    }
+    std::cout << "History calibration: quantile=" << quantile << " queries=" << nq << " observations=" << pairs.size() << " lambdas=";
+    for (float value : lambdas) std::cout << value << ' ';
+    std::cout << std::endl;
+}
+
 void IndexIVFCLIP::compute_lambda_by_par( int nq, /*query length*/
                                                 const float* q, /*query*/
                                                 int n_q, /*number of random queries*/
                                                 int n_c, /*number of random data points*/
                                                 int N_, /*number of slices*/
-                                                float quantile)
+                                                float quantile,
+                                                unsigned int sampling_seed,
+                                                bool query_ids_match_base)
 {
     if (ntotal == 0) return;
 
@@ -371,7 +467,7 @@ void IndexIVFCLIP::compute_lambda_by_par( int nq, /*query length*/
     
     std::vector<faiss::idx_t> sqid;
     sqid.reserve(n_q);
-    std::mt19937 rng(12345);
+    std::mt19937 rng(sampling_seed);
     std::uniform_int_distribution<faiss::idx_t> dist(0,  nq - 1);
     for (int i = 0; i < n_q; ++i) 
         sqid.push_back(dist(rng));
@@ -407,7 +503,7 @@ void IndexIVFCLIP::compute_lambda_by_par( int nq, /*query length*/
             std::vector<faiss::idx_t> sid;
             int n_sample = std::min(n_c, (int)sz);
             sid.reserve(n_sample);
-            std::mt19937 rng(12345);
+            std::mt19937 rng(sampling_seed);
             std::uniform_int_distribution<faiss::idx_t> dist(0, sz - 1);
             for (int i = 0; i < n_sample; ++i) 
                 sid.push_back(dist(rng));
@@ -416,7 +512,7 @@ void IndexIVFCLIP::compute_lambda_by_par( int nq, /*query length*/
             // buf.reserve(n_sample);          // Pre-reserve to avoid repeated reallocations
             for (faiss::idx_t pid = 0; pid < n_sample; ++pid) {
                 int vid = ids[sid[pid]];
-                if(qid == vid)
+                if(query_ids_match_base && qid == vid)
                     continue;
                 const float* v = codes + sid[pid] * d;
                 float cth = vlsm::utils::cos_theta_with_cq(c, q_val, v, d, cq.data());
@@ -671,7 +767,7 @@ void IndexIVFCLIP::clear()
             nscan_totalobj += list_size;
         }
 
-        /* ----- 2.4 lower_lb is also increasing, access inverted lists in ascending order of lower_lb ----- */
+        /* ----- 2.4 Check each probed list's (potentially non-monotonic) lower bound ----- */
         for (int64_t ik = 0; ik < nlist; ++ik)
         {
             const faiss::idx_t list_no = keys[ik];
@@ -684,8 +780,7 @@ void IndexIVFCLIP::clear()
             const float lower_lb = coarse_d2 * (1 - lambda * lambda);
         
             if(lower_lb > cur_maxDist)
-                break;
-                // continue;
+                continue;
             
             nscan_list++;
             if (UNLIKELY(list_size == 0)) continue;
@@ -838,9 +933,9 @@ void IndexIVFCLIP::search_preassigned_origin(
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
  
             for(size_t j = 0; j < list_size; j++){ 
-                if (j + PREFETCH_STEP < list_size) {
-                    _mm_prefetch((const char*)(codes + (j + PREFETCH_STEP) * d), _MM_HINT_T0);
-                    _mm_prefetch((const char*)(ids + j + PREFETCH_STEP), _MM_HINT_T0);
+                if (scan_prefetch_step && scan_prefetch_step < list_size - j) {
+                    _mm_prefetch((const char*)(codes + (j + scan_prefetch_step) * d), _MM_HINT_T0);
+                    _mm_prefetch((const char*)(ids + j + scan_prefetch_step), _MM_HINT_T0);
                 }
                 float exact = faiss::fvec_L2sqr(q, codes + j * d, d); 
                 if (exact < cur_maxDist){ 
@@ -896,9 +991,11 @@ void IndexIVFCLIP::search_preassigned(
     faiss::idx_t actual_scanlist = 0;
     faiss::idx_t total_scanobj = 0;
     faiss::idx_t actual_scanobj = 0;
+    double exact_distance_time_ms = 0.0;
+    double pruning_time_ms = 0.0;
 
     /* ---------- Query-level parallelism ---------- */
-    #pragma omp parallel for reduction(+ : total_scanlist, actual_scanlist, total_scanobj, actual_scanobj) if (n > 1)
+    #pragma omp parallel for reduction(+ : total_scanlist, actual_scanlist, total_scanobj, actual_scanobj, exact_distance_time_ms, pruning_time_ms) if (n > 1)
     for (faiss::idx_t i = 0; i < n; ++i) {
         const float* q = x + i * d;
         const faiss::idx_t* key = keys + i * nprobe;
@@ -911,6 +1008,8 @@ void IndexIVFCLIP::search_preassigned(
         faiss::heap_heapify<HeapForL2>(k, simi.data(), idxi.data());
 
         size_t total_scanlist_i = nprobe, actual_scanlist_i = 0, total_scanobj_i = 0, actual_scanobj_i = 0;
+        double exact_distance_time_ms_i = 0.0;
+        double pruning_time_ms_i = 0.0;
 
         float cur_maxDist = simi[0];
 
@@ -924,6 +1023,7 @@ void IndexIVFCLIP::search_preassigned(
         /* ========= nprobe-level loop ========= */
         for (size_t ik = 0; ik < nprobe; ++ik)
         {
+            const auto pruning_t0 = std::chrono::steady_clock::now();
             const faiss::idx_t list_no = key[ik];
             if (UNLIKELY(list_no < 0)) continue;
             const size_t list_size = invlists->list_size(list_no);
@@ -933,12 +1033,16 @@ void IndexIVFCLIP::search_preassigned(
             float lambda = this->get_lambda_by_par(coarse_d2);
 
             const float lower_lb = coarse_d2 * (1 - lambda * lambda);
-            if(lower_lb > cur_maxDist)
-                break;
-                // continue;
+            if(lower_lb > cur_maxDist) {
+                pruning_time_ms_i += vlsm::utils::ms_elapsed(pruning_t0, std::chrono::steady_clock::now());
+                continue;
+            }
             
             actual_scanlist_i++;
-            if (UNLIKELY(list_size == 0)) continue;
+            if (UNLIKELY(list_size == 0)) {
+                pruning_time_ms_i += vlsm::utils::ms_elapsed(pruning_t0, std::chrono::steady_clock::now());
+                continue;
+            }
 
             const faiss::idx_t* __restrict ids   = invlists->get_ids(list_no);
             const float* __restrict dist_tab     = dists_[list_no].data();
@@ -955,7 +1059,10 @@ void IndexIVFCLIP::search_preassigned(
             int ub_b_idx = list_size;
             if(idxi[0] != -1) {
                 const float D = cur_maxDist - lower_lb;
-                if(UNLIKELY(D <= 0.f)) continue;
+                if(UNLIKELY(D <= 0.f)) {
+                    pruning_time_ms_i += vlsm::utils::ms_elapsed(pruning_t0, std::chrono::steady_clock::now());
+                    continue;
+                }
                 const float D_sqrt = std::sqrt(D);
                 const float center_b = lambda * coarse_d2_sqrt;
                 int center_b_idx  = center_b <= dist_tab[0] ? 
@@ -971,6 +1078,7 @@ void IndexIVFCLIP::search_preassigned(
                                                             dist_tab + list_size,
                                                             ub_b) - dist_tab;         
             }
+            pruning_time_ms_i += vlsm::utils::ms_elapsed(pruning_t0, std::chrono::steady_clock::now());
 
             size_t vecn_num = (ub_b_idx - lb_b_idx);
             actual_scanobj_i += vecn_num;
@@ -979,12 +1087,13 @@ void IndexIVFCLIP::search_preassigned(
             float tmp_dists[BATCH_SIZE];
             faiss::idx_t tmp_ids[BATCH_SIZE];
             int n_tmp = 0;
-            
+            const auto exact_t0 = std::chrono::steady_clock::now();
+
             for(size_t j = lb_b_idx; j < ub_b_idx; j++){ 
 
-                if (j + PREFETCH_STEP < ub_b_idx) {
-                    _mm_prefetch((const char*)(codes + (j + PREFETCH_STEP) * d), _MM_HINT_T0);
-                    _mm_prefetch((const char*)(ids + j + PREFETCH_STEP), _MM_HINT_T0);
+                if (scan_prefetch_step && scan_prefetch_step < size_t(ub_b_idx) - j) {
+                    _mm_prefetch((const char*)(codes + (j + scan_prefetch_step) * d), _MM_HINT_T0);
+                    _mm_prefetch((const char*)(ids + j + scan_prefetch_step), _MM_HINT_T0);
                 }
 
                 float exact = faiss::fvec_L2sqr(q, codes + j * d, d); 
@@ -994,6 +1103,11 @@ void IndexIVFCLIP::search_preassigned(
                 // } 
 
                 if (exact < simi[0]) {
+                    if (immediate_heap_update) {
+                        faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, ids[j]);
+                        cur_maxDist = simi[0];
+                        continue;
+                    }
                     tmp_dists[n_tmp] = exact;
                     tmp_ids[n_tmp] = ids[j];
                     n_tmp++;
@@ -1007,6 +1121,7 @@ void IndexIVFCLIP::search_preassigned(
                 }
             
             }
+            exact_distance_time_ms_i += vlsm::utils::ms_elapsed(exact_t0, std::chrono::steady_clock::now());
 
             if (n_tmp > 0) {
                 faiss::heap_addn<HeapForL2>(k, simi.data(), idxi.data(),
@@ -1025,6 +1140,8 @@ void IndexIVFCLIP::search_preassigned(
         actual_scanlist += actual_scanlist_i;
         total_scanobj  += total_scanobj_i;
         actual_scanobj += actual_scanobj_i;
+        exact_distance_time_ms += exact_distance_time_ms_i;
+        pruning_time_ms += pruning_time_ms_i;
     }  // omp over
 
     if (stats) {
@@ -1036,6 +1153,8 @@ void IndexIVFCLIP::search_preassigned(
         auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
         my_st->total_scanlist += total_scanlist;
         my_st->total_scanobj += total_scanobj;
+        my_st->exact_distance_time_ms += exact_distance_time_ms;
+        my_st->pruning_time_ms += pruning_time_ms;
     }
 }
 
@@ -1099,8 +1218,7 @@ void IndexIVFCLIP::search_preassigned_global(
 
             const float lower_lb = coarse_d2 * (1 - lambda * lambda);
             if(lower_lb > cur_maxDist)
-                break;
-                // continue;
+                continue;
             
             actual_scanlist_i++;
             if (UNLIKELY(list_size == 0)) continue;
@@ -1212,7 +1330,7 @@ void IndexIVFCLIP::search_preassigned_alabation(
         bool store_pairs,                  // [in] whether to return (list_no, offset) as labels (usually false)
         const faiss::IVFSearchParameters* params,  // [in] can override nprobe/max_codes/sel, nullptr uses class members
         faiss::IndexIVFStats* stats,               // [out] statistics for scan volume, heap updates, etc., can be nullptr
-        size_t control                    // [in] 0-default both prunings used, 1-only pruning 1 used (pruning 2 cannot be used alone)
+        size_t control                    // [in] 0-default both prunings used, 1-only inter-cluster pruning 2-only intra-cluster pruning
         ) const
 {
     const size_t nprobe = params ? params->nprobe : this->nprobe;
@@ -1258,11 +1376,10 @@ void IndexIVFCLIP::search_preassigned_alabation(
             const size_t list_size = invlists->list_size(list_no);
 
             const float coarse_d2      = coarse_d[ik];
-            const float coarse_d2_sqrt = std::sqrt(coarse_d2);
             float lambda = this->get_lambda_by_par(coarse_d2);
             const float lower_lb = coarse_d2 * (1 - lambda * lambda);
 
-            if(lower_lb > cur_maxDist)
+            if(control !=2 && lower_lb > cur_maxDist)
                 // break;
                 continue;
             
@@ -1270,19 +1387,20 @@ void IndexIVFCLIP::search_preassigned_alabation(
             if (UNLIKELY(list_size == 0)) continue;
 
             const faiss::idx_t* __restrict ids   = invlists->get_ids(list_no);
-            const float* __restrict dist_tab     = dists_[list_no].data();
             const float* __restrict codes        = reinterpret_cast<const float*>(invlists->get_codes(list_no));
 
             /* ---------- Prefetch first cache line ---------- */
-           _mm_prefetch((const char*)dist_tab, _MM_HINT_T0);
            _mm_prefetch((const char*)ids, _MM_HINT_T0);
            _mm_prefetch((const char*)codes, _MM_HINT_T0);
-            
 
             /* ---------- Get data indices where lb <= cur_maxDist ---------- */
             int lb_b_idx = 0;
             int ub_b_idx = list_size;
-            if(idxi[0] != -1 && control != 1) {
+            if(idxi[0] != -1 && control != 1 && lower_lb <= cur_maxDist) {
+                // Inter-cluster-only scans do not need the intra-cluster table.
+                const float* __restrict dist_tab = dists_[list_no].data();
+                _mm_prefetch(reinterpret_cast<const char*>(dist_tab), _MM_HINT_T0);
+                const float coarse_d2_sqrt = std::sqrt(coarse_d2);
                 const float D = cur_maxDist - lower_lb;
                 if(UNLIKELY(D <= 0.f)) continue;
                 const float D_sqrt = std::sqrt(D);
@@ -1312,14 +1430,19 @@ void IndexIVFCLIP::search_preassigned_alabation(
             
             for(size_t j = lb_b_idx; j < ub_b_idx; j++){ 
 
-                if (j + PREFETCH_STEP < ub_b_idx) {
-                    _mm_prefetch((const char*)(codes + (j + PREFETCH_STEP) * d), _MM_HINT_T0);
-                    _mm_prefetch((const char*)(ids + j + PREFETCH_STEP), _MM_HINT_T0);
+                if (scan_prefetch_step && scan_prefetch_step < size_t(ub_b_idx) - j) {
+                    _mm_prefetch((const char*)(codes + (j + scan_prefetch_step) * d), _MM_HINT_T0);
+                    _mm_prefetch((const char*)(ids + j + scan_prefetch_step), _MM_HINT_T0);
                 }
 
                 float exact = faiss::fvec_L2sqr(q, codes + j * d, d); 
 
                 if (exact < simi[0]) {
+                    if (immediate_heap_update) {
+                        faiss::heap_replace_top<HeapForL2>(k, simi.data(), idxi.data(), exact, ids[j]);
+                        cur_maxDist = simi[0];
+                        continue;
+                    }
                     tmp_dists[n_tmp] = exact;
                     tmp_ids[n_tmp] = ids[j];
                     n_tmp++;
@@ -1377,8 +1500,15 @@ void IndexIVFCLIP::search(
     std::vector<faiss::idx_t> keys(nprobe);
     std::vector<float> coarse_dis(nprobe);
 
-    quantizer_holder->search(n, x, nprobe,
-                            coarse_dis.data(), keys.data());
+    if (stats) {
+        const auto coarse_t0 = std::chrono::steady_clock::now();
+        quantizer_holder->search(n, x, nprobe, coarse_dis.data(), keys.data());
+        const auto coarse_t1 = std::chrono::steady_clock::now();
+        auto* my_st = reinterpret_cast<MyIVFStats*>(stats);
+        my_st->coarse_quantization_time_ms += vlsm::utils::ms_elapsed(coarse_t0, coarse_t1);
+    } else {
+        quantizer_holder->search(n, x, nprobe, coarse_dis.data(), keys.data());
+    }
 
     search_preassigned(n, x, k, keys.data(), coarse_dis.data(),
                        distances, labels, false, nullptr, stats);
@@ -1439,6 +1569,92 @@ void IndexIVFCLIP::search_alabation(faiss::idx_t n,
 
     search_preassigned_alabation(n, x, k, keys.data(), coarse_dis.data(),
                        distances, labels, false, nullptr, stats, control); 
+}
+
+LowerBoundCountStats IndexIVFCLIP::analyze_lower_bound_counts(
+    faiss::idx_t n,
+    const float* x,
+    const float* cur_max_dists,
+    size_t nprobe_eval) const
+{
+    auto percentile = [](std::vector<double> values, double p) -> double {
+        if (values.empty()) {
+            return 0.0;
+        }
+        std::sort(values.begin(), values.end());
+        const double pos = p * static_cast<double>(values.size() - 1);
+        const size_t lo = static_cast<size_t>(std::floor(pos));
+        const size_t hi = static_cast<size_t>(std::ceil(pos));
+        if (lo == hi) {
+            return values[lo];
+        }
+        const double w = pos - static_cast<double>(lo);
+        return values[lo] * (1.0 - w) + values[hi] * w;
+    };
+
+    auto summarize_ranks = [&](const std::vector<double>& ranks)
+        -> LowerBoundCountStats::RankSummary {
+        LowerBoundCountStats::RankSummary summary;
+        if (ranks.empty()) {
+            return summary;
+        }
+
+        double sum = 0.0;
+        for (double rank : ranks) {
+            sum += rank;
+        }
+        summary.min = percentile(ranks, 0.0);
+        summary.q1 = percentile(ranks, 0.25);
+        summary.mean = sum / static_cast<double>(ranks.size());
+        summary.q3 = percentile(ranks, 0.75);
+        summary.max = percentile(ranks, 1.0);
+        return summary;
+    };
+
+    LowerBoundCountStats stats_out;
+    if (n <= 0 || !cur_max_dists) {
+        return stats_out;
+    }
+
+    const size_t total_lists = this->nlist;
+    const size_t eval_nprobe = std::min(nprobe_eval, total_lists);
+
+    std::vector<faiss::idx_t> all_keys(n * total_lists);
+    std::vector<float> all_coarse(n * total_lists);
+    quantizer_holder->search(n, x, total_lists, all_coarse.data(), all_keys.data());
+
+    double total_all_clusters = 0.0;
+    double total_topnprobe_clusters = 0.0;
+    std::vector<double> all_ranks;
+
+    for (faiss::idx_t qi = 0; qi < n; ++qi) {
+        const float cur_maxDist = cur_max_dists[qi];
+        const float* coarse_row = all_coarse.data() + qi * total_lists;
+
+        size_t all_clusters_le = 0;
+        size_t topnprobe_clusters_le = 0;
+
+        for (size_t li = 0; li < total_lists; ++li) {
+            const float coarse_d2 = coarse_row[li];
+            const float lambda = this->get_lambda_by_par(coarse_d2);
+            const float lower_lb = coarse_d2 * (1 - lambda * lambda);
+            if (lower_lb <= cur_maxDist) {
+                ++all_clusters_le;
+                all_ranks.push_back(static_cast<double>(li + 1));
+                if (li < eval_nprobe) {
+                    ++topnprobe_clusters_le;
+                }
+            }
+        }
+
+        total_all_clusters += all_clusters_le;
+        total_topnprobe_clusters += topnprobe_clusters_le;
+    }
+
+    stats_out.avg_all_clusters_le_cur_maxdist = total_all_clusters / n;
+    stats_out.avg_topnprobe_clusters_le_cur_maxdist = total_topnprobe_clusters / n;
+    stats_out.all_rank_summary = summarize_ranks(all_ranks);
+    return stats_out;
 }
 
 

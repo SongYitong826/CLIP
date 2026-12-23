@@ -157,7 +157,7 @@ inline float cos_theta(const float* c,
     float norm_cq = faiss::fvec_norm_L2sqr(cq.data(), d);
     float norm_cv = faiss::fvec_norm_L2sqr(cv.data(), d);
     constexpr float eps = 1e-8f;
-    if (norm_cq < eps || norm_cv < eps || std::abs(norm_cq - norm_cv) < eps) {
+    if (norm_cq < eps || norm_cv < eps) {
         return 0.f;
     }
     // if (norm_cq < eps || norm_cv < eps) {
@@ -178,7 +178,7 @@ inline float cos_theta_with_cq(const float* c,
     float norm_cq = faiss::fvec_norm_L2sqr(cq, d);
     float norm_cv = faiss::fvec_norm_L2sqr(cv.data(), d);
     constexpr float eps = 1e-8f;
-    if (norm_cq < eps || norm_cv < eps || std::abs(norm_cq - norm_cv) < eps) {
+    if (norm_cq < eps || norm_cv < eps) {
         return 0.f;
     }
     // if (norm_cq < eps || norm_cv < eps) {
@@ -201,13 +201,13 @@ find_index_by_prefix(const std::string& folder, const std::string& prefix){
         const std::string fname = entry.path().filename().string();
 
 #if __cpp_lib_string_starts_ends_with >= 201711L
-        if (fname.starts_with(prefix))
+        const bool prefix_match = fname.starts_with(prefix);
 #else
-        if (fname.rfind(prefix, 0) == 0)   // Match from index 0
+        const bool prefix_match = fname.rfind(prefix, 0) == 0;   // Match from index 0
 #endif
-        {
-            return entry.path().string();  // Return full path
-        }
+        if (!prefix_match) continue;
+        if (entry.path().extension() != ".bin") continue;
+        return entry.path().string();  // Return full path
     }
     return std::nullopt;
 }

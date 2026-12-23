@@ -42,6 +42,78 @@ inline bool read_fvecs_flat(const std::string& path,
         return nout > 0;
 }
 
+/* Read bvecs file into vector<uint8_t>, returns true if successful; nout stores the number of vectors, dout stores the dimension */
+inline bool read_bvecs_flat(const std::string& path,
+    std::vector<uint8_t>& data,
+    size_t& nout,
+    int& dout) {
+
+        FILE* f = std::fopen(path.c_str(), "rb");
+        if (!f) return false;
+
+        data.clear();
+        nout = 0;
+        dout = -1;
+
+        int32_t d;
+        while (std::fread(&d, sizeof(d), 1, f) == 1) {   // Read dimension first
+            if (dout == -1) dout = d;
+            if (d != dout) {
+                std::fclose(f);
+                return false; // Dimensions must be consistent
+            }
+
+            size_t old_size = data.size();
+            data.resize(old_size + d);
+            if (std::fread(data.data() + old_size, sizeof(uint8_t), d, f) != size_t(d)) {
+                std::fclose(f);
+                return false;
+            }
+            ++nout;
+        }
+        std::fclose(f);
+        return nout > 0;
+}
+
+/* Read bvecs file into vector<float>, converting each uint8_t entry to float */
+inline bool read_bvecs_flat(const std::string& path,
+    std::vector<float>& data,
+    size_t& nout,
+    int& dout) {
+
+        FILE* f = std::fopen(path.c_str(), "rb");
+        if (!f) return false;
+
+        data.clear();
+        nout = 0;
+        dout = -1;
+
+        int32_t d;
+        std::vector<uint8_t> buffer;
+        while (std::fread(&d, sizeof(d), 1, f) == 1) {
+            if (dout == -1) dout = d;
+            if (d != dout) {
+                std::fclose(f);
+                return false;
+            }
+
+            buffer.resize(d);
+            if (std::fread(buffer.data(), sizeof(uint8_t), d, f) != size_t(d)) {
+                std::fclose(f);
+                return false;
+            }
+
+            size_t old_size = data.size();
+            data.resize(old_size + d);
+            for (int i = 0; i < d; ++i) {
+                data[old_size + i] = static_cast<float>(buffer[i]);
+            }
+            ++nout;
+        }
+        std::fclose(f);
+        return nout > 0;
+}
+
 /* 
  * Read vectors from fvecs file into vector<float>, up to max_vectors.
  * Parameters:

@@ -9,7 +9,9 @@
 #include <memory>
 #include <chrono>
 #include <optional>
+#include <string>
 
+#include "clip_benchmark_config.h"
 #include "index_hivf_clip.h"
 #include "index_ivf_clip.h"
 #include "utils/io.h"
@@ -17,12 +19,40 @@
 
 using namespace vlsm;
 
+namespace {
+
+size_t read_proc_status_kb(const std::string& key) {
+    std::ifstream status("/proc/self/status");
+    if (!status.is_open()) {
+        return 0;
+    }
+
+    std::string line;
+    while (std::getline(status, line)) {
+        if (line.rfind(key, 0) == 0) {
+            std::string value_part = line.substr(key.size());
+            try {
+                return static_cast<size_t>(std::stoull(value_part));
+            } catch (const std::exception&) {
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
+
+double kb_to_mb(size_t kb) {
+    return static_cast<double>(kb) / 1024.0;
+}
+
+} // namespace
+
 // Run command:
-// ./release/test_hivf_clip /storage/vector_data/sift1m 4096 2 0.999 0.99999
+// ./release/test_hivf_clip ./data/sift1m 4096 2 0.999 0.99999
 int main(int argc, char* argv[]) {
     if (argc != 6) {
         std::cerr << "usage: ./release/test_hivf_clip <data_dir> <nlist> <height> <quantile1> <quantile2>\n"
-                  << "example: ./release/test_hivf_clip /storage/vector_data/deep1m 4096 2 0.999 0.99999\n";
+                  << "example: ./release/test_hivf_clip ./data/deep1m 4096 2 0.999 0.99999\n";
         return 1;
     }
 
@@ -31,22 +61,13 @@ int main(int argc, char* argv[]) {
     int height = std::stoi(argv[3]);
     float quantile = std::stof(argv[4]);
     float quantile_2 = std::stof(argv[5]);
-    size_t control = 1;
-    std::vector<float> nprobes;
-
-    nprobes = {40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 200, 300, 400, 500}; // sift, deep
-    // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500, 550, 650}; // glove
-    // nprobes = {30, 40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 350, 400, 450, 500}; // tiny
-    // nprobes = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 35, 40, 45, 50, 60}; // msong
-    // nprobes = {40, 60, 80, 100, 120, 150, 180, 200, 250, 300, 400, 500, 600, 700, 800}; // gist
-    // nprobes = {600, 700, 800};
-
-    const int N = 4;                       // Number of shards per leaf node
+    size_t control = 0;
+    const int N = kHivfLeafBins;
     // const float quantile = 0.999f;          // For lambda calculation
     int n_q = 3000;
     int n_v = 3000;
 
-    int N_2 = 5;
+    const int N_2 = kHivfHierarchyBins;
     // float quantile_2 = 0.99999f;
     int n_q_2 = 30000;
     int n_v_2 = 500;
@@ -59,6 +80,7 @@ int main(int argc, char* argv[]) {
 
     std::string dataset_name = std::filesystem::path(dir).filename().string();
     const std::string prefix = dir + "/" + dataset_name + "_";
+    const std::vector<int> nprobes = clip_benchmark_nprobes(dataset_name, nlist);
 
     // === 1. Read data ===
     std::vector<float> xb;
@@ -213,7 +235,7 @@ int main(int argc, char* argv[]) {
     
     auto hierarchy_index = std::make_unique<vlsm::IndexHIVFCLIP>(d, faiss::METRIC_L2);
     
-    std::string hivf_path = dir + "/index/HIVFFlat_nlist" + std::to_string(nlist) + 
+    std::string hivf_path = dir + "/index/HIVFCLIP_nlist" + std::to_string(nlist) +
                                 "_N" + std::to_string(N_2) + "_quantile" + std::to_string(quantile_2) +".bin";
     std::string ivf_path = dir + "/index/IVFCLIP_nlist" + std::to_string(nlist) + 
                             "_N" + std::to_string(N) + "_quantile" + std::to_string(quantile) + ".bin"; 
@@ -296,11 +318,12 @@ int main(int argc, char* argv[]) {
 
     // Write header (if file is empty)
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, nprobe\n";
+        result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, "
+                    << "Origin Leaf, Actual Leaf, nprobe, PeakRSSMB, PeakRSSDeltaMB\n";
         // result_file << "QPS, Recall, Origin DC, Actual DC, Pruning_ratio, Origin Nonleaf, Actual Nonleaf, Origin Leaf, Actual Leaf, nprobe, Scale\n";
     }
 
-    // std::string index_path = sub_index_dir + "/HIVFFlat_nlist" + std::to_string(nlist) + 
+    // std::string index_path = sub_index_dir + "/HIVFCLIP_nlist" + std::to_string(nlist) +
     //                             "_N" + std::to_string(N_2) + "_quantile" + std::to_string(quantile) + ".bin";
         
     result_file << hivf_path << "\n";
@@ -326,6 +349,8 @@ int main(int argc, char* argv[]) {
         double actual_scanobj = 0.0;
 
         double total_wrongLB = 0.0;
+        const size_t query_rss_before_kb = read_proc_status_kb("VmRSS:");
+        size_t query_peak_rss_kb = query_rss_before_kb;
 
         nq = std::min(size_t(500), nq);
 
@@ -364,6 +389,7 @@ int main(int argc, char* argv[]) {
             actual_scan_leaf += my_stats.actual_scan_leaf;
             total_scanobj += my_stats.total_scanobj;
             actual_scanobj += my_stats.base.ndis;
+            query_peak_rss_kb = std::max(query_peak_rss_kb, read_proc_status_kb("VmRSS:"));
             
             // total_wrongLB += my_stats.total_wrongLB;
             // std::cout << "actual_nlist: " << my_stats.base.nlist << ", recall: " << recall <<std::endl;
@@ -397,6 +423,8 @@ int main(int argc, char* argv[]) {
         double avg_actualscanonj = actual_scanobj / nq; 
 
         double ratio_pruning = 1 - actual_scanobj/total_scanobj;
+        double query_peak_rss_mb = kb_to_mb(query_peak_rss_kb);
+        double query_peak_rss_delta_mb = kb_to_mb(query_peak_rss_kb - query_rss_before_kb);
 
         // double avg_wrongLB = total_wrongLB / nq;
         // double ratio_wrong = avg_wrongLB / avg_scan;
@@ -411,6 +439,10 @@ int main(int argc, char* argv[]) {
         std::cout << "Origin ScanObj: " << std::fixed << std::setprecision(3) << avg_totalscanonj << std::endl;
         std::cout << "Actual ScanObj: " << std::fixed << std::setprecision(3) << avg_actualscanonj << std::endl;
         std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
+        std::cout << "Peak RSS during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_mb << " MB" << std::endl;
+        std::cout << "Peak RSS delta during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_delta_mb << " MB" << std::endl;
         // std::cout << "Wrong LB: " << std::fixed << std::setprecision(3) << avg_wrongLB << std::endl;
         // std::cout << "Wrong LB ratio: " << std::fixed << std::setprecision(6) << ratio_wrong << std::endl;
 
@@ -424,7 +456,9 @@ int main(int argc, char* argv[]) {
                     << avg_actual_nonleaf << ","
                     << avg_total_leaf << ","
                     << avg_actual_leaf << ","
-                    << nprobe << "\n";
+                    << nprobe << ","
+                    << query_peak_rss_mb << ","
+                    << query_peak_rss_delta_mb << "\n";
 
         // result_file << qps << ","
         //             << avg_recall << ","

@@ -21,11 +21,11 @@
 using namespace vlsm;
 
 // Run command:
-// ./release/test_vlsm /storage/vector_data/msong 4096 0.991 0.999
+// ./release/test_vlsm ./data/msong 4096 0.991 0.999
 int main(int argc, char* argv[]) {
     if (argc != 5) {
         std::cerr << "usage: ./release/test_vlsm <data_dir> <nlist> <quantile1> <quantile2>\n"
-                  << "example: ./release/test_vlsm /storage/vector_data/msong 4096 0.999 0.999\n";
+                  << "example: ./release/test_vlsm ./data/msong 4096 0.999 0.999\n";
         return 1;
     }
 

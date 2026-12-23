@@ -8,6 +8,7 @@
 #include <fstream>
 #include <omp.h>
 #include <optional>
+#include <string>
 
 #include "index_ivf_clip2.h"
 #include "utils/io.h"
@@ -15,8 +16,36 @@
 
 using namespace vlsm;
 
+namespace {
+
+size_t read_proc_status_kb(const std::string& key) {
+    std::ifstream status("/proc/self/status");
+    if (!status.is_open()) {
+        return 0;
+    }
+
+    std::string line;
+    while (std::getline(status, line)) {
+        if (line.rfind(key, 0) == 0) {
+            std::string value_part = line.substr(key.size());
+            try {
+                return static_cast<size_t>(std::stoull(value_part));
+            } catch (const std::exception&) {
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
+
+double kb_to_mb(size_t kb) {
+    return static_cast<double>(kb) / 1024.0;
+}
+
+} // namespace
+
 // Run command: ./release/test_ivf_cli2 <data_dir> <nlist> <N> <quantile>
-// ./release/test_ivf_clip2 /storage/vector_data/sift1m 4096 20 0.999
+// ./release/test_ivf_clip2 ./data/sift1m 4096 20 0.999
 int main(int argc, char* argv[]) {
     if (argc != 5) {
         std::cerr << "usage: ./test_ivf_clip2 <data_dir> <nlist> <N> <quantile>\n"
@@ -233,7 +262,8 @@ int main(int argc, char* argv[]) {
 
     // Write header (if file is empty)
     if (result_file.tellp() == 0) {
-        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe\n";
+        result_file << "QPS, Recall, DC, Actual_DC, Pruning_ratio, nprobe, Actual_nprobe, "
+                    << "PeakRSSMB, PeakRSSDeltaMB\n";
     }
 
     result_file << index_path << "\n";
@@ -255,6 +285,8 @@ int main(int argc, char* argv[]) {
         double actual_scanobj = 0.0;
 
         double total_wrongLB = 0.0;
+        const size_t query_rss_before_kb = read_proc_status_kb("VmRSS:");
+        size_t query_peak_rss_kb = query_rss_before_kb;
 
         nq = std::min(size_t(500), nq);
         for (size_t qi = 0; qi < nq; ++qi) {
@@ -276,6 +308,7 @@ int main(int argc, char* argv[]) {
             actual_scanlist += my_stats.base.nlist;
             total_scanobj += my_stats.total_scanobj;
             actual_scanobj += my_stats.base.ndis;
+            query_peak_rss_kb = std::max(query_peak_rss_kb, read_proc_status_kb("VmRSS:"));
             
             // total_wrongLB += my_stats.total_wrongLB;
             // std::cout << "actual_nlist: " << my_stats.base.nlist << ", recall: " << recall <<std::endl;
@@ -306,6 +339,8 @@ int main(int argc, char* argv[]) {
         double avg_actualscanonj = actual_scanobj / nq; 
 
         double ratio_pruning = 1 - actual_scanobj/total_scanobj;
+        double query_peak_rss_mb = kb_to_mb(query_peak_rss_kb);
+        double query_peak_rss_delta_mb = kb_to_mb(query_peak_rss_kb - query_rss_before_kb);
 
         // double avg_wrongLB = total_wrongLB / nq;
         // double ratio_wrong = avg_wrongLB / avg_scan;
@@ -318,6 +353,10 @@ int main(int argc, char* argv[]) {
         std::cout << "total_scanobj: " << std::fixed << std::setprecision(3) << avg_totalscanonj << std::endl;
         std::cout << "actual_scanobj: " << std::fixed << std::setprecision(3) << avg_actualscanonj << std::endl;
         std::cout << "Pruning ratio: " << std::fixed << std::setprecision(3) << ratio_pruning << std::endl;
+        std::cout << "Peak RSS during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_mb << " MB" << std::endl;
+        std::cout << "Peak RSS delta during queries: " << std::fixed << std::setprecision(3)
+                  << query_peak_rss_delta_mb << " MB" << std::endl;
         // std::cout << "Wrong LB: " << std::fixed << std::setprecision(3) << avg_wrongLB << std::endl;
         // std::cout << "Wrong LB ratio: " << std::fixed << std::setprecision(6) << ratio_wrong << std::endl;
 
@@ -328,7 +367,9 @@ int main(int argc, char* argv[]) {
                     << avg_actualscanonj << ","
                     << ratio_pruning << ","
                     << nprobe << ","
-                    << avg_actuallist << "\n";
+                    << avg_actuallist << ","
+                    << query_peak_rss_mb << ","
+                    << query_peak_rss_delta_mb << "\n";
 
         if (result_file.fail()) {
             std::cerr << "Failed to write to result file: " << result_path << std::endl;

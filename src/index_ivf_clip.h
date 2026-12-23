@@ -16,7 +16,26 @@ struct MyIVFStats {
     size_t actual_scan_leaf = 0;
     size_t total_scanlist = 0;
     size_t total_scanobj = 0;
+    size_t clip_scanobj = 0;
+    size_t distance_component_evaluations = 0;
     size_t total_wrongLB = 0;
+    double coarse_quantization_time_ms = 0.0;
+    double exact_distance_time_ms = 0.0;
+    double pruning_time_ms = 0.0;
+};
+
+struct LowerBoundCountStats {
+    struct RankSummary {
+        double min = 0.0;
+        double q1 = 0.0;
+        double mean = 0.0;
+        double q3 = 0.0;
+        double max = 0.0;
+    };
+
+    double avg_all_clusters_le_cur_maxdist = 0.0;
+    double avg_topnprobe_clusters_le_cur_maxdist = 0.0;
+    RankSummary all_rank_summary;
 };
 
 
@@ -29,6 +48,10 @@ class IndexIVFCLIP : public faiss::IndexIVFFlat {
     float step;
     std::vector<float> lambdas;
     std::vector<std::vector<float>> dists_; // dists_[list][i] corresponds to the i-th sorted distance
+
+    // Runtime scan tuning; not serialized. Zero disables look-ahead prefetch.
+    size_t scan_prefetch_step = 8;
+    bool immediate_heap_update = true;
 
     std::unique_ptr<faiss::Index> quantizer_holder;
     
@@ -49,7 +72,30 @@ class IndexIVFCLIP : public faiss::IndexIVFFlat {
                                int n_q, /* number of random queries */
                                int n_c, /* number of random data points */
                                int N_, /* number of bins */
-                               float quantile /* quantile */);
+                               float quantile /* quantile */,
+                               unsigned int sampling_seed = 12345,
+                               // True only when q[row] has database ID row.
+                               // Independent or reordered queries must pass false.
+                               bool query_ids_match_base = true);
+
+    // Use every supplied historical query once. Each distance bucket stores
+    // the maximum observed cosine over sampled, distinct reference vectors.
+    // No quantile or synthetic-shift parameter is used by this estimator.
+    void compute_lambda_from_history(int nq,
+                                     const float* history,
+                                     int vectors_per_list,
+                                     int bins,
+                                     unsigned int sampling_seed = 12345);
+
+    // Quantile of query/list cosine maxima within each distance bucket.
+    // Uses every history query and the same distinct references as the max API.
+    // Nearest-rank quantile: rank = ceil(quantile * observations) - 1.
+    void compute_lambda_from_history_quantile(int nq,
+                                              const float* history,
+                                              int vectors_per_list,
+                                              int bins,
+                                              double quantile,
+                                              unsigned int sampling_seed = 12345);
 
     float get_lambda_by_par(float coarse_d2) const;
 
@@ -141,6 +187,11 @@ class IndexIVFCLIP : public faiss::IndexIVFFlat {
                                     const faiss::IVFSearchParameters* params = nullptr,
                                     faiss::IndexIVFStats* stats = nullptr,
                                     size_t control = 0) const;
+
+    LowerBoundCountStats analyze_lower_bound_counts(faiss::idx_t n,
+                                                    const float* x,
+                                                    const float* cur_max_dists,
+                                                    size_t nprobe_eval) const;
 
     /* Lightweight export: only write ids + dists, no codes */
     void save_index(const std::string& bin_path) const;

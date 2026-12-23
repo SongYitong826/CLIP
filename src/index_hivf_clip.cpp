@@ -401,6 +401,84 @@ static std::vector<size_t> computeLevelList(size_t leafClusters, int height) {
     return lvl;
 }
 
+void IndexHIVFCLIP::refresh_leaf_lambda_metadata() {
+    if (!root || !src_ivf) throw std::runtime_error("Cannot refresh an unbuilt HIVF index");
+    std::vector<IVFLeafNode*> leaves;
+    collect_leaves(root.get(), leaves);
+    for (auto* leaf : leaves) {
+        leaf->minDist = src_ivf->minDist;
+        leaf->step = src_ivf->step;
+        leaf->N = src_ivf->N;
+        leaf->lambdas = &src_ivf->lambdas;
+    }
+}
+
+void IndexHIVFCLIP::recompute_upper_lambdas(
+    int nq, const float* q, int n_q, int n_c, int N, float quantile) {
+    if (!root || !src_ivf || nq <= 0 || n_q <= 0 || n_c <= 0 || N < 2 ||
+        !std::isfinite(quantile) || quantile <= 0 || quantile > 1)
+        throw std::invalid_argument("Invalid HIVF lambda recalibration settings");
+    refresh_leaf_lambda_metadata();
+    std::vector<IVFNode*> level = root->children;
+    while (!level.empty()) {
+        if (std::any_of(level.begin(), level.end(), [](const IVFNode* node) { return !node; }))
+            throw std::runtime_error("Null node in saved HIVF hierarchy");
+        if (std::all_of(level.begin(), level.end(), [](const IVFNode* node) { return node->isLeaf(); }))
+            break;
+        if (std::any_of(level.begin(), level.end(), [](const IVFNode* node) { return node->isLeaf(); }))
+            throw std::runtime_error("Mixed leaf and upper nodes in saved HIVF level");
+        // Node IDs are the original list numbers, also used by the sampler.
+        std::sort(level.begin(), level.end(), [](const IVFNode* a, const IVFNode* b) {
+            return a->node_id < b->node_id;
+        });
+        std::vector<float> centers(level.size() * d);
+        for (size_t p = 0; p < level.size(); ++p) {
+            if (!level[p] || level[p]->isLeaf() || level[p]->node_id != int(p))
+                throw std::runtime_error("Invalid saved upper-layer list IDs");
+            std::memcpy(centers.data() + p * d, level[p]->center_point, d * sizeof(float));
+        }
+        auto quantizer = std::make_unique<faiss::IndexFlatL2>(d);
+        quantizer->add(level.size(), centers.data());
+        IndexIVFCLIP2 calibration(std::move(quantizer), d, level.size());
+        calibration.is_trained = true;
+        std::vector<IVFNode*> next;
+        for (size_t p = 0; p < level.size(); ++p) {
+            auto* node = static_cast<IVFNonLeafNode*>(level[p]);
+            const size_t count = node->children.size();
+            if (node->distToCenter.size() != count)
+                throw std::runtime_error("Invalid saved child distances");
+            std::vector<float> codes(count * d);
+            std::vector<faiss::idx_t> ids(count);
+            for (size_t j = 0; j < count; ++j) {
+                auto* child = node->children[j];
+                if (!child) throw std::runtime_error("Null child in saved HIVF hierarchy");
+                ids[j] = child->node_id;
+                std::memcpy(codes.data() + j * d, child->center_point, d * sizeof(float));
+                next.push_back(child);
+            }
+            // Reuse original membership and order; no train(), assign(), or add().
+            if (count)
+                calibration.invlists->add_entries(p, count, ids.data(),
+                    reinterpret_cast<const uint8_t*>(codes.data()));
+            calibration.dists_[p] = node->distToCenter;
+            calibration.ntotal += count;
+        }
+        calibration.compute_lambda_by_par(nq, q, n_q, n_c, N, quantile);
+        for (size_t p = 0; p < level.size(); ++p) {
+            auto* node = static_cast<IVFNonLeafNode*>(level[p]);
+            node->N = N;
+            if (node->children.empty()) {
+                node->lambdas.assign(N, 1.0f);
+                continue;
+            }
+            node->minDist = calibration.minDist[p];
+            node->step = calibration.step[p];
+            node->lambdas = calibration.lambdas[p];
+        }
+        level = std::move(next);
+    }
+}
+
 // user-defined height
 void IndexHIVFCLIP::buildIndex(std::string index_dir, std::string ivf_path, size_t nlist, 
                                         int height, int n_x, const float* x, 

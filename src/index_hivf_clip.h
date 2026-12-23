@@ -138,6 +138,14 @@ namespace vlsm{
             void buildIndex(size_t nlist, int height, int n_x, const float* x, 
                                         int n_q_2, int n_c_2, int N_2, float quantile_2);
 
+            // Refresh leaves after the underlying IVF lambda bins have changed.
+            void refresh_leaf_lambda_metadata();
+
+            // Recalibrate existing upper lists without training/reassigning centers.
+            // Uses the same child-centroid sampling as buildIndex, at every level.
+            void recompute_upper_lambdas(int nq, const float* q,
+                                         int n_q, int n_c, int N, float quantile);
+
             void compute_nonleaf_lambda_by_par(int nq, /*Length of query*/
                                         const float* q, /*Query*/
                                         int n_q, /*Number of random queries*/

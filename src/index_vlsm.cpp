@@ -533,7 +533,7 @@ void VLSMIndex::save_index() const
                                         + "_N" + std::to_string(N)
                                         + "_quantile" + std::to_string(quantile) + ".bin";
 
-            std::string hivf_path = index_dir + "/HIVFFlat_FromID" + std::to_string(*minmax.first)
+            std::string hivf_path = index_dir + "/HIVFCLIP_FromID" + std::to_string(*minmax.first)
                                         + "To" + std::to_string(*minmax.second)  
                                         + "_nlist" + std::to_string(level_nlist)
                                         + "_height" + std::to_string(height)
@@ -663,7 +663,7 @@ std::unique_ptr<VLSMIndex> VLSMIndex::load_index(const std::string& bin_path,
 
         if (idx_type == "HIVF") {
 
-            std::string hivf_path = dir_buf + "/HIVFFlat_FromID" +
+            std::string hivf_path = dir_buf + "/HIVFCLIP_FromID" +
                                     std::to_string(*minmax.first) + "To" +
                                     std::to_string(*minmax.second) +
                                     "_nlist" + std::to_string(level_nlist) +
