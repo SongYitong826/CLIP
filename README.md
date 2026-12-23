@@ -1,14 +1,25 @@
-# CLIP
+<h1 align="center">CLIP</h1>
 
-**Lightweight Cosine-Law-Based Inverted-List Pruning for IVF-Based Vector Search**
+<p align="center">
+  <strong>Lightweight Cosine-Law-Based Inverted-List Pruning for IVF-Based Vector Search</strong><br>
+  Yitong Song · Shuhang Lu · Pengcheng Zhang · Jianliang Xu
+</p>
 
-CLIP uses the cosine law to skip candidates during inverted-list scans for approximate nearest-neighbor search. This repository includes IVF-CLIP, hierarchical IVF-CLIP (HIVF-CLIP), an LSM-based index (VLSM), and optimized in-memory and disk-backed implementations. See the [technical report](Technical%20Report.pdf) for the method.
+<p align="center">
+  <strong>PVLDB 2027</strong> &nbsp;·&nbsp;
+  <a href="Technical%20Report.pdf">Technical report</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="examples/">C++ examples</a>
+</p>
 
-## Build on Linux
+CLIP uses the cosine law to **skip entire clusters** with a constant-time check. In each remaining inverted list, two binary searches narrow the scan to **one contiguous range**.
 
-Use an x86-64 Linux machine with a C++17 compiler, CMake 3.24 or newer, OpenMP, Eigen3, BLAS and LAPACK. The reference build uses GCC 12 on an AVX-512 CPU. Release builds use `-march=native`, so build on the machine that will run the binaries. The CPU build uses the pinned [Faiss submodule](vendor/faiss) and does not require CUDA or Python bindings.
+## Quick start
 
-On Debian or Ubuntu, install the build tools and OpenBLAS development packages. Check the CMake version because some distributions ship older releases.
+Linux x86-64 · C++17 · CMake ≥ 3.24 · [Faiss](vendor/faiss) · OpenMP · Eigen3 · BLAS/LAPACK
+
+<details>
+<summary>Install dependencies on Ubuntu or Debian</summary>
 
 ```bash
 sudo apt-get update
@@ -16,22 +27,22 @@ sudo apt-get install -y git build-essential cmake libgomp1 libeigen3-dev libopen
 cmake --version
 ```
 
-Clone the repository and run the remaining commands from its root. For an existing checkout, start at the submodule update.
+Tested with GCC 12 on an AVX-512 CPU. Build on the target host because Release uses `-march=native`. To select OpenBLAS explicitly, add `-DFAISS_ENABLE_MKL=OFF -DBLA_VENDOR=OpenBLAS` when configuring a fresh build.
+
+</details>
 
 ```bash
-git clone https://github.com/SongYitong826/CLIP.git
+git clone --recurse-submodules https://github.com/SongYitong826/CLIP.git
 cd CLIP
-git submodule update --init --recursive
-cmake -S . -B release -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake -S . -B release -DCMAKE_BUILD_TYPE=Release
 cmake --build release --parallel 4
 mkdir -p results
 ```
 
-To select OpenBLAS on a machine with multiple BLAS installations, configure a fresh build directory with `-DFAISS_ENABLE_MKL=OFF -DBLA_VENDOR=OpenBLAS`.
+<details>
+<summary><strong>Generate the toy dataset before running</strong> · Python 3 + NumPy</summary>
 
-## Quick start with synthetic data
-
-This optional example uses Python 3 and NumPy 1.20 or newer (`sudo apt-get install python3-numpy`). It generates a small dataset and computes its exact L2 neighbors. Use a fresh `data/toy` directory so that an old index cannot be reused accidentally.
+Run once from the repository root with NumPy 1.19 or newer. The generator creates 8,500 vectors, 16 queries and their exact L2 neighbors.
 
 ```bash
 python3 - <<'PY'
@@ -56,16 +67,24 @@ write_rows("base.fvecs", base)
 write_rows("query.fvecs", query)
 write_rows("groundtruth.ivecs", neighbors)
 PY
-
-export OMP_DYNAMIC=FALSE OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-./release/test_ivf_clip data/toy 200 20 0.999
 ```
 
-The first run trains an index, estimates pruning thresholds and searches the queries. Repeat the last command to load the saved index. Check that the loaded index contains all 8,500 vectors. Some builders request up to 64 OpenMP threads and partition work manually. A lower `OMP_THREAD_LIMIT` can leave vectors unindexed.
+</details>
 
-## Use your own dataset
+```bash
+export OMP_DYNAMIC=FALSE OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+./release/test_ivf_clip data/toy 200 20 0.999
+./release/test_ivfflat data/toy 200
+```
 
-The final directory name determines the filename prefix. For example, place the files from the [SIFT archive](ftp://ftp.irisa.fr/local/texmex/corpus/sift.tar.gz) under `data/sift/` as follows.
+Compare **recall@10** and **queries per second** in `results/`. Repeat the IVF-CLIP command to reuse the cached index.
+
+## Usage guide
+
+<details>
+<summary>Use your own vectors</summary>
+
+Match the file prefix to the directory name. For [SIFT](ftp://ftp.irisa.fr/local/texmex/corpus/sift.tar.gz), use the following layout.
 
 ```text
 data/sift/
@@ -74,33 +93,41 @@ data/sift/
 └── sift_groundtruth.ivecs
 ```
 
-Each row starts with a little-endian 32-bit count followed by that many values. Use float32 vectors in `.fvecs` and zero-based int32 neighbor IDs in `.ivecs`. Base and query vectors must have the same dimension. Supply one ground-truth row per query, ordered by increasing L2 distance, with at least ten neighbors for recall@10.
+Each row starts with a little-endian int32 count. Store vectors as float32 and neighbor IDs as zero-based int32. Match base and query dimensions. Supply one row per query with at least ten neighbors ordered by increasing L2 distance.
 
-## Run the search programs
+</details>
+
+<details>
+<summary>Run IVF-CLIP, hierarchical IVF-CLIP, disk search and LSM-IVF</summary>
 
 ```bash
+# IVF-CLIP and IVF-Flat
 ./release/test_ivf_clip data/sift 4096 20 0.999
 ./release/test_ivfflat data/sift 4096
 ./release/test_ivf_clip_optlayout data/sift 4096 20 0.999
+./release/test_ivf_clip_nprobe data/sift 4096 20 0.999 100
+
+# Hierarchical IVF-CLIP
 ./release/test_hivf_clip data/sift 4096 2 0.999 0.999
 ./release/test_hivf_clip_optlayout data/sift 4096 2 0.999 0.999
+
+# Disk search and LSM-IVF
+./release/test_ivf_clip_disk data/bytes 4096 20 0.999 1 auto
+./release/test_vlsm data/sift 4096 0.999 0.999
 ```
 
-For `test_ivf_clip`, the arguments after the dataset directory are the number of inverted lists (`nlist`), the number of distance bins (`N`) and the quantile used to estimate the pruning thresholds. The quantile does not specify a target recall. The program evaluates up to 500 queries over the probe counts defined in [clip_benchmark_config.h](examples/clip_benchmark_config.h). Choose an `nlist` large enough for the probe range.
+- **IVF-CLIP** takes the dataset directory, list count, distance bins and pruning quantile. The quantile controls threshold estimation. Recall is measured separately.
+- **HIVF-CLIP** takes the directory, list count, hierarchy height and two quantiles. Run each standard builder before its optimized counterpart.
+- **Disk search** reads `bytes_base.bvecs`, `bytes_query.bvecs` and `bytes_groundtruth.ivecs` from `data/bytes/`.
+- **LSM-IVF** uses `test_vlsm` for index construction. For incremental updates, `test_vlsm2` takes the same arguments and reads `<name>_base_1050k.fvecs`, `<name>_query.fvecs` and `<name>_groundtruth_<size>k.ivecs` for sizes 800 through 1050 in steps of 25.
 
-| Program | Inputs and behavior |
-| --- | --- |
-| `test_ivfflat` | Run the IVF-Flat baseline with the same dataset and list count. |
-| `test_ivf_clip_optlayout` | Run `test_ivf_clip` first with identical arguments to create the required index. |
-| `test_ivf_clip_nprobe` | Supply the same four arguments and a fifth argument for the probe count. |
-| `test_hivf_clip` | Pass the dataset directory, list count, hierarchy height and the two quantiles. |
-| `test_hivf_clip_optlayout` | Build the matching hierarchical index with `test_hivf_clip` first. |
-| `test_ivf_clip_disk` | Use byte vectors in `<name>_base.bvecs` and `<name>_query.bvecs` with the same ground-truth format. Example command is `./release/test_ivf_clip_disk data/bytes 4096 20 0.999 1 auto`. |
-| `test_vlsm` | Build or load an LSM-based index with `<data_dir> <nlist> <quantile1> <quantile2>`. |
-| `test_vlsm2` | Use the same arguments with `<name>_base_1050k.fvecs`, `<name>_query.fvecs` and checkpoint files named `<name>_groundtruth_800k.ivecs` through `<name>_groundtruth_1050k.ivecs` in steps of 25k. |
+</details>
 
-## Local files and cache reuse
+<details>
+<summary>Thread limits, probe counts and cached indexes</summary>
 
-The programs need write access to the dataset directory for index files and to `results/` for measurements. The IVF examples cache indexes under `<data_dir>/index/` and append measurements to CSV files. Use a fresh dataset directory when replacing vectors or changing hierarchy settings. Cache filenames do not encode every parameter. If you have an older HIVF cache built with four leaf bins, rebuild it in a fresh directory with the current 20-bin configuration.
+- Allow up to 64 OpenMP threads. Dynamic teams or a low `OMP_THREAD_LIMIT` can leave vectors unindexed. Set `OMP_DYNAMIC=FALSE` and check that the reloaded toy index reports `ntotal=8500`.
+- IVF-CLIP evaluates up to 500 queries. Keep [probe counts](examples/clip_benchmark_config.h) within the number of lists.
+- Use a fresh dataset directory when changing vectors or hierarchy settings, including upgrades from four to 20 leaf bins. IVF caches live in `<data_dir>/index/`. Repeated runs append to CSV files.
 
-The [C++ examples](examples/) are the entry points for the benchmarks. Datasets, cached indexes, run logs, measurements and plotting scripts are excluded from this distribution.
+</details>
